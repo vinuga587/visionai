@@ -29,6 +29,7 @@
   .sizes { display:flex; gap:6px; background:rgba(10,10,20,.7); border:1px solid #2e2e44; padding:6px; border-radius:16px; }
   .sizeBtn { padding:10px 18px; border:none; border-radius:11px; background:transparent; color:#a5a5c0; font-size:14px; font-weight:700; cursor:pointer; transition:.2s; white-space:nowrap; }
   .sizeBtn:hover { color:#fff; }
+  .sizeBtn span { display:block; font-size:11px; font-weight:600; opacity:.75; margin-top:2px; letter-spacing:.5px; }
   .sizeBtn.active { background:linear-gradient(135deg,#7c3aed,#db2777); color:#fff; box-shadow:0 8px 24px rgba(190,40,160,.35); }
   .gen { flex:1; min-width:200px; padding:16px; border:none; border-radius:16px; background:linear-gradient(135deg,#7c3aed,#db2777); color:#fff; font-size:16px; font-weight:800; cursor:pointer; box-shadow:0 12px 32px rgba(190,40,160,.35); transition:.2s; }
   .gen:hover { transform:translateY(-2px); }
@@ -115,9 +116,9 @@
     </div>
     <div class="row">
       <div class="sizes">
-        <button class="sizeBtn active" onclick="setSize('1024x1024',this)">⬛ Square</button>
-        <button class="sizeBtn" onclick="setSize('1024x576',this)">▬ Wide</button>
-        <button class="sizeBtn" onclick="setSize('576x1024',this)">▮ Tall</button>
+        <button class="sizeBtn active" onclick="setSize('1024x1024',this)">⬛ Square<span>1:1</span></button>
+        <button class="sizeBtn" onclick="setSize('1024x576',this)">▬ Wide<span>16:9</span></button>
+        <button class="sizeBtn" onclick="setSize('576x1024',this)">▮ Tall<span>9:16</span></button>
       </div>
       <button class="gen" id="genBtn" onclick="generateImage()">Generate ✨</button>
     </div>
