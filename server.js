@@ -27,7 +27,6 @@ async function supa(pathname, options = {}) {
   });
 }
 
-// Dodo webhook: raw body, must be before express.json()
 app.post('/webhooks/dodo', express.raw({ type: 'application/json' }), async (req, res) => {
   let event;
   try {
@@ -47,6 +46,7 @@ app.post('/webhooks/dodo', express.raw({ type: 'application/json' }), async (req
     if (event.type !== 'payment.succeeded') return res.status(200).send('ignored');
 
     const data = event.data || {};
+    console.log('DATA', JSON.stringify(data));
     const paymentId = data.payment_id || req.headers['webhook-id'];
     const productId = data.product_cart?.[0]?.product_id || data.product_id || JSON.stringify(data).match(/pdt_[A-Za-z0-9]+/)?.[0];
     const planInfo = PLANS[productId];
@@ -63,7 +63,6 @@ app.post('/webhooks/dodo', express.raw({ type: 'application/json' }), async (req
     }
     if (!userId) { console.error('No user found for payment', paymentId); return res.status(200).send('no user'); }
 
-    // Idempotency: payment_id is primary key, duplicate webhook = 409 = skip
     const ins = await supa('/rest/v1/payments', {
       method: 'POST',
       body: JSON.stringify({ payment_id: paymentId, user_id: userId, email, plan: planInfo.plan, credits: planInfo.credits })
@@ -71,7 +70,6 @@ app.post('/webhooks/dodo', express.raw({ type: 'application/json' }), async (req
     if (ins.status === 409) { console.log('Duplicate payment, skipping', paymentId); return res.status(200).send('duplicate'); }
     if (!ins.ok) throw new Error('payments insert failed: ' + await ins.text());
 
-    // Grant: credits reset to plan amount (no rollover), plan updated
     const upd = await supa('/rest/v1/profiles?id=eq.' + userId, {
       method: 'PATCH',
       headers: { Prefer: 'return=representation' },
