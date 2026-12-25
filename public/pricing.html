@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pricing - VisionAI</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+    * { margin:0; padding:0; box-sizing:border-box; font-family:system-ui,sans-serif; }
+  body { background:#07070d; color:#fff; min-height:100vh; overflow-x:hidden; }
+  .orb { position:fixed; border-radius:50%; filter:blur(100px); opacity:.45; pointer-events:none; }
+  .orb1 { width:500px; height:500px; background:#7c3aed; top:-200px; left:-150px; }
+  .orb2 { width:450px; height:450px; background:#db2777; bottom:-220px; right:-120px; }
+  header { position:relative; z-index:5; display:flex; justify-content:space-between; align-items:center; padding:18px 26px; }
+  .logo { font-size:26px; font-weight:800; text-decoration:none; background:linear-gradient(90deg,#c4b5fd,#f9a8d4); -webkit-background-clip:text; background-clip:text; color:transparent; }
+  .backBtn { padding:10px 18px; border-radius:99px; border:1px solid rgba(255,255,255,.2); background:rgba(20,20,32,.85); color:#fff; font-size:13px; font-weight:600; text-decoration:none; }
+  main { position:relative; z-index:2; max-width:1060px; margin:0 auto; padding:30px 20px 60px; text-align:center; }
+  .badge { display:inline-block; padding:8px 18px; border-radius:99px; background:linear-gradient(135deg,#7c3aed,#db2777); font-size:13px; font-weight:800; margin-bottom:20px; box-shadow:0 10px 30px rgba(190,40,160,.4); }
+  h1 { font-size:clamp(36px,7vw,56px); letter-spacing:-1px; line-height:1.05; }
+  h1 span { background:linear-gradient(90deg,#a78bfa,#ec4899,#60a5fa); -webkit-background-clip:text; background-clip:text; color:transparent; }
+  .sub { color:#a5a5c0; margin:16px 0 40px; font-size:16px; }
+  .plans { display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); gap:20px; text-align:left; }
+  .card { position:relative; background:rgba(20,20,32,.72); backdrop-filter:blur(20px); border:1px solid rgba(255,255,255,.09); border-radius:26px; padding:30px; }
+  .card.popular { border:1px solid #db2777; box-shadow:0 0 60px rgba(219,39,119,.25); }
+  .tag { position:absolute; top:-14px; right:22px; padding:6px 14px; border-radius:99px; background:linear-gradient(135deg,#7c3aed,#db2777); font-size:12px; font-weight:800; }
+  .plan { font-size:20px; font-weight:800; }
+  .credits { color:#c4b5fd; font-size:14px; font-weight:700; margin-top:4px; }
+  .old { color:#8b8bb0; text-decoration:line-through; font-size:16px; margin-top:22px; }
+  .price { font-size:46px; font-weight:900; letter-spacing:-1px; }
+  .price span { font-size:15px; color:#a5a5c0; font-weight:600; }
+  ul { list-style:none; margin:22px 0 28px; color:#c9c9e0; font-size:14px; line-height:2.1; }
+  .subBtn { display:block; text-align:center; padding:15px; border-radius:16px; background:rgba(255,255,255,.06); border:1px solid #34344e; color:#fff; font-size:15px; font-weight:800; text-decoration:none; transition:.2s; cursor:pointer; }
+  .subBtn:hover { transform:translateY(-2px); border-color:#a78bfa; }
+  .popular .subBtn { background:linear-gradient(135deg,#7c3aed,#db2777); border:none; box-shadow:0 12px 32px rgba(190,40,160,.35); }
+  .note { color:#8b8bb0; font-size:13px; margin-top:34px; line-height:1.9; }
+  footer { position:relative; z-index:2; text-align:center; padding:10px 20px 50px; color:#8b8bb0; font-size:13px; line-height:2; }
+  footer a { color:#8b8bb0; text-decoration:none; }
+  footer a:hover { color:#fff; }
+</style>
+</head>
+<body>
+<div class="orb orb1"></div><div class="orb orb2"></div>
+<header>
+  <a class="logo" href="index.html">✨ VisionAI</a>
+  <a class="backBtn" href="index.html">← Back to app</a>
+</header>
+<main>
+  <div class="badge">🎄 50% OFF HOLIDAY OFFER</div>
+  <h1>Pick your <span>power.</span></h1>
+  <p class="sub">Free AI images and edits. Credits are for AI video, renewed every month. Cancel anytime.</p>
+
+  <div class="plans">
+    <div class="card">
+      <div class="plan">Pro</div>
+      <div class="credits">💎 1,000 credits / month</div>
+      <div class="old">$20/month</div>
+      <div class="price">$10<span>/month</span></div>
+      <ul>
+        <li>✅ Unlimited free AI images</li>
+        <li>✅ Unlimited free AI edits</li>
+        <li>🎬 LTX, Kling, Wan and Veo video</li>
+        <li>✅ Up to 40 LTX videos</li>
+      </ul>
+      <a class="subBtn" id="btn-pro" href="https://test.checkout.dodopayments.com/buy/pdt_0NuqVgzRJmR3q5ry5OsIm?quantity=1">Subscribe to Pro</a>
+    </div>
+
+    <div class="card popular">
+      <div class="tag">🔥 MOST POPULAR</div>
+      <div class="plan">Pro Max</div>
+      <div class="credits">💎 3,000 credits / month</div>
+      <div class="old">$60/month</div>
+      <div class="price">$30<span>/month</span></div>
+      <ul>
+        <li>✅ Unlimited free AI images</li>
+        <li>✅ Unlimited free AI edits</li>
+        <li>🎬 LTX, Kling, Wan and Veo video</li>
+        <li>✅ Up to 120 LTX videos</li>
+      </ul>
+      <a class="subBtn" id="btn-promax" href="https://test.checkout.dodopayments.com/buy/pdt_0NuqWIie6rmgbuxmThuCy?quantity=1">Subscribe to Pro Max</a>
+    </div>
+
+    <div class="card">
+      <div class="plan">Ultra</div>
+      <div class="credits">💎 7,000 credits / month</div>
+      <div class="old">$140/month</div>
+      <div class="price">$70<span>/month</span></div>
+      <ul>
+        <li>✅ Unlimited free AI images</li>
+        <li>✅ Unlimited free AI edits</li>
+        <li>🎬 LTX, Kling, Wan and Veo video</li>
+        <li>✅ Up to 280 LTX videos</li>
+      </ul>
+      <a class="subBtn" id="btn-ultra" href="https://test.checkout.dodopayments.com/buy/pdt_0NuqWgIN8LUbZ0DGRBu9X?quantity=1">Subscribe to Ultra</a>
+    </div>
+  </div>
+
+  <p class="note">
+    Credits renew every month on your billing date and do not roll over.<br>
+    Payments are processed securely by Dodo Payments.<br>
+    Questions? visionaisupport2@gmail.com
+  </p>
+</main>
+<footer>
+  <a href="pricing.html">Pricing</a> ·
+  <a href="terms.html">Terms of Service</a> ·
+  <a href="privacy.html">Privacy Policy</a> ·
+  <a href="refund.html">Refund Policy</a><br>
+  Contact: visionaisupport2@gmail.com
+</footer>
+<script>
+  const sb = window.supabase.createClient(
+    'https://cuyqjlikqrvmwckubsov.supabase.co',
+    'sb_publishable_ncRj-50NpJTcouCKF-HJXw_467YncJl'
+  );
+
+  sb.auth.getSession().then(({ data }) => {
+    const user = data.session?.user;
+    ['btn-pro','btn-promax','btn-ultra'].forEach(id => {
+      const btn = document.getElementById(id);
+      btn.addEventListener('click', e => {
+        if (!user) {
+          e.preventDefault();
+          location.href = '/login.html';
+          return;
+        }
+        const url = new URL(btn.href);
+        url.searchParams.set('email', user.email);
+        url.searchParams.set('metadata_user_id', user.id);
+        url.searchParams.set('redirect_url', location.origin + '/index.html');
+        btn.href = url.toString();
+      });
+    });
+  });
+</script>
+</body>
+</html>

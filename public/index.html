@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>VisionAI — Create anything</title>
+<title>VisionAI - Create anything</title>
 <link rel="icon" href="data:image/svg+xml,[STRIPPED]">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
@@ -15,6 +15,8 @@
   header { position:relative; z-index:5; display:flex; justify-content:space-between; align-items:center; padding:18px 26px; }
   .logo { font-size:26px; font-weight:800; background:linear-gradient(90deg,#c4b5fd,#f9a8d4); -webkit-background-clip:text; background-clip:text; color:transparent; }
   #accountBtn { padding:10px 18px; border-radius:99px; border:1px solid rgba(255,255,255,.2); background:rgba(20,20,32,.85); color:#fff; font-size:13px; font-weight:600; cursor:pointer; }
+  .pricingBtn { padding:10px 18px; border-radius:99px; background:linear-gradient(135deg,#7c3aed,#db2777); color:#fff; font-size:13px; font-weight:700; text-decoration:none; box-shadow:0 8px 24px rgba(190,40,160,.35); }
+  .creditsPill { padding:10px 18px; border-radius:99px; border:1px solid rgba(196,181,253,.45); background:rgba(124,58,237,.18); color:#e9d5ff; font-size:13px; font-weight:800; white-space:nowrap; box-shadow:0 8px 24px rgba(124,58,237,.25); }
   main { position:relative; z-index:2; max-width:860px; margin:0 auto; padding:26px 20px 70px; text-align:center; }
   h1 { font-size:clamp(36px,7vw,58px); letter-spacing:-1px; line-height:1.05; }
   h1 span { background:linear-gradient(90deg,#a78bfa,#ec4899,#60a5fa); -webkit-background-clip:text; background-clip:text; color:transparent; }
@@ -37,6 +39,10 @@
   .chips { display:flex; gap:8px; flex-wrap:wrap; margin-top:16px; }
   .chip { padding:8px 15px; border-radius:99px; border:1px solid #34344e; background:rgba(255,255,255,.04); color:#c9c9e0; font-size:13px; cursor:pointer; }
   .chip:hover { border-color:#a78bfa; color:#fff; }
+  .videoSelect { flex:1; min-width:130px; font-size:12px; color:#a5a5c0; font-weight:700; }
+  .videoSelect select { width:100%; margin-top:6px; padding:13px; border-radius:14px; border:1px solid #2e2e44; background:rgba(10,10,20,.7); color:#fff; font-size:14px; font-weight:700; outline:none; cursor:pointer; }
+  .videoSelect select:focus { border-color:#a78bfa; }
+  #durationTicks { display:flex; justify-content:space-between; font-size:10px; color:#8b8bb0; margin-top:5px; padding:0 2px; }
   #drop { border:2px dashed #34344e; border-radius:18px; padding:30px; text-align:center; color:#a5a5c0; cursor:pointer; margin-bottom:14px; }
   #drop:hover { border-color:#a78bfa; }
   #drop img { max-width:100%; max-height:320px; border-radius:14px; }
@@ -54,6 +60,9 @@
   #history img { width:100%; aspect-ratio:1; object-fit:cover; border-radius:16px; cursor:pointer; border:1px solid rgba(255,255,255,.1); transition:.2s; }
   #history img:hover { transform:scale(1.03); border-color:#a78bfa; }
   .hidden { display:none !important; }
+  footer { position:relative; z-index:2; text-align:center; padding:10px 20px 50px; color:#8b8bb0; font-size:13px; line-height:2; }
+  footer a { color:#8b8bb0; text-decoration:none; }
+  footer a:hover { color:#fff; }
   #editor { position:fixed; inset:0; z-index:100; background:rgba(4,4,10,.86); backdrop-filter:blur(16px); display:none; align-items:center; justify-content:center; padding:18px; overflow-y:auto; }
   #editor.open { display:flex; }
   .editorCard { position:relative; width:100%; max-width:980px; display:grid; grid-template-columns:1.25fr 1fr; border-radius:28px; overflow:hidden; margin:auto; background:rgba(18,18,30,.82); backdrop-filter:blur(24px); border:1px solid rgba(255,255,255,.1); box-shadow:0 40px 110px rgba(0,0,0,.7), 0 0 90px rgba(124,58,237,.22); animation:rise .35s cubic-bezier(.2,.9,.3,1.15); }
@@ -94,18 +103,20 @@
 <div class="orb orb1"></div><div class="orb orb2"></div>
 <header>
   <div class="logo">✨ VisionAI</div>
-  <button id="accountBtn">Loading...</button>
+  <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;justify-content:flex-end">
+    <div class="creditsPill" id="creditsPill">💎 … credits</div>
+    <a class="pricingBtn" href="pricing.html">💎 Pricing</a>
+    <button id="accountBtn">Loading...</button>
+  </div>
 </header>
 <main>
   <h1>Imagine it.<br><span>Create it.</span></h1>
   <p class="sub">AI images, edits and video from a single sentence.</p>
-
   <div class="tabs">
     <button class="tab active" onclick="setTab('image',this)">🖼️ Image</button>
     <button class="tab" onclick="setTab('edit',this)">🪄 AI Edit</button>
     <button class="tab" onclick="setTab('video',this)">🎬 Video</button>
   </div>
-
   <div class="panel" id="panel-image">
     <textarea id="prompt" rows="3" placeholder="A cyberpunk city in the rain, neon reflections, cinematic..."></textarea>
     <div class="chips">
@@ -120,10 +131,9 @@
         <button class="sizeBtn" onclick="setSize('1024x576',this)">▬ Wide<span>16:9</span></button>
         <button class="sizeBtn" onclick="setSize('576x1024',this)">▮ Tall<span>9:16</span></button>
       </div>
-      <button class="gen" id="genBtn" onclick="generateImage()">Generate ✨</button>
+      <button class="gen" id="genBtn" onclick="generateImage()">Generate ✨ Free</button>
     </div>
   </div>
-
   <div class="panel hidden" id="panel-edit">
     <div id="drop" onclick="document.getElementById('file').click()">
       <div id="dropText">📸 Click to upload an image to edit</div>
@@ -131,17 +141,36 @@
     </div>
     <input type="file" id="file" accept="image/*" class="hidden" onchange="loadFile(event)">
     <textarea id="editPrompt" rows="2" placeholder="Make it sunset, add snow, turn it into anime..."></textarea>
-    <div class="row"><button class="gen" id="editBtn" onclick="editImage()">AI Edit 🪄</button></div>
+    <div class="row"><button class="gen" id="editBtn" onclick="editImage()">AI Edit 🪄 Free</button></div>
   </div>
-
   <div class="panel hidden" id="panel-video">
     <textarea id="videoPrompt" rows="3" placeholder="Waves crashing on a beach at golden hour, slow motion..."></textarea>
+    <div class="chips">
+      <span class="chip modelBtn" onclick="setVideoModel('ltx',this)" style="border-color:#ec4899;color:#fff">⚡ LTX</span>
+      <span class="chip modelBtn" onclick="setVideoModel('kling',this)">🎥 Kling</span>
+      <span class="chip modelBtn" onclick="setVideoModel('wan',this)">🌊 Wan 2.6</span>
+      <span class="chip modelBtn" onclick="setVideoModel('veo',this)">👑 Veo 3.1 Fast</span>
+    </div>
+    <div class="row">
+      <label class="videoSelect" style="flex:2;min-width:220px">⏱️ LENGTH · <span id="durationLabel" style="color:#f9a8d4">5 seconds</span>
+        <input type="range" id="videoDuration" min="1" max="10" step="1" value="5" oninput="updateVideoCost()" style="width:100%;margin-top:14px">
+        <div id="durationTicks"></div>
+      </label>
+      <label class="videoSelect">✨ QUALITY
+        <select id="videoResolution" onchange="updateVideoCost()"></select>
+      </label>
+      <label class="videoSelect">📐 ASPECT
+        <select id="videoAspect">
+          <option value="16:9">▬ Wide 16:9</option>
+          <option value="9:16">▮ Tall 9:16</option>
+          <option value="1:1">⬛ Square 1:1</option>
+        </select>
+      </label>
+    </div>
     <div class="row"><button class="gen" id="videoBtn" onclick="generateVideo()">Generate Video 🎬</button></div>
   </div>
-
   <div class="spinner" id="spinner"></div>
   <div id="status"></div>
-
   <div id="result">
     <img id="resultImg" class="hidden" onclick="openEditor(this.src)" title="Click to edit">
     <video id="resultVideo" class="hidden" controls autoplay loop></video>
@@ -150,14 +179,19 @@
       <button onclick="openEditor(document.getElementById('resultImg').src)">🎨 Edit</button>
     </div>
   </div>
-
   <div id="historyWrap">
     <h2>Your creations</h2>
     <p>Click any image to open the editor</p>
     <div id="history"></div>
   </div>
 </main>
-
+<footer>
+  <a href="pricing.html">Pricing</a> ·
+  <a href="terms.html">Terms of Service</a> ·
+  <a href="privacy.html">Privacy Policy</a> ·
+  <a href="refund.html">Refund Policy</a><br>
+  Contact: visionaisupport2@gmail.com
+</footer>
 <div id="editor" onclick="if(event.target===this)closeEditor()">
   <div class="editorCard">
     <div class="editorImgWrap"><img id="editorImg"></div>
@@ -165,7 +199,6 @@
       <button class="closeBtn" onclick="closeEditor()">✕</button>
       <h2>🎨 Editor</h2>
       <p class="hint">Drag the sliders, changes are live</p>
-
       <div class="sliderRow"><label>☀️ Brightness <span id="v-brightness">100%</span></label>
         <input type="range" id="f-brightness" min="0" max="200" value="100" oninput="applyFilters()"></div>
       <div class="sliderRow"><label>◐ Contrast <span id="v-contrast">100%</span></label>
@@ -180,7 +213,6 @@
         <input type="range" id="f-grayscale" min="0" max="100" value="0" oninput="applyFilters()"></div>
       <div class="sliderRow"><label>📜 Sepia <span id="v-sepia">0%</span></label>
         <input type="range" id="f-sepia" min="0" max="100" value="0" oninput="applyFilters()"></div>
-
       <div class="presetRow">
         <button class="preset" onclick="preset('none')">Original</button>
         <button class="preset" onclick="preset('vivid')">🔥 Vivid</button>
@@ -189,29 +221,42 @@
         <button class="preset" onclick="preset('dreamy')">☁️ Dreamy</button>
         <button class="preset" onclick="preset('neon')">💜 Neon</button>
       </div>
-
       <div class="editorBtns">
         <button onclick="resetFilters()">↩️ Reset</button>
         <button class="primary" onclick="downloadEdited()">⬇️ Download edited</button>
       </div>
-
       <div class="aiBox">
         <h3>🪄 AI Edit this image</h3>
         <textarea id="editorAiPrompt" rows="2" placeholder="Add fireworks, make it night, turn into anime..."></textarea>
         <div class="editorBtns">
-          <button class="primary" id="editorAiBtn" onclick="aiEditFromEditor()">AI Edit ✨</button>
+          <button class="primary" id="editorAiBtn" onclick="aiEditFromEditor()">AI Edit ✨ Free</button>
         </div>
         <div id="editorStatus"></div>
       </div>
     </div>
   </div>
 </div>
-
 <script>
   const sb = window.supabase.createClient(
     'https://cuyqjlikqrvmwckubsov.supabase.co',
     'sb_publishable_ncRj-50NpJTcouCKF-HJXw_467YncJl'
   );
+  async function loadCredits(user) {
+    const pill = document.getElementById('creditsPill');
+    let { data, error } = await sb.from('profiles')
+      .select('credits, plan').eq('id', user.id).maybeSingle();
+    if (!data && !error) {
+      const ins = await sb.from('profiles')
+        .insert({ id: user.id, email: user.email })
+        .select('credits, plan').single();
+      data = ins.data; error = ins.error;
+    }
+    if (error || !data) { pill.textContent = '💎 0 credits'; return; }
+    window.myCredits = data.credits;
+    window.myPlan = data.plan;
+    pill.textContent = '💎 ' + data.credits.toLocaleString() + ' credits';
+    pill.title = 'Plan: ' + data.plan;
+  }
   sb.auth.getSession().then(({ data }) => {
     if (!data.session) { location.replace('/login.html'); return; }
     window.currentUser = data.session.user;
@@ -219,11 +264,45 @@
     const btn = document.getElementById('accountBtn');
     btn.textContent = '👤 ' + data.session.user.email + ' · Log out';
     btn.onclick = async () => { await sb.auth.signOut(); location.replace('/login.html'); };
+    loadCredits(data.session.user);
   });
-
   const $ = id => document.getElementById(id);
   let uploadedImage = null, lastPrompt = '', editorUrl = null, selectedSize = '1024x1024';
-
+  let selectedVideoModel = 'ltx', selectedVideoCost = 25, actualVideoSeconds = 5;
+  const VIDEO_OPTIONS = {
+    ltx:   { max: 10, supported: null,       resolutions: ['480p','720p'],   rate: () => 0.04 },
+    kling: { max: 10, supported: [5,10],     resolutions: ['1080p'],        rate: () => 0.07 },
+    wan:   { max: 15, supported: [5,10,15],  resolutions: ['720p','1080p'], rate: r => r === '1080p' ? 0.15 : 0.10 },
+    veo:   { max: 8,  supported: [4,6,8],    resolutions: ['720p','1080p'], rate: () => 0.15 }
+  };
+  function fillSelect(id, values, suffix) {
+    $(id).innerHTML = values.map(v =>
+      '<option value="' + v + '"' + (v === values[values.length - 1] && id === 'videoResolution' ? ' selected' : '') + '>' + v + suffix + '</option>'
+    ).join('');
+  }
+  function updateVideoCost() {
+    const o = VIDEO_OPTIONS[selectedVideoModel];
+    const chosen = Number($('videoDuration').value);
+    actualVideoSeconds = o.supported ? o.supported.find(s => s >= chosen) : chosen;
+    $('durationLabel').textContent = chosen + ' seconds' +
+      (actualVideoSeconds !== chosen ? ' → generates ' + actualVideoSeconds + 's' : '');
+    selectedVideoCost = Math.ceil(o.rate($('videoResolution').value) * actualVideoSeconds * 125 / 5) * 5;
+    $('videoBtn').textContent = 'Generate Video 🎬 ' + selectedVideoCost + ' credits';
+  }
+  function setVideoModel(model, el) {
+    selectedVideoModel = model;
+    document.querySelectorAll('.modelBtn').forEach(b => { b.style.borderColor = ''; b.style.color = ''; });
+    if (el) { el.style.borderColor = '#ec4899'; el.style.color = '#fff'; }
+    const max = VIDEO_OPTIONS[model].max;
+    const slider = $('videoDuration');
+    slider.min = 1;
+    slider.max = max;
+    slider.step = 1;
+    slider.value = Math.min(5, max);
+    $('durationTicks').innerHTML = Array.from({length: max}, (_, i) => '<span>' + (i + 1) + '</span>').join('');
+    fillSelect('videoResolution', VIDEO_OPTIONS[model].resolutions, '');
+    updateVideoCost();
+  }
   function setTab(name, el) {
     document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
     el.classList.add('active');
@@ -258,7 +337,6 @@
     img.onclick = () => openEditor(url);
     $('history').prepend(img);
   }
-
   function openEditor(url) {
     if (!url) return;
     editorUrl = url;
@@ -273,7 +351,6 @@
     document.body.style.overflow = '';
   }
   document.addEventListener('keydown', e => { if (e.key === 'Escape') closeEditor(); });
-
   function filterString() {
     return 'brightness(' + $('f-brightness').value + '%) ' +
            'contrast(' + $('f-contrast').value + '%) ' +
@@ -307,7 +384,6 @@
     if (name === 'dreamy') setFilters(118, 88, 130, 2, 0, 0, 15);
     if (name === 'neon') setFilters(105, 130, 220, 0, 45, 0, 0);
   }
-
   async function editedBlob() {
     const img = new Image();
     img.src = editorUrl;
@@ -359,7 +435,6 @@
     }
     $('editorAiBtn').disabled = false;
   }
-
   async function generateImage() {
     const prompt = $('prompt').value.trim();
     if (!prompt) return $('status').textContent = 'Type a prompt first';
@@ -373,7 +448,6 @@
       busy(false, 'Done ✨ Click the image to edit it');
     } catch (e) { busy(false, 'Error: ' + e.message); }
   }
-
   function loadFile(e) {
     const file = e.target.files[0];
     if (!file) return;
@@ -386,7 +460,6 @@
     };
     reader.readAsDataURL(file);
   }
-
   async function editImage() {
     if (!uploadedImage) return $('status').textContent = 'Upload an image first';
     const prompt = $('editPrompt').value.trim();
@@ -403,18 +476,29 @@
       busy(false, 'Done ✨');
     } catch (e) { busy(false, 'Error: ' + e.message); }
   }
-
   async function generateVideo() {
     const prompt = $('videoPrompt').value.trim();
     if (!prompt) return $('status').textContent = 'Type a prompt first';
-    busy(true, 'Generating video, this can take a minute...');
+    const { data: { session } } = await sb.auth.getSession();
+    if (!session) return $('status').textContent = 'Log in to generate video (' + selectedVideoCost + ' credits)';
+    busy(true, 'Generating ' + actualVideoSeconds + 's video with ' + selectedVideoModel.toUpperCase() + ', this can take a minute...');
     try {
       const res = await fetch('/generate', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ prompt })
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': 'Bearer ' + session.access_token
+        },
+        body: JSON.stringify({
+          prompt,
+          model: selectedVideoModel,
+          duration: actualVideoSeconds,
+          resolution: $('videoResolution').value,
+          aspect: $('videoAspect').value
+        })
       });
       const data = await res.json();
+      if (window.currentUser) loadCredits(window.currentUser);
       if (!res.ok) throw new Error(data.error || 'Video failed');
       $('result').style.display = 'block';
       $('resultImg').classList.add('hidden');
@@ -422,10 +506,11 @@
       $('resultVideo').classList.remove('hidden');
       $('downloadBtn').href = data.videoUrl;
       $('downloadBtn').download = 'visionai.mp4';
-      busy(false, 'Done 🎬');
+      busy(false, 'Done 🎬 ' + (data.credits !== undefined ? data.credits.toLocaleString() + ' credits left' : ''));
       $('result').scrollIntoView({ behavior:'smooth' });
     } catch (e) { busy(false, 'Error: ' + e.message); }
   }
+  setVideoModel('ltx', document.querySelector('.modelBtn'));
 </script>
 </body>
 </html>

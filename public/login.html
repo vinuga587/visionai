@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Login — VisionAI</title>
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>✨</text></svg>">
+<link rel="icon" href="data:image/svg+xml,[STRIPPED]">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
     * { margin:0; padding:0; box-sizing:border-box; font-family:system-ui,sans-serif; }
@@ -21,21 +21,27 @@
   h1 { font-size:34px; text-align:center; letter-spacing:-.5px; background:linear-gradient(90deg,#c4b5fd,#f9a8d4,#93c5fd); -webkit-background-clip:text; background-clip:text; color:transparent; }
   p.sub { color:#a5a5c0; text-align:center; margin:8px 0 28px; font-size:14px; }
   .field { position:relative; margin-bottom:13px; }
-  input { width:100%; padding:15px 46px 15px 16px; border-radius:14px; border:1px solid #2e2e44; background:rgba(10,10,20,.7); color:#fff; font-size:15px; outline:none; transition:.25s; }
+  input[type=email], input[type=password], input[type=text] { width:100%; padding:15px 46px 15px 16px; border-radius:14px; border:1px solid #2e2e44; background:rgba(10,10,20,.7); color:#fff; font-size:15px; outline:none; transition:.25s; }
   input:focus { border-color:#a78bfa; box-shadow:0 0 0 4px rgba(167,139,250,.18); }
   input::placeholder { color:#5c5c78; }
   .eye { position:absolute; right:8px; top:50%; transform:translateY(-50%); background:none; border:none; font-size:17px; cursor:pointer; width:auto; padding:6px; }
   button { width:100%; padding:15px; border:none; border-radius:14px; font-size:15px; font-weight:700; cursor:pointer; transition:.2s; }
   button:hover { transform:translateY(-2px); }
   button:active { transform:translateY(0) scale(.99); }
+  button:disabled { opacity:.45; cursor:not-allowed; transform:none; }
   .primary { background:linear-gradient(135deg,#7c3aed,#db2777); color:#fff; box-shadow:0 12px 32px rgba(190,40,160,.35); }
   .google { background:#fff; color:#1a1a1a; display:flex; align-items:center; justify-content:center; gap:11px; box-shadow:0 8px 24px rgba(0,0,0,.35); }
   .divider { display:flex; align-items:center; gap:12px; color:#66668a; margin:20px 0; font-size:12px; text-transform:uppercase; letter-spacing:1.5px; }
   .divider::before,.divider::after { content:''; flex:1; height:1px; background:#2e2e44; }
+  .agree { display:none; align-items:flex-start; gap:11px; background:rgba(124,58,237,.1); border:1px solid rgba(167,139,250,.3); border-radius:14px; padding:14px; margin-bottom:14px; cursor:pointer; }
+  .agree.show { display:flex; }
+  .agree input { width:19px; height:19px; margin-top:1px; accent-color:#db2777; cursor:pointer; flex-shrink:0; }
+  .agree span { color:#c9c9e0; font-size:13px; line-height:1.55; }
+  .agree a { color:#c4b5fd; font-weight:700; }
   .switch { text-align:center; margin-top:20px; color:#a5a5c0; font-size:14px; }
   .switch a { color:#c4b5fd; cursor:pointer; font-weight:700; }
   .switch a:hover { text-decoration:underline; }
-  #msg { margin-top:16px; font-size:14px; text-align:center; min-height:20px; color:#fda4af; }
+  #msg { margin-top:16px; font-size:14px; text-align:center; min-height:20px; color:#fda4af; line-height:1.6; }
   #userBox { display:none; text-align:center; }
   #userBox img { width:86px; height:86px; border-radius:50%; margin-bottom:14px; border:3px solid transparent; background:linear-gradient(#14141c,#14141c) padding-box,linear-gradient(135deg,#7c3aed,#db2777) border-box; }
   .badge { display:inline-block; padding:5px 14px; border-radius:99px; background:rgba(124,58,237,.2); border:1px solid rgba(167,139,250,.4); color:#c4b5fd; font-size:12px; font-weight:700; margin-bottom:20px; }
@@ -54,16 +60,23 @@
     <div class="logo">✨</div>
     <h1>VisionAI</h1>
     <p class="sub" id="subtitle">Log in to continue creating</p>
-    <button class="google" onclick="googleLogin()">
+    <button class="google" id="googleBtn" onclick="googleLogin()">
       <svg width="19" height="19" viewBox="0 0 48 48"><path fill="#FFC107" d="M43.6 20.1H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.9 1.2 8 3l5.7-5.7C34.3 6.1 29.3 4 24 4 13 4 4 13 4 24s9 20 20 20 20-9 20-20c0-1.3-.1-2.6-.4-3.9z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.9 1.2 8 3l5.7-5.7C34.3 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.1H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C36.9 39.2 44 34 44 24c0-1.3-.1-2.6-.4-3.9z"/></svg>
       Continue with Google
     </button>
     <div class="divider">or with email</div>
-    <div class="field"><input type="email" id="email" placeholder="Email"></div>
+    <div class="field"><input type="email" id="email" placeholder="Email" autocomplete="email"></div>
     <div class="field">
-      <input type="password" id="password" placeholder="Password">
+      <input type="password" id="password" placeholder="Password" autocomplete="current-password">
       <button class="eye" onclick="toggleEye()" type="button">👁️</button>
     </div>
+    <label class="agree" id="agreeBox">
+      <input type="checkbox" id="agreeCheck">
+      <span>I am 18 or older and I agree to the
+        <a href="terms.html" target="_blank" onclick="event.stopPropagation()">Terms of Service</a> and
+        <a href="privacy.html" target="_blank" onclick="event.stopPropagation()">Privacy Policy</a>
+      </span>
+    </label>
     <button class="primary" id="mainBtn" onclick="submitAuth()">Log in</button>
     <div class="switch"><span id="switchText">No account?</span> <a onclick="toggleMode()" id="switchLink">Sign up</a></div>
   </div>
@@ -85,7 +98,12 @@
     'sb_publishable_ncRj-50NpJTcouCKF-HJXw_467YncJl'
   );
   let mode = 'login';
-  const msg = t => document.getElementById('msg').textContent = t;
+  const msg = (t, ok) => {
+    const el = document.getElementById('msg');
+    el.textContent = t;
+    el.style.color = ok ? '#86efac' : '#fda4af';
+  };
+  const agreed = () => document.getElementById('agreeCheck').checked;
 
   function toggleEye() {
     const p = document.getElementById('password');
@@ -98,6 +116,7 @@
     document.getElementById('subtitle').textContent = mode === 'login' ? 'Log in to continue creating' : 'Create your free account';
     document.getElementById('switchText').textContent = mode === 'login' ? 'No account?' : 'Already have an account?';
     document.getElementById('switchLink').textContent = mode === 'login' ? 'Sign up' : 'Log in';
+    document.getElementById('agreeBox').classList.toggle('show', mode === 'signup');
     msg('');
   }
 
@@ -105,17 +124,32 @@
     const email = document.getElementById('email').value.trim();
     const password = document.getElementById('password').value;
     if (!email || !password) return msg('Enter email and password');
-    msg('Please wait...');
+    if (mode === 'signup' && !agreed()) return msg('Tick the box to agree to the Terms and Privacy Policy first');
     if (mode === 'signup') {
-      const { error } = await sb.auth.signUp({ email, password });
-      msg(error ? error.message : 'Account created! Check your email to confirm, then log in.');
+      msg('Creating your account...', true);
+      const { data, error } = await sb.auth.signUp({
+        email, password,
+        options: { data: { agreed_terms_at: new Date().toISOString(), terms_version: '2026-12' } }
+      });
+      if (error) {
+        if (error.status === 429) msg('📧 Too many emails sent. A confirmation email may already be in your Gmail inbox or spam folder, check there first. Otherwise wait a bit and try again.');
+        else msg(error.message);
+      }
+      else if (data.session) showUser();
+      else msg('✅ Account created! Check your Gmail inbox (and spam folder) and click the confirmation link, then come back and log in.', true);
     } else {
+      msg('Please wait...', true);
       const { error } = await sb.auth.signInWithPassword({ email, password });
-      if (error) msg(error.message); else showUser();
+      if (error) {
+        if (/not confirmed/i.test(error.message)) msg('📧 Your email is not confirmed yet. Check your Gmail inbox or spam folder and click the confirmation link first.');
+        else msg(error.message);
+      } else showUser();
     }
   }
 
   async function googleLogin() {
+    if (mode === 'signup' && !agreed()) return msg('Tick the box to agree to the Terms and Privacy Policy first');
+    if (mode === 'signup') localStorage.setItem('visionaiAgreedAt', new Date().toISOString());
     const { error } = await sb.auth.signInWithOAuth({
       provider: 'google',
       options: { redirectTo: location.origin + '/login.html' }
@@ -128,6 +162,11 @@
   async function showUser() {
     const { data: { user } } = await sb.auth.getUser();
     if (!user) return;
+    const pending = localStorage.getItem('visionaiAgreedAt');
+    if (pending && !user.user_metadata.agreed_terms_at) {
+      await sb.auth.updateUser({ data: { agreed_terms_at: pending, terms_version: '2026-12' } });
+      localStorage.removeItem('visionaiAgreedAt');
+    }
     document.getElementById('authBox').style.display = 'none';
     document.getElementById('userBox').style.display = 'block';
     document.getElementById('userEmail').textContent = user.email;

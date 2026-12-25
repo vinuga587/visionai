@@ -1,15 +1,158 @@
 import 'dotenv/config';
 import express from 'express';
 import { fal } from '@fal-ai/client';
+import { Webhook } from 'standardwebhooks';
 import path from 'path';
 import { fileURLToPath } from 'url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const app = express();
+fal.config({ credentials: process.env.FAL_KEY });
+
+const PLANS = {
+  'pdt_0NuqVgzRJmR3q5ry5OsIm': { plan: 'pro', credits: 1000 },
+  'pdt_0NuqWIie6rmgbuxmThuCy': { plan: 'promax', credits: 3000 },
+  'pdt_0NuqWgIN8LUbZ0DGRBu9X': { plan: 'ultra', credits: 7000 }
+};
+
+async function supa(pathname, options = {}) {
+  return fetch(process.env.SUPABASE_URL + pathname, {
+    ...options,
+    headers: {
+      apikey: process.env.SUPABASE_SERVICE_ROLE_KEY,
+      Authorization: 'Bearer ' + process.env.SUPABASE_SERVICE_ROLE_KEY,
+      'Content-Type': 'application/json',
+      ...(options.headers || {})
+    }
+  });
+}
+
+// Dodo webhook: raw body, must be before express.json()
+app.post('/webhooks/dodo', express.raw({ type: 'application/json' }), async (req, res) => {
+  let event;
+  try {
+    const wh = new Webhook(process.env.DODO_WEBHOOK_SECRET);
+    event = wh.verify(req.body.toString(), {
+      'webhook-id': req.headers['webhook-id'],
+      'webhook-timestamp': req.headers['webhook-timestamp'],
+      'webhook-signature': req.headers['webhook-signature']
+    });
+  } catch (e) {
+    console.error('Webhook signature failed:', e.message);
+    return res.status(400).send('Invalid signature');
+  }
+
+  try {
+    console.log('Dodo webhook:', event.type);
+    if (event.type !== 'payment.succeeded') return res.status(200).send('ignored');
+
+    const data = event.data || {};
+    const paymentId = data.payment_id || req.headers['webhook-id'];
+    const productId = data.product_cart?.[0]?.product_id || data.product_id;
+    const planInfo = PLANS[productId];
+    const email = data.customer?.email;
+    let userId = data.metadata?.user_id;
+    console.log('Payment', paymentId, 'product', productId, 'email', email, 'user', userId);
+
+    if (!planInfo) { console.error('Unknown product', productId); return res.status(200).send('unknown product'); }
+
+    if (!userId && email) {
+      const r = await supa('/rest/v1/profiles?select=id&email=eq.' + encodeURIComponent(email));
+      const rows = await r.json();
+      userId = rows?.[0]?.id;
+    }
+    if (!userId) { console.error('No user found for payment', paymentId); return res.status(200).send('no user'); }
+
+    // Idempotency: payment_id is primary key, duplicate webhook = 409 = skip
+    const ins = await supa('/rest/v1/payments', {
+      method: 'POST',
+      body: JSON.stringify({ payment_id: paymentId, user_id: userId, email, plan: planInfo.plan, credits: planInfo.credits })
+    });
+    if (ins.status === 409) { console.log('Duplicate payment, skipping', paymentId); return res.status(200).send('duplicate'); }
+    if (!ins.ok) throw new Error('payments insert failed: ' + await ins.text());
+
+    // Grant: credits reset to plan amount (no rollover), plan updated
+    const upd = await supa('/rest/v1/profiles?id=eq.' + userId, {
+      method: 'PATCH',
+      headers: { Prefer: 'return=representation' },
+      body: JSON.stringify({ credits: planInfo.credits, plan: planInfo.plan, updated_at: new Date().toISOString() })
+    });
+    const updated = await upd.json();
+    if (!updated?.length) {
+      await supa('/rest/v1/profiles', {
+        method: 'POST',
+        body: JSON.stringify({ id: userId, email, credits: planInfo.credits, plan: planInfo.plan })
+      });
+    }
+    console.log('Granted', planInfo.credits, 'credits, plan', planInfo.plan, 'to', email);
+    res.status(200).send('ok');
+  } catch (err) {
+    console.error('Webhook error:', err.message);
+    res.status(200).send('error logged');
+  }
+});
+
 app.use(express.json({ limit: '25mb' }));
 app.use(express.static(path.join(__dirname, 'public')));
 app.get('/', (req, res) => res.sendFile(path.join(__dirname, 'public', 'index.html')));
-fal.config({ credentials: process.env.FAL_KEY });
+
+function buildVideo(body) {
+  const p = body.prompt;
+  const d = Number(body.duration) || 5;
+  const res = body.resolution || '720p';
+  const ar = ['16:9','9:16','1:1'].includes(body.aspect) ? body.aspect : '16:9';
+  const credits = (rate, secs) => Math.ceil(rate * secs * 125 / 5) * 5;
+  const roundUp = (list, v) => list.find(s => s >= v) || list[list.length - 1];
+  switch (body.model) {
+    case 'kling': {
+      const secs = roundUp([5,10], d);
+      return { endpoint: 'fal-ai/kling-video/v2.5-turbo/pro/text-to-video', cost: credits(0.07, secs),
+        input: { prompt: p, duration: String(secs), aspect_ratio: ar } };
+    }
+    case 'wan': {
+      const secs = roundUp([5,10,15], d);
+      const r = res === '1080p' ? '1080p' : '720p';
+      return { endpoint: 'wan/v2.6/text-to-video', cost: credits(r === '1080p' ? 0.15 : 0.10, secs),
+        input: { prompt: p, duration: secs, resolution: r, aspect_ratio: ar } };
+    }
+    case 'veo': {
+      const secs = roundUp([4,6,8], d);
+      const r = res === '1080p' ? '1080p' : '720p';
+      return { endpoint: 'fal-ai/veo3.1/fast', cost: credits(0.15, secs),
+        input: { prompt: p, duration: secs + 's', resolution: r, aspect_ratio: ar === '1:1' ? '16:9' : ar, generate_audio: true } };
+    }
+    default: {
+      const secs = Math.min(10, Math.max(1, Math.round(d)));
+      const r = res === '480p' ? '480p' : '720p';
+      return { endpoint: 'fal-ai/ltx-video-13b-distilled', cost: credits(0.04, secs),
+        input: { prompt: p, resolution: r, aspect_ratio: ar, num_frames: secs * 24 + 1 } };
+    }
+  }
+}
+
+async function getUser(req) {
+  const auth = req.headers.authorization || '';
+  if (!auth.startsWith('Bearer ')) return null;
+  const r = await fetch(process.env.SUPABASE_URL + '/auth/v1/user', {
+    headers: { apikey: process.env.SUPABASE_ANON_KEY, Authorization: auth }
+  });
+  if (!r.ok) return null;
+  return await r.json();
+}
+
+async function rpc(name, body) {
+  const r = await fetch(process.env.SUPABASE_URL + '/rest/v1/rpc/' + name, {
+    method: 'POST',
+    headers: {
+      apikey: process.env.SUPABASE_SERVICE_ROLE_KEY,
+      Authorization: 'Bearer ' + process.env.SUPABASE_SERVICE_ROLE_KEY,
+      'Content-Type': 'application/json'
+    },
+    body: JSON.stringify(body)
+  });
+  if (!r.ok) throw new Error(name + ' failed: ' + await r.text());
+  return await r.json();
+}
 
 app.get('/nano', async (req, res) => {
   try {
@@ -62,7 +205,6 @@ app.post('/ai-edit', async (req, res) => {
         console.log('Kontext failed, using free remix:', response.status, await response.text());
       }
     } catch (e) { console.log('Kontext error, using free remix:', e.message); }
-
     const remixPrompt = (originalPrompt || '') + ', ' + prompt + ', highly detailed, cinematic lighting, sharp focus';
     const seed = Math.floor(Math.random() * 1000000);
     const url = 'https://gen.pollinations.ai/image/' + encodeURIComponent(remixPrompt) +
@@ -75,18 +217,25 @@ app.post('/ai-edit', async (req, res) => {
 });
 
 app.post('/generate', async (req, res) => {
+  let user = null, charged = false, job = null;
   try {
-    const prompt = req.body.prompt;
-    console.log('Pro Video (fal):', prompt);
-    const result = await fal.subscribe('fal-ai/ltx-video-13b-distilled', {
-      input: { prompt: prompt }
-    });
-    console.log(JSON.stringify(result.data, null, 2));
+    user = await getUser(req);
+    if (!user) return res.status(401).json({ error: 'Please log in to generate video' });
+    job = buildVideo(req.body);
+    const remaining = await rpc('spend_credits', { p_user: user.id, p_amount: job.cost });
+    if (remaining === null) return res.status(402).json({ error: 'Not enough credits. This video costs ' + job.cost + ' credits.' });
+    charged = true;
+    console.log('Video', req.body.model || 'ltx', req.body.duration + 's', req.body.resolution, 'charged', job.cost, 'remaining', remaining, user.email);
+    const result = await fal.subscribe(job.endpoint, { input: job.input });
     const videoUrl = result.data.video?.url || result.data.video_url || result.data.url;
     if (!videoUrl) throw new Error('No video URL returned');
-    res.json({ videoUrl: videoUrl });
+    res.json({ videoUrl: videoUrl, credits: remaining });
   } catch (err) {
     console.error('Fal error:', err.message, err.body || '');
+    if (charged && user && job) {
+      try { await rpc('add_credits', { p_user: user.id, p_amount: job.cost }); console.log('Refunded', user.email); }
+      catch (e) { console.error('Refund failed', e.message); }
+    }
     res.status(500).json({ error: err.message });
   }
 });
