@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>VisionAI — AI Generator</title>
+<style>
+    * { margin:0; padding:0; box-sizing:border-box; font-family: Inter, Arial, sans-serif; }
+  body { min-height:100vh; color:white; overflow-x:hidden; background: radial-gradient(circle at top left, #7c3aed55, transparent 40%), radial-gradient(circle at bottom right, #06b6d455, transparent 40%), #050508; display:flex; flex-direction:column; align-items:center; padding:56px 20px 40px; }
+  .badge { background:#ffffff14; border:1px solid #ffffff22; padding:7px 14px; border-radius:999px; font-size:13px; color:#c4b5fd; margin-bottom:20px; }
+  h1 { font-size:clamp(42px, 8vw, 76px); line-height:0.95; text-align:center; letter-spacing:-2px; }
+  h1 span { background:linear-gradient(90deg,#a78bfa,#22d3ee,#f472b6); -webkit-background-clip:text; background-clip:text; color:transparent; }
+  .sub { color:#a1a1aa; text-align:center; margin:18px 0 34px; font-size:17px; max-width:560px; }
+  .card { width:100%; max-width:760px; background:#ffffff0a; border:1px solid #ffffff1a; border-radius:24px; padding:22px; backdrop-filter:blur(16px); box-shadow:0 25px 60px #00000066; }
+  .toggle { display:flex; background:#00000055; border:1px solid #ffffff1c; border-radius:14px; padding:5px; margin-bottom:16px; gap:5px; }
+  .toggle button { flex:1; background:transparent; padding:11px 6px; font-size:14px; border-radius:10px; }
+  .toggle button.active { background:linear-gradient(90deg,#7c3aed,#06b6d4); }
+  .label { font-size:13px; color:#a1a1aa; margin:14px 0 8px; font-weight:700; letter-spacing:.5px; }
+  textarea { width:100%; height:110px; resize:none; background:#00000055; color:white; border:1px solid #ffffff22; border-radius:16px; padding:16px; font-size:16px; outline:none; }
+  textarea:focus { border-color:#8b5cf6; }
+  .chips { display:flex; gap:8px; flex-wrap:wrap; margin:14px 0; }
+  .chip { background:#ffffff10; border:1px solid #ffffff1c; color:#d4d4d8; padding:8px 12px; border-radius:999px; cursor:pointer; font-size:13px; }
+  button { width:100%; border:none; cursor:pointer; color:white; font-weight:700; font-size:17px; padding:16px; border-radius:16px; background:linear-gradient(90deg,#7c3aed,#06b6d4); }
+  button:disabled { opacity:.55; cursor:not-allowed; }
+  #status { text-align:center; color:#a1a1aa; margin:16px 0 0; min-height:22px; }
+  video, img.result { width:100%; max-width:760px; margin-top:24px; border-radius:20px; border:1px solid #ffffff22; background:black; display:none; }
+  #downloadBtn, #downloadVideoBtn { display:none; max-width:760px; margin-top:14px; }
+  .editor { display:none; width:100%; max-width:760px; margin-top:16px; background:#ffffff0a; border:1px solid #ffffff1a; border-radius:20px; padding:20px; }
+  .editor h3 { margin-bottom:6px; font-size:20px; }
+  .aiBox { background:#7c3aed22; border:1px solid #8b5cf655; border-radius:16px; padding:16px; margin-bottom:18px; }
+  .aiBox textarea { height:70px; margin:10px 0; }
+  .sliderRow { display:grid; grid-template-columns:110px 1fr 42px; align-items:center; gap:12px; margin:12px 0; font-size:14px; color:#d4d4d8; }
+  .sliderRow input { width:100%; accent-color:#8b5cf6; }
+  .sliderRow span { text-align:right; color:#a1a1aa; font-size:13px; }
+  .editorBtns { display:flex; gap:8px; flex-wrap:wrap; margin-top:16px; }
+  .editorBtns button { flex:1; min-width:105px; padding:12px 8px; font-size:14px; border-radius:12px; background:#ffffff14; border:1px solid #ffffff22; }
+  .editorBtns button.primary { background:linear-gradient(90deg,#7c3aed,#06b6d4); border:none; }
+  .library { width:100%; max-width:760px; margin-top:44px; }
+  .libraryHead { display:flex; justify-content:space-between; align-items:center; margin-bottom:16px; }
+  .libraryHead h2 { font-size:28px; }
+  .libraryHead button { width:auto; padding:9px 14px; font-size:13px; border-radius:10px; background:#ffffff14; border:1px solid #ffffff22; }
+  #emptyLibrary { color:#a1a1aa; text-align:center; padding:36px 20px; background:#ffffff08; border:1px dashed #ffffff22; border-radius:18px; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(160px,1fr)); gap:14px; }
+  .item { background:#ffffff08; border:1px solid #ffffff14; border-radius:16px; overflow:hidden; }
+  .item img { width:100%; aspect-ratio:1; object-fit:cover; display:block; cursor:pointer; }
+  .item p { color:#d4d4d8; font-size:12px; line-height:1.4; padding:10px 10px 4px; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
+  .itemBtns { display:flex; gap:6px; padding:10px; }
+  .itemBtns button { padding:8px; font-size:12px; border-radius:9px; }
+  .itemBtns .del { background:#ffffff14; border:1px solid #ffffff22; flex:0 0 42px; }
+  .features { display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:14px; width:100%; max-width:760px; margin-top:36px; }
+  .feature { background:#ffffff08; border:1px solid #ffffff14; border-radius:18px; padding:18px; }
+  .feature b { display:block; margin-bottom:6px; }
+  .feature p { color:#a1a1aa; font-size:14px; line-height:1.5; }
+</style>
+</head>
+<body>
+
+<div class="badge">✨ Powered by AI Models</div>
+<h1>Create images<br>from <span>just text.</span></h1>
+<p class="sub">Describe anything you imagine. VisionAI turns your words into art in seconds.</p>
+
+<div class="card">
+  <div class="toggle">
+    <button id="modeImage" class="active" onclick="setMode('image')">🖼️ Free Image</button>
+    <button id="modePro" onclick="setMode('pro')">🔥 Pro Video</button>
+  </div>
+  <textarea id="prompt" placeholder="Describe anything..."></textarea>
+  <div class="chips">
+    <div class="chip" onclick="setPrompt(this)">🚀 Astronaut riding a horse on Mars</div>
+    <div class="chip" onclick="setPrompt(this)">🌆 Cyberpunk city in the rain</div>
+    <div class="chip" onclick="setPrompt(this)">🐉 A giant dragon flying over mountains, wings spread wide</div>
+    <div class="chip" onclick="setPrompt(this)">🏎️ Sports car drifting at sunset</div>
+  </div>
+  <div class="label">SIZE</div>
+  <div class="toggle" id="sizeToggle">
+    <button onclick="setSize(this,1280,720)">▬ Wide</button>
+    <button class="active" onclick="setSize(this,1024,1024)">■ Square</button>
+    <button onclick="setSize(this,720,1280)">▮ Tall / TikTok</button>
+  </div>
+  <div class="label">STYLE</div>
+  <div class="toggle" id="styleToggle">
+    <button class="active" onclick="setStyle(this,'')">✨ Auto</button>
+    <button onclick="setStyle(this,', photorealistic, ultra detailed, 8k')">📸 Realistic</button>
+    <button onclick="setStyle(this,', anime style, studio ghibli, vibrant')">🌸 Anime</button>
+    <button onclick="setStyle(this,', 3d pixar style render, cute, soft lighting')">🧸 3D Pixar</button>
+    <button onclick="setStyle(this,', cyberpunk, neon lights, futuristic')">🤖 Cyberpunk</button>
+  </div>
+  <button id="btn" onclick="generate()">Generate Free Image →</button>
+  <p id="status"></p>
+</div>
+
+<img id="image" class="result" alt="AI generated image">
+<button id="downloadBtn" onclick="downloadImage()">⬇️ Download Image</button>
+<video id="video" controls autoplay loop muted playsinline></video>
+<button id="downloadVideoBtn" onclick="downloadVideo()">⬇️ Download Video</button>
+
+<div class="editor" id="editor">
+  <div class="aiBox">
+    <h3>🤖 AI Edit</h3>
+    <p style="color:#c4b5fd;font-size:14px;">Tell AI what to change in this image.</p>
+    <textarea id="aiEditPrompt" placeholder="e.g. make it night time, add snow, turn the dragon gold..."></textarea>
+    <button id="aiEditBtn" onclick="aiEdit()">✨ AI Edit This Image</button>
+  </div>
+  <h3>🎨 Manual Edit</h3>
+  <div class="sliderRow">Brightness <input type="range" id="brightness" min="20" max="200" value="100" oninput="applyEdit()"> <span id="brightnessVal">100</span></div>
+  <div class="sliderRow">Contrast <input type="range" id="contrast" min="20" max="200" value="100" oninput="applyEdit()"> <span id="contrastVal">100</span></div>
+  <div class="sliderRow">Saturation <input type="range" id="saturation" min="0" max="250" value="100" oninput="applyEdit()"> <span id="saturationVal">100</span></div>
+  <div class="sliderRow">Hue <input type="range" id="hue" min="0" max="360" value="0" oninput="applyEdit()"> <span id="hueVal">0</span></div>
+  <div class="sliderRow">Blur <input type="range" id="blur" min="0" max="10" value="0" oninput="applyEdit()"> <span id="blurVal">0</span></div>
+  <div class="label">FILTERS</div>
+  <div class="editorBtns">
+    <button onclick="preset('normal')">✨ Normal</button>
+    <button onclick="preset('bw')">⬛ B&W</button>
+    <button onclick="preset('vintage')">📼 Vintage</button>
+    <button onclick="preset('vivid')">🌈 Vivid</button>
+    <button onclick="preset('dark')">🌙 Dark</button>
+  </div>
+  <div class="editorBtns">
+    <button onclick="rotateImage()">↻ Rotate</button>
+    <button onclick="flipImage()">↔ Flip</button>
+    <button onclick="resetEdit()">↺ Reset</button>
+  </div>
+  <div class="editorBtns"><button class="primary" onclick="saveEdited()">💾 Save Edited to Library</button></div>
+  <p id="editStatus" style="text-align:center;color:#a1a1aa;margin-top:12px;"></p>
+</div>
+
+<div class="library">
+  <div class="libraryHead"><h2>📚 My Library</h2><button onclick="clearLibrary()">Clear All</button></div>
+  <div id="emptyLibrary">No images yet. Generate one and it will be saved here.</div>
+  <div class="grid" id="libraryGrid"></div>
+</div>
+
+<div class="features">
+  <div class="feature"><b>⚡ Fast</b><p>Generate from a single prompt, no editing skills needed.</p></div>
+  <div class="feature"><b>🎬 Cinematic</b><p>Add words like cinematic, drone shot, or slow motion for better results.</p></div>
+  <div class="feature"><b>🌍 For Everyone</b><p>Creators, businesses, and storytellers anywhere in the world.</p></div>
+</div>
+
+<script>
+let mode='image', width=1024, height=1024, styleText='';
+let currentImageUrl='', originalImageUrl='', currentPrompt='', currentVideoUrl='';
+let rotation=0, flipped=false, extraFilter='';
+let library=JSON.parse(localStorage.getItem('visionaiLibrary')||'[]');
+
+function setMode(m){
+  mode=m;
+  document.getElementById('modeImage').classList.toggle('active',mode==='image');
+  document.getElementById('modePro').classList.toggle('active',mode==='pro');
+  document.getElementById('btn').innerText=mode==='image'?'Generate Free Image →':'Generate Pro Video 🔥';
+}
+function setSize(el,w,h){width=w;height=h;document.querySelectorAll('#sizeToggle button').forEach(b=>b.classList.remove('active'));el.classList.add('active');}
+function setStyle(el,t){styleText=t;document.querySelectorAll('#styleToggle button').forEach(b=>b.classList.remove('active'));el.classList.add('active');}
+function setPrompt(el){document.getElementById('prompt').value=el.innerText.slice(2).trim();}
+function downloadImage(){if(!currentImageUrl)return;const a=document.createElement('a');a.href=currentImageUrl;a.download='visionai-'+Date.now()+'.jpg';a.click();}
+async function downloadVideo(){
+  if(!currentVideoUrl)return;
+  try{
+    const res=await fetch(currentVideoUrl);
+    const blob=await res.blob();
+    const a=document.createElement('a');
+    a.href=URL.createObjectURL(blob);
+    a.download='visionai-video-'+Date.now()+'.mp4';
+    a.click();
+  }catch(e){window.open(currentVideoUrl,'_blank');}
+}
+
+function filterString(){
+  const b=brightness.value,c=contrast.value,s=saturation.value,h=hue.value,bl=blur.value;
+  brightnessVal.innerText=b;contrastVal.innerText=c;saturationVal.innerText=s;hueVal.innerText=h;blurVal.innerText=bl;
+  return `brightness(${b}%) contrast(${c}%) saturate(${s}%) hue-rotate(${h}deg) blur(${bl}px) ${extraFilter}`;
+}
+function applyEdit(){const i=document.getElementById('image');i.style.filter=filterString();i.style.transform=`rotate(${rotation}deg) scaleX(${flipped?-1:1})`;}
+function preset(n){extraFilter='';if(n==='bw')extraFilter='grayscale(100%)';if(n==='vintage')extraFilter='sepia(70%)';if(n==='dark'){brightness.value=65;contrast.value=120;}if(n==='vivid'){saturation.value=180;contrast.value=115;}if(n==='normal')resetEdit();applyEdit();}
+function rotateImage(){rotation=(rotation+90)%360;applyEdit();}
+function flipImage(){flipped=!flipped;applyEdit();}
+function resetEdit(){rotation=0;flipped=false;extraFilter='';brightness.value=100;contrast.value=100;saturation.value=100;hue.value=0;blur.value=0;applyEdit();}
+function showEditor(src,prompt){originalImageUrl=src;currentPrompt=prompt;document.getElementById('editor').style.display='block';resetEdit();}
+
+async function aiEdit(){
+  const editPrompt=document.getElementById('aiEditPrompt').value.trim();
+  const btn=document.getElementById('aiEditBtn'),status=document.getElementById('editStatus');
+  if(!editPrompt){status.innerText='Type what AI should change first.';return;}
+  if(!originalImageUrl.startsWith('data:')){status.innerText='Wait a second for the image to save, then try again.';return;}
+  btn.disabled=true;btn.innerText='🤖 AI is editing...';status.innerText='⏳ AI editing your image...';
+  try{
+    const res=await fetch('/ai-edit',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({image:originalImageUrl,prompt:editPrompt,originalPrompt:currentPrompt})});
+    if(!res.ok)throw new Error('Failed');
+    const blob=await res.blob();
+    currentImageUrl=URL.createObjectURL(blob);
+    const image=document.getElementById('image');
+    image.src=currentImageUrl;image.style.display='block';
+    document.getElementById('downloadBtn').style.display='block';
+    status.innerText='✅ AI edit done! Saved to library.';
+    addToLibrary(blob,currentPrompt+' → '+editPrompt);
+    image.scrollIntoView({behavior:'smooth'});
+  }catch(e){status.innerText='❌ AI edit failed. Check terminal.';}
+  btn.disabled=false;btn.innerText='✨ AI Edit This Image';
+}
+
+function saveEdited(){
+  const img=new Image();
+  img.onload=()=>{
+    const sideways=rotation===90||rotation===270;
+    const canvas=document.createElement('canvas');
+    canvas.width=sideways?img.naturalHeight:img.naturalWidth;
+    canvas.height=sideways?img.naturalWidth:img.naturalHeight;
+    const ctx=canvas.getContext('2d');
+    ctx.filter=filterString();
+    ctx.translate(canvas.width/2,canvas.height/2);
+    ctx.rotate(rotation*Math.PI/180);
+    ctx.scale(flipped?-1:1,1);
+    ctx.drawImage(img,-img.naturalWidth/2,-img.naturalHeight/2);
+    const editedUrl=canvas.toDataURL('image/jpeg',0.92);
+    currentImageUrl=editedUrl;originalImageUrl=editedUrl;
+    document.getElementById('image').src=editedUrl;resetEdit();
+    library.unshift({src:editedUrl,prompt:currentPrompt+' (edited)'});
+    library=library.slice(0,24);saveLibrary();renderLibrary();
+    document.getElementById('editStatus').innerText='✅ Edited version saved to your library.';
+  };
+  img.src=originalImageUrl;
+}
+
+function saveLibrary(){try{localStorage.setItem('visionaiLibrary',JSON.stringify(library));}catch(e){}}
+function renderLibrary(){
+  document.getElementById('emptyLibrary').style.display=library.length?'none':'block';
+  document.getElementById('libraryGrid').innerHTML=library.map((item,i)=>`
+    <div class="item"><img src="${item.src}" onclick="openFromLibrary(${i})"><p>${item.prompt}</p>
+    <div class="itemBtns"><button onclick="downloadFromLibrary(${i})">⬇️ Save</button>
+    <button class="del" onclick="deleteFromLibrary(${i})">🗑️</button></div></div>`).join('');
+}
+function openFromLibrary(i){
+  currentImageUrl=library[i].src;
+  const image=document.getElementById('image');
+  image.src=currentImageUrl;image.style.display='block';
+  document.getElementById('downloadBtn').style.display='block';
+  document.getElementById('prompt').value=library[i].prompt;
+  showEditor(library[i].src,library[i].prompt);
+  image.scrollIntoView({behavior:'smooth'});
+}
+function downloadFromLibrary(i){const a=document.createElement('a');a.href=library[i].src;a.download='visionai-'+Date.now()+'.jpg';a.click();}
+function deleteFromLibrary(i){library.splice(i,1);saveLibrary();renderLibrary();}
+function clearLibrary(){if(library.length&&confirm('Delete all images in your library?')){library=[];saveLibrary();renderLibrary();}}
+function addToLibrary(blob,prompt){
+  const reader=new FileReader();
+  reader.onload=()=>{library.unshift({src:reader.result,prompt:prompt});library=library.slice(0,24);saveLibrary();renderLibrary();showEditor(reader.result,prompt);};
+  reader.readAsDataURL(blob);
+}
+
+async function generate(){
+  const prompt=document.getElementById('prompt').value.trim();
+  const status=document.getElementById('status'),btn=document.getElementById('btn');
+  const video=document.getElementById('video'),image=document.getElementById('image');
+  const downloadBtn=document.getElementById('downloadBtn'),downloadVideoBtn=document.getElementById('downloadVideoBtn');
+  if(!prompt){status.innerText='Type a prompt first.';return;}
+  btn.disabled=true;btn.innerText='Generating...';
+  video.style.display='none';image.style.display='none';
+  downloadBtn.style.display='none';downloadVideoBtn.style.display='none';
+  document.getElementById('editor').style.display='none';
+  try{
+    if(mode==='pro'){
+      status.innerText='🔥 Fal is creating real video, 1-3 minutes...';
+      const res=await fetch('/generate',{
+        method:'POST',
+        headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({prompt:prompt+styleText+', cinematic, smooth motion, highly detailed'})
+      });
+      const data=await res.json();
+      if(!res.ok)throw new Error(data.error||'Fal failed');
+      currentVideoUrl=data.videoUrl;
+      video.src=data.videoUrl;video.style.display='block';
+      downloadVideoBtn.style.display='block';
+      status.innerText='✅ Pro video done!';
+      video.scrollIntoView({behavior:'smooth'});
+    }else{
+      const fullPrompt=prompt+styleText+', highly detailed, cinematic lighting, sharp focus';
+      status.innerText='⏳ Creating your image...';
+      const res=await fetch('/nano?prompt='+encodeURIComponent(fullPrompt)+'&width='+width+'&height='+height+'&t='+Date.now());
+      if(!res.ok)throw new Error('Failed');
+      const blob=await res.blob();
+      currentImageUrl=URL.createObjectURL(blob);
+      image.src=currentImageUrl;image.style.display='block';downloadBtn.style.display='block';
+      addToLibrary(blob,prompt);
+      status.innerText='✅ Done! Saved to library. AI edit it below 👇';
+    }
+  }catch(e){status.innerText='❌ Generation failed. Check the VS Code terminal.';}
+  btn.disabled=false;setMode(mode);
+}
+renderLibrary();
+</script>
+</body>
+</html>
