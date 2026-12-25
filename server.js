@@ -10,10 +10,12 @@ const app = express();
 fal.config({ credentials: process.env.FAL_KEY });
 
 const PLANS = {
-  'pdt_0NuqVgzRJmR3q5ry5OsIm': { plan: 'pro', credits: 1000 },
-  'pdt_0NuqWIie6rmgbuxmThuCy': { plan: 'promax', credits: 3000 },
-  'pdt_0NuqWgIN8LUbZ0DGRBu9X': { plan: 'ultra', credits: 7000 }
+  pro: { plan: 'pro', credits: 1000 },
+  promax: { plan: 'promax', credits: 3000 },
+  ultra: { plan: 'ultra', credits: 7000 }
 };
+// Backup: settlement_amount in USD cents (Pro $10, Pro Max $30, Ultra $70)
+const PLAN_BY_AMOUNT = { 1000: PLANS.pro, 3000: PLANS.promax, 7000: PLANS.ultra };
 
 async function supa(pathname, options = {}) {
   return fetch(process.env.SUPABASE_URL + pathname, {
@@ -46,15 +48,13 @@ app.post('/webhooks/dodo', express.raw({ type: 'application/json' }), async (req
     if (event.type !== 'payment.succeeded') return res.status(200).send('ignored');
 
     const data = event.data || {};
-    console.log('DATA', JSON.stringify(data));
     const paymentId = data.payment_id || req.headers['webhook-id'];
-    const productId = data.product_cart?.[0]?.product_id || data.product_id || JSON.stringify(data).match(/pdt_[A-Za-z0-9]+/)?.[0];
-    const planInfo = PLANS[productId];
+    const planInfo = PLANS[data.metadata?.plan] || PLAN_BY_AMOUNT[data.settlement_amount];
     const email = data.customer?.email;
     let userId = data.metadata?.user_id;
-    console.log('Payment', paymentId, 'product', productId, 'email', email, 'user', userId);
+    console.log('Payment', paymentId, 'plan', planInfo?.plan, 'amount', data.settlement_amount, 'email', email, 'user', userId);
 
-    if (!planInfo) { console.error('Unknown product', productId); return res.status(200).send('unknown product'); }
+    if (!planInfo) { console.error('Unknown plan, amount', data.settlement_amount); return res.status(200).send('unknown plan'); }
 
     if (!userId && email) {
       const r = await supa('/rest/v1/profiles?select=id&email=eq.' + encodeURIComponent(email));

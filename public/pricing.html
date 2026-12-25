@@ -113,9 +113,11 @@
     'sb_publishable_ncRj-50NpJTcouCKF-HJXw_467YncJl'
   );
 
+  const PLAN_BY_BTN = { 'btn-pro': 'pro', 'btn-promax': 'promax', 'btn-ultra': 'ultra' };
+
   sb.auth.getSession().then(({ data }) => {
     const user = data.session?.user;
-    ['btn-pro','btn-promax','btn-ultra'].forEach(id => {
+    Object.keys(PLAN_BY_BTN).forEach(id => {
       const btn = document.getElementById(id);
       btn.addEventListener('click', e => {
         if (!user) {
@@ -126,6 +128,7 @@
         const url = new URL(btn.href);
         url.searchParams.set('email', user.email);
         url.searchParams.set('metadata_user_id', user.id);
+        url.searchParams.set('metadata_plan', PLAN_BY_BTN[id]);
         url.searchParams.set('redirect_url', location.origin + '/index.html');
         btn.href = url.toString();
       });
