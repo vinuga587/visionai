@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Login — VisionAI</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+    * { margin:0; padding:0; box-sizing:border-box; font-family:system-ui,sans-serif; }
+  body { background:#0a0a0f; color:#fff; min-height:100vh; display:flex; align-items:center; justify-content:center; padding:20px; }
+  .card { background:#14141c; border:1px solid #262633; border-radius:20px; padding:36px; width:100%; max-width:400px; }
+  h1 { font-size:28px; margin-bottom:6px; }
+  p.sub { color:#9a9ab0; margin-bottom:24px; font-size:14px; }
+  input { width:100%; padding:14px; margin-bottom:12px; border-radius:12px; border:1px solid #2c2c3d; background:#0e0e16; color:#fff; font-size:15px; }
+  button { width:100%; padding:14px; border:none; border-radius:12px; font-size:15px; font-weight:600; cursor:pointer; }
+  .primary { background:linear-gradient(135deg,#7c3aed,#db2777); color:#fff; }
+  .google { background:#fff; color:#111; margin-bottom:16px; }
+  .divider { display:flex; align-items:center; gap:12px; color:#666; margin:18px 0; font-size:13px; }
+  .divider::before,.divider::after { content:''; flex:1; height:1px; background:#2c2c3d; }
+  .switch { text-align:center; margin-top:18px; color:#9a9ab0; font-size:14px; }
+  .switch a { color:#a78bfa; cursor:pointer; text-decoration:none; }
+  #msg { margin-top:16px; font-size:14px; text-align:center; min-height:20px; }
+  #userBox { display:none; text-align:center; }
+  #userBox img { width:72px; height:72px; border-radius:50%; margin-bottom:12px; }
+</style>
+</head>
+<body>
+<div class="card">
+  <div id="authBox">
+    <h1>VisionAI</h1>
+    <p class="sub" id="subtitle">Log in to continue creating</p>
+    <button class="google" onclick="googleLogin()">Continue with Google</button>
+    <div class="divider">or with email</div>
+    <input type="email" id="email" placeholder="Email">
+    <input type="password" id="password" placeholder="Password">
+    <button class="primary" id="mainBtn" onclick="submitAuth()">Log in</button>
+    <div class="switch"><span id="switchText">No account?</span> <a onclick="toggleMode()" id="switchLink">Sign up</a></div>
+  </div>
+  <div id="userBox">
+    <img id="avatar" src="" alt="">
+    <h1 id="userName"></h1>
+    <p class="sub" id="userEmail"></p>
+    <button class="primary" onclick="location.href='/'">Start creating</button>
+    <div class="switch"><a onclick="logout()">Log out</a></div>
+  </div>
+  <div id="msg"></div>
+</div>
+<script>
+  const supabase = window.supabase.createClient(
+    'https://cuyqjlikqrvmwckubsov.supabase.co',
+    'sb_publishable_ncRj-50NpJTcouCKF-HJXw_467YncJl'
+  );
+  let mode = 'login';
+  const msg = t => document.getElementById('msg').textContent = t;
+
+  function toggleMode() {
+    mode = mode === 'login' ? 'signup' : 'login';
+    document.getElementById('mainBtn').textContent = mode === 'login' ? 'Log in' : 'Create account';
+    document.getElementById('subtitle').textContent = mode === 'login' ? 'Log in to continue creating' : 'Create your free account';
+    document.getElementById('switchText').textContent = mode === 'login' ? 'No account?' : 'Already have an account?';
+    document.getElementById('switchLink').textContent = mode === 'login' ? 'Sign up' : 'Log in';
+    msg('');
+  }
+
+  async function submitAuth() {
+    const email = document.getElementById('email').value.trim();
+    const password = document.getElementById('password').value;
+    if (!email || !password) return msg('Enter email and password');
+    msg('Please wait...');
+    if (mode === 'signup') {
+      const { error } = await supabase.auth.signUp({ email, password });
+      msg(error ? error.message : 'Account created! Check your email to confirm, then log in.');
+    } else {
+      const { error } = await supabase.auth.signInWithPassword({ email, password });
+      if (error) msg(error.message); else showUser();
+    }
+  }
+
+  async function googleLogin() {
+    const { error } = await supabase.auth.signInWithOAuth({
+      provider: 'google',
+      options: { redirectTo: location.origin + '/login.html' }
+    });
+    if (error) msg(error.message);
+  }
+
+  async function logout() { await supabase.auth.signOut(); location.reload(); }
+
+  async function showUser() {
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) return;
+    document.getElementById('authBox').style.display = 'none';
+    document.getElementById('userBox').style.display = 'block';
+    document.getElementById('userEmail').textContent = user.email;
+    document.getElementById('userName').textContent = user.user_metadata.full_name || 'Welcome!';
+    document.getElementById('avatar').src = user.user_metadata.avatar_url || 'https://ui-avatars.com/api/?name=' + encodeURIComponent(user.email);
+    msg('');
+  }
+  showUser();
+</script>
+</body>
+</html>
