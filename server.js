@@ -48,7 +48,7 @@ app.post('/webhooks/dodo', express.raw({ type: 'application/json' }), async (req
 
     const data = event.data || {};
     const paymentId = data.payment_id || req.headers['webhook-id'];
-    const productId = data.product_cart?.[0]?.product_id || data.product_id;
+    const productId = data.product_cart?.[0]?.product_id || data.product_id || JSON.stringify(data).match(/pdt_[A-Za-z0-9]+/)?.[0];
     const planInfo = PLANS[productId];
     const email = data.customer?.email;
     let userId = data.metadata?.user_id;
