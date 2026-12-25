@@ -1,10 +1,14 @@
 import 'dotenv/config';
 import express from 'express';
 import { fal } from '@fal-ai/client';
+import path from 'path';
+import { fileURLToPath } from 'url';
 
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const app = express();
 app.use(express.json({ limit: '25mb' }));
-app.use(express.static('public'));
+app.use(express.static(path.join(__dirname, 'public')));
+app.get('/', (req, res) => res.sendFile(path.join(__dirname, 'public', 'index.html')));
 fal.config({ credentials: process.env.FAL_KEY });
 
 app.get('/nano', async (req, res) => {
@@ -89,3 +93,4 @@ app.post('/generate', async (req, res) => {
 
 const PORT = process.env.PORT || 3000;
 app.listen(PORT, () => console.log('Open http://localhost:' + PORT));
+export default app;
