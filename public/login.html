@@ -46,7 +46,7 @@
   <div id="msg"></div>
 </div>
 <script>
-  const supabase = window.supabase.createClient(
+  const sb = window.supabase.createClient(
     'https://cuyqjlikqrvmwckubsov.supabase.co',
     'sb_publishable_ncRj-50NpJTcouCKF-HJXw_467YncJl'
   );
@@ -68,26 +68,26 @@
     if (!email || !password) return msg('Enter email and password');
     msg('Please wait...');
     if (mode === 'signup') {
-      const { error } = await supabase.auth.signUp({ email, password });
+      const { error } = await sb.auth.signUp({ email, password });
       msg(error ? error.message : 'Account created! Check your email to confirm, then log in.');
     } else {
-      const { error } = await supabase.auth.signInWithPassword({ email, password });
+      const { error } = await sb.auth.signInWithPassword({ email, password });
       if (error) msg(error.message); else showUser();
     }
   }
 
   async function googleLogin() {
-    const { error } = await supabase.auth.signInWithOAuth({
+    const { error } = await sb.auth.signInWithOAuth({
       provider: 'google',
       options: { redirectTo: location.origin + '/login.html' }
     });
     if (error) msg(error.message);
   }
 
-  async function logout() { await supabase.auth.signOut(); location.reload(); }
+  async function logout() { await sb.auth.signOut(); location.reload(); }
 
   async function showUser() {
-    const { data: { user } } = await supabase.auth.getUser();
+    const { data: { user } } = await sb.auth.getUser();
     if (!user) return;
     document.getElementById('authBox').style.display = 'none';
     document.getElementById('userBox').style.display = 'block';
