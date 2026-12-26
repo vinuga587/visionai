@@ -9,12 +9,12 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const app = express();
 fal.config({ credentials: process.env.FAL_KEY });
 
+const DAILY_IMAGE_LIMIT = 10;
 const PLANS = {
   pro: { plan: 'pro', credits: 1000 },
   promax: { plan: 'promax', credits: 3000 },
   ultra: { plan: 'ultra', credits: 7000 }
 };
-// Backup: settlement_amount in USD cents (Pro $10, Pro Max $30, Ultra $70)
 const PLAN_BY_AMOUNT = { 1000: PLANS.pro, 3000: PLANS.promax, 7000: PLANS.ultra };
 
 async function supa(pathname, options = {}) {
@@ -42,34 +42,28 @@ app.post('/webhooks/dodo', express.raw({ type: 'application/json' }), async (req
     console.error('Webhook signature failed:', e.message);
     return res.status(400).send('Invalid signature');
   }
-
   try {
     console.log('Dodo webhook:', event.type);
     if (event.type !== 'payment.succeeded') return res.status(200).send('ignored');
-
     const data = event.data || {};
     const paymentId = data.payment_id || req.headers['webhook-id'];
     const planInfo = PLANS[data.metadata?.plan] || PLAN_BY_AMOUNT[data.settlement_amount];
     const email = data.customer?.email;
     let userId = data.metadata?.user_id;
     console.log('Payment', paymentId, 'plan', planInfo?.plan, 'amount', data.settlement_amount, 'email', email, 'user', userId);
-
     if (!planInfo) { console.error('Unknown plan, amount', data.settlement_amount); return res.status(200).send('unknown plan'); }
-
     if (!userId && email) {
       const r = await supa('/rest/v1/profiles?select=id&email=eq.' + encodeURIComponent(email));
       const rows = await r.json();
       userId = rows?.[0]?.id;
     }
     if (!userId) { console.error('No user found for payment', paymentId); return res.status(200).send('no user'); }
-
     const ins = await supa('/rest/v1/payments', {
       method: 'POST',
       body: JSON.stringify({ payment_id: paymentId, user_id: userId, email, plan: planInfo.plan, credits: planInfo.credits })
     });
     if (ins.status === 409) { console.log('Duplicate payment, skipping', paymentId); return res.status(200).send('duplicate'); }
     if (!ins.ok) throw new Error('payments insert failed: ' + await ins.text());
-
     const upd = await supa('/rest/v1/profiles?id=eq.' + userId, {
       method: 'PATCH',
       headers: { Prefer: 'return=representation' },
@@ -149,30 +143,64 @@ async function rpc(name, body) {
     body: JSON.stringify(body)
   });
   if (!r.ok) throw new Error(name + ' failed: ' + await r.text());
-  return await r.json();
+  const text = await r.text();
+  return text ? JSON.parse(text) : null;
+}
+
+// Returns user if allowed, otherwise sends error response and returns null
+async function checkImageLimit(req, res) {
+  const user = await getUser(req);
+  if (!user) { res.status(401).send('Please log in'); return null; }
+  const left = await rpc('use_daily_image', { p_user: user.id, p_limit: DAILY_IMAGE_LIMIT });
+  if (left === null) {
+    res.status(429).send('Daily limit reached: ' + DAILY_IMAGE_LIMIT + ' free images per day. Resets tomorrow, or upgrade for unlimited.');
+    return null;
+  }
+  res.set('X-Images-Left', String(left));
+  return user;
+}
+
+async function refundImage(user) {
+  try { await rpc('refund_daily_image', { p_user: user.id }); }
+  catch (e) { console.error('Image refund failed', e.message); }
 }
 
 app.get('/nano', async (req, res) => {
+  let user = null;
   try {
+    user = await checkImageLimit(req, res);
+    if (!user) return;
     const prompt = req.query.prompt;
     const width = req.query.width || 1024;
     const height = req.query.height || 1024;
     const seed = Math.floor(Math.random() * 1000000);
     const url = 'https://gen.pollinations.ai/image/' + encodeURIComponent(prompt) +
       '?model=zimage&width=' + width + '&height=' + height + '&seed=' + seed + '&nologo=true';
-    console.log('Z-Image:', width + 'x' + height, prompt);
+    console.log('Z-Image:', width + 'x' + height, prompt, user.email);
     const response = await fetch(url, { headers: { Authorization: 'Bearer ' + process.env.POLLINATIONS_KEY } });
-    if (!response.ok) { const text = await response.text(); console.error(response.status, text); return res.status(response.status).send(text); }
+    if (!response.ok) {
+      const text = await response.text();
+      console.error(response.status, text);
+      await refundImage(user);
+      return res.status(response.status).send(text);
+    }
     const buffer = Buffer.from(await response.arrayBuffer());
     res.set('Content-Type', response.headers.get('content-type') || 'image/jpeg');
     res.send(buffer);
-  } catch (err) { console.error(err); res.status(500).send(err.message); }
+  } catch (err) {
+    console.error(err);
+    if (user) await refundImage(user);
+    if (!res.headersSent) res.status(500).send(err.message);
+  }
 });
 
 app.post('/ai-edit', async (req, res) => {
+  let user = null;
   try {
+    user = await checkImageLimit(req, res);
+    if (!user) return;
     const { image, prompt, originalPrompt } = req.body;
-    console.log('AI Edit:', prompt);
+    console.log('AI Edit:', prompt, user.email);
     try {
       const buffer = Buffer.from(image.split(',')[1], 'base64');
       const form = new FormData();
@@ -208,10 +236,19 @@ app.post('/ai-edit', async (req, res) => {
     const url = 'https://gen.pollinations.ai/image/' + encodeURIComponent(remixPrompt) +
       '?model=zimage&width=1024&height=1024&seed=' + seed + '&nologo=true';
     const response = await fetch(url, { headers: { Authorization: 'Bearer ' + process.env.POLLINATIONS_KEY } });
-    if (!response.ok) { const text = await response.text(); console.error(response.status, text); return res.status(response.status).send(text); }
+    if (!response.ok) {
+      const text = await response.text();
+      console.error(response.status, text);
+      await refundImage(user);
+      return res.status(response.status).send(text);
+    }
     res.set('Content-Type', response.headers.get('content-type') || 'image/jpeg');
     res.send(Buffer.from(await response.arrayBuffer()));
-  } catch (err) { console.error(err); res.status(500).send(err.message); }
+  } catch (err) {
+    console.error(err);
+    if (user) await refundImage(user);
+    if (!res.headersSent) res.status(500).send(err.message);
+  }
 });
 
 app.post('/generate', async (req, res) => {

@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>VisionAI - Create anything</title>
-<link rel="icon" href="data:image/svg+xml,[STRIPPED]">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>✨</text></svg>">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
     * { margin:0; padding:0; box-sizing:border-box; font-family:system-ui,sans-serif; }
@@ -104,6 +104,7 @@
 <header>
   <div class="logo">✨ VisionAI</div>
   <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;justify-content:flex-end">
+    <div class="creditsPill" id="imagesPill">🖼️ … / 10 today</div>
     <div class="creditsPill" id="creditsPill">💎 … credits</div>
     <a class="pricingBtn" href="pricing.html">💎 Pricing</a>
     <button id="accountBtn">Loading...</button>
@@ -241,14 +242,24 @@
     'https://cuyqjlikqrvmwckubsov.supabase.co',
     'sb_publishable_ncRj-50NpJTcouCKF-HJXw_467YncJl'
   );
+  const DAILY_LIMIT = 10;
+  function showImagesLeft(left) {
+    const pill = document.getElementById('imagesPill');
+    if (left === null || left === undefined) return;
+    pill.textContent = Number(left) >= 999 ? '🖼️ Unlimited images' : '🖼️ ' + left + ' / ' + DAILY_LIMIT + ' left today';
+  }
+  async function authHeaders(extra) {
+    const { data: { session } } = await sb.auth.getSession();
+    return { ...(extra || {}), 'Authorization': 'Bearer ' + (session ? session.access_token : '') };
+  }
   async function loadCredits(user) {
     const pill = document.getElementById('creditsPill');
     let { data, error } = await sb.from('profiles')
-      .select('credits, plan').eq('id', user.id).maybeSingle();
+      .select('credits, plan, images_today, images_date').eq('id', user.id).maybeSingle();
     if (!data && !error) {
       const ins = await sb.from('profiles')
         .insert({ id: user.id, email: user.email })
-        .select('credits, plan').single();
+        .select('credits, plan, images_today, images_date').single();
       data = ins.data; error = ins.error;
     }
     if (error || !data) { pill.textContent = '💎 0 credits'; return; }
@@ -256,6 +267,12 @@
     window.myPlan = data.plan;
     pill.textContent = '💎 ' + data.credits.toLocaleString() + ' credits';
     pill.title = 'Plan: ' + data.plan;
+    if (data.plan !== 'free') showImagesLeft(999);
+    else {
+      const today = new Date().toISOString().slice(0, 10);
+      const used = data.images_date === today ? data.images_today : 0;
+      showImagesLeft(Math.max(DAILY_LIMIT - used, 0));
+    }
   }
   sb.auth.getSession().then(({ data }) => {
     if (!data.session) { location.replace('/login.html'); return; }
@@ -419,10 +436,11 @@
       });
       const res = await fetch('/ai-edit', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: await authHeaders({ 'Content-Type': 'application/json' }),
         body: JSON.stringify({ image: dataUrl, prompt, originalPrompt: lastPrompt })
       });
       if (!res.ok) throw new Error(await res.text());
+      showImagesLeft(res.headers.get('X-Images-Left'));
       const url = URL.createObjectURL(await res.blob());
       editorUrl = url;
       $('editorImg').src = url;
@@ -431,7 +449,7 @@
       showImage(url, false);
       $('editorStatus').textContent = 'Done ✨ Added to your creations';
     } catch (e) {
-      $('editorStatus').textContent = 'Error: ' + e.message;
+      $('editorStatus').textContent = e.message;
     }
     $('editorAiBtn').disabled = false;
   }
@@ -442,11 +460,13 @@
     const [w, h] = selectedSize.split('x');
     busy(true, 'Creating your image...');
     try {
-      const res = await fetch('/nano?prompt=' + encodeURIComponent(prompt) + '&width=' + w + '&height=' + h);
+      const res = await fetch('/nano?prompt=' + encodeURIComponent(prompt) + '&width=' + w + '&height=' + h,
+        { headers: await authHeaders() });
       if (!res.ok) throw new Error(await res.text());
+      showImagesLeft(res.headers.get('X-Images-Left'));
       showImage(URL.createObjectURL(await res.blob()));
       busy(false, 'Done ✨ Click the image to edit it');
-    } catch (e) { busy(false, 'Error: ' + e.message); }
+    } catch (e) { busy(false, e.message); }
   }
   function loadFile(e) {
     const file = e.target.files[0];
@@ -468,13 +488,14 @@
     try {
       const res = await fetch('/ai-edit', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: await authHeaders({ 'Content-Type': 'application/json' }),
         body: JSON.stringify({ image: uploadedImage, prompt, originalPrompt: lastPrompt })
       });
       if (!res.ok) throw new Error(await res.text());
+      showImagesLeft(res.headers.get('X-Images-Left'));
       showImage(URL.createObjectURL(await res.blob()));
       busy(false, 'Done ✨');
-    } catch (e) { busy(false, 'Error: ' + e.message); }
+    } catch (e) { busy(false, e.message); }
   }
   async function generateVideo() {
     const prompt = $('videoPrompt').value.trim();
