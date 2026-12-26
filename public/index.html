@@ -199,7 +199,7 @@
   </div>
   <div id="historyWrap">
     <h2>📚 Your library</h2>
-    <p>Click an image to use it as video reference · saved to your account</p>
+    <p>Click an image to edit it · saved to your account</p>
     <div id="history"></div>
   </div>
 </main>
@@ -242,6 +242,9 @@
       <div class="editorBtns">
         <button onclick="resetFilters()">↩️ Reset</button>
         <button class="primary" onclick="downloadEdited()">⬇️ Download edited</button>
+      </div>
+      <div class="editorBtns">
+        <button class="primary" onclick="useEditorAsReference()">🎬 Use as video reference</button>
       </div>
       <div class="aiBox">
         <h3>🪄 AI Edit this image</h3>
@@ -384,8 +387,8 @@
     } else {
       el = document.createElement('img');
       el.src = url;
-      el.title = 'Click to use as video reference';
-      el.onclick = () => setReference(url);
+      el.title = 'Click to edit';
+      el.onclick = () => openEditor(url);
     }
     $('history').prepend(el);
   }
@@ -426,6 +429,18 @@
     setTabByName('video');
     $('status').textContent = 'Reference image set 🎬 Describe how it should move';
     window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+  async function useEditorAsReference() {
+    let url = editorUrl;
+    if (!url.startsWith('https://')) {
+      $('editorStatus').textContent = 'Saving to library...';
+      const blob = await (await fetch(url)).blob();
+      url = await saveBlobToLibrary(blob, 'image', lastPrompt);
+      if (!url) return $('editorStatus').textContent = 'Save failed, try again';
+      addHistory(url, 'image');
+    }
+    closeEditor();
+    setReference(url);
   }
   function clearReference() {
     referenceImageUrl = null;
