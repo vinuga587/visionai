@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>VisionAI - Create anything</title>
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>✨</text></svg>">
+<link rel="icon" href="data:image/svg+xml,[STRIPPED]">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
     * { margin:0; padding:0; box-sizing:border-box; font-family:system-ui,sans-serif; }
@@ -46,6 +46,13 @@
   #drop { border:2px dashed #34344e; border-radius:18px; padding:30px; text-align:center; color:#a5a5c0; cursor:pointer; margin-bottom:14px; }
   #drop:hover { border-color:#a78bfa; }
   #drop img { max-width:100%; max-height:320px; border-radius:14px; }
+  .refRow { display:flex; gap:10px; align-items:center; margin-bottom:14px; flex-wrap:wrap; }
+  .uploadBtn { width:46px; height:46px; border-radius:50%; border:1px solid #34344e; background:rgba(255,255,255,.05); color:#fff; font-size:22px; font-weight:700; cursor:pointer; transition:.2s; flex-shrink:0; }
+  .uploadBtn:hover { border-color:#ec4899; background:linear-gradient(135deg,#7c3aed,#db2777); transform:scale(1.06); }
+  .refHint { color:#8b8bb0; font-size:13px; }
+  .refChip { display:none; align-items:center; gap:10px; padding:6px 14px 6px 6px; border-radius:99px; border:1px solid #ec4899; background:rgba(219,39,119,.12); font-size:13px; font-weight:700; }
+  .refChip img { width:36px; height:36px; object-fit:cover; border-radius:50%; }
+  .refChip button { background:none; border:none; color:#f9a8d4; font-size:15px; cursor:pointer; font-weight:800; }
   #result { margin-top:28px; display:none; }
   #result img, #result video { max-width:100%; border-radius:22px; border:1px solid rgba(255,255,255,.12); box-shadow:0 30px 80px rgba(0,0,0,.55); cursor:pointer; }
   .actions { display:flex; gap:12px; justify-content:center; margin-top:18px; flex-wrap:wrap; }
@@ -57,8 +64,8 @@
   #historyWrap h2 { font-size:20px; margin-bottom:6px; }
   #historyWrap p { color:#8b8bb0; font-size:13px; margin-bottom:16px; }
   #history { display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:14px; }
-  #history img { width:100%; aspect-ratio:1; object-fit:cover; border-radius:16px; cursor:pointer; border:1px solid rgba(255,255,255,.1); transition:.2s; }
-  #history img:hover { transform:scale(1.03); border-color:#a78bfa; }
+  #history img, #history video { width:100%; aspect-ratio:1; object-fit:cover; border-radius:16px; cursor:pointer; border:1px solid rgba(255,255,255,.1); transition:.2s; }
+  #history img:hover, #history video:hover { transform:scale(1.03); border-color:#a78bfa; }
   .hidden { display:none !important; }
   footer { position:relative; z-index:2; text-align:center; padding:10px 20px 50px; color:#8b8bb0; font-size:13px; line-height:2; }
   footer a { color:#8b8bb0; text-decoration:none; }
@@ -145,6 +152,16 @@
     <div class="row"><button class="gen" id="editBtn" onclick="editImage()">AI Edit 🪄 Free</button></div>
   </div>
   <div class="panel hidden" id="panel-video">
+    <div class="refRow">
+      <button class="uploadBtn" id="refUploadBtn" onclick="document.getElementById('refFile').click()" title="Upload reference image">+</button>
+      <input type="file" id="refFile" accept="image/*" class="hidden" onchange="uploadReference(event)">
+      <span class="refHint" id="refHint">Add a reference image to animate it (optional)</span>
+      <div class="refChip" id="refChip">
+        <img id="refThumb">
+        <span>Reference image</span>
+        <button onclick="clearReference()" title="Remove">✕</button>
+      </div>
+    </div>
     <textarea id="videoPrompt" rows="3" placeholder="Waves crashing on a beach at golden hour, slow motion..."></textarea>
     <div class="chips">
       <span class="chip modelBtn" onclick="setVideoModel('ltx',this)" style="border-color:#ec4899;color:#fff">⚡ LTX</span>
@@ -181,8 +198,8 @@
     </div>
   </div>
   <div id="historyWrap">
-    <h2>Your creations</h2>
-    <p>Click any image to open the editor</p>
+    <h2>📚 Your library</h2>
+    <p>Click an image to use it as video reference · saved to your account</p>
     <div id="history"></div>
   </div>
 </main>
@@ -243,6 +260,7 @@
     'sb_publishable_ncRj-50NpJTcouCKF-HJXw_467YncJl'
   );
   const DAILY_LIMIT = 10;
+  let referenceImageUrl = null;
   function showImagesLeft(left) {
     const pill = document.getElementById('imagesPill');
     if (left === null || left === undefined) return;
@@ -282,6 +300,7 @@
     btn.textContent = '👤 ' + data.session.user.email + ' · Log out';
     btn.onclick = async () => { await sb.auth.signOut(); location.replace('/login.html'); };
     loadCredits(data.session.user);
+    loadLibrary();
   });
   const $ = id => document.getElementById(id);
   let uploadedImage = null, lastPrompt = '', editorUrl = null, selectedSize = '1024x1024';
@@ -325,6 +344,11 @@
     el.classList.add('active');
     ['image','edit','video'].forEach(n => $('panel-' + n).classList.toggle('hidden', n !== name));
   }
+  function setTabByName(name) {
+    const tabs = document.querySelectorAll('.tab');
+    const index = { image: 0, edit: 1, video: 2 }[name];
+    setTab(name, tabs[index]);
+  }
   function setSize(size, el) {
     selectedSize = size;
     document.querySelectorAll('.sizeBtn').forEach(b => b.classList.remove('active'));
@@ -343,16 +367,78 @@
     $('resultImg').classList.remove('hidden');
     $('downloadBtn').href = url;
     $('downloadBtn').download = 'visionai.png';
-    if (save) addHistory(url);
+    if (save) addHistory(url, 'image');
     $('result').scrollIntoView({ behavior:'smooth' });
   }
-  function addHistory(url) {
+  function addHistory(url, kind) {
     $('historyWrap').style.display = 'block';
-    const img = document.createElement('img');
-    img.src = url;
-    img.title = 'Click to edit';
-    img.onclick = () => openEditor(url);
-    $('history').prepend(img);
+    let el;
+    if (kind === 'video') {
+      el = document.createElement('video');
+      el.src = url;
+      el.muted = true;
+      el.loop = true;
+      el.onmouseenter = () => el.play();
+      el.onmouseleave = () => el.pause();
+      el.title = 'Your video';
+    } else {
+      el = document.createElement('img');
+      el.src = url;
+      el.title = 'Click to use as video reference';
+      el.onclick = () => setReference(url);
+    }
+    $('history').prepend(el);
+  }
+  async function loadLibrary() {
+    const { data, error } = await sb.from('library')
+      .select('url, kind').order('created_at', { ascending: false }).limit(60);
+    if (error || !data || !data.length) return;
+    $('history').innerHTML = '';
+    [...data].reverse().forEach(item => addHistory(item.url, item.kind));
+  }
+  async function saveBlobToLibrary(blob, kind, prompt) {
+    try {
+      const ext = kind === 'video' ? 'mp4' : (blob.type.includes('png') ? 'png' : 'jpg');
+      const path = window.currentUser.id + '/' + Date.now() + '.' + ext;
+      const { error } = await sb.storage.from('creations').upload(path, blob, { contentType: blob.type });
+      if (error) throw error;
+      const { data } = sb.storage.from('creations').getPublicUrl(path);
+      await sb.from('library').insert({ user_id: window.currentUser.id, url: data.publicUrl, kind, prompt: prompt || null });
+      return data.publicUrl;
+    } catch (e) {
+      console.log('Library save failed', e.message);
+      return null;
+    }
+  }
+  async function saveUrlToLibrary(url, kind, prompt) {
+    try {
+      await sb.from('library').insert({ user_id: window.currentUser.id, url, kind, prompt: prompt || null });
+    } catch (e) { console.log('Library save failed', e.message); }
+  }
+  function setReference(url) {
+    referenceImageUrl = url;
+    $('refThumb').src = url;
+    $('refChip').style.display = 'flex';
+    $('refHint').style.display = 'none';
+    setTabByName('video');
+    $('status').textContent = 'Reference image set 🎬 Describe how it should move';
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+  function clearReference() {
+    referenceImageUrl = null;
+    $('refChip').style.display = 'none';
+    $('refHint').style.display = '';
+    $('refFile').value = '';
+  }
+  async function uploadReference(e) {
+    const file = e.target.files[0];
+    if (!file) return;
+    $('status').textContent = 'Uploading to your library...';
+    const url = await saveBlobToLibrary(file, 'image', 'Uploaded reference');
+    if (!url) return $('status').textContent = 'Upload failed, try again';
+    addHistory(url, 'image');
+    setReference(url);
+    $('status').textContent = 'Saved to library 📚 Describe how it should move';
   }
   function openEditor(url) {
     if (!url) return;
@@ -403,6 +489,7 @@
   }
   async function editedBlob() {
     const img = new Image();
+    img.crossOrigin = 'anonymous';
     img.src = editorUrl;
     await img.decode();
     const canvas = document.createElement('canvas');
@@ -441,13 +528,15 @@
       });
       if (!res.ok) throw new Error(await res.text());
       showImagesLeft(res.headers.get('X-Images-Left'));
-      const url = URL.createObjectURL(await res.blob());
+      const outBlob = await res.blob();
+      const url = URL.createObjectURL(outBlob);
       editorUrl = url;
       $('editorImg').src = url;
       resetFilters();
-      addHistory(url);
       showImage(url, false);
-      $('editorStatus').textContent = 'Done ✨ Added to your creations';
+      const saved = await saveBlobToLibrary(outBlob, 'image', prompt);
+      if (saved) addHistory(saved, 'image');
+      $('editorStatus').textContent = 'Done ✨ Saved to library';
     } catch (e) {
       $('editorStatus').textContent = e.message;
     }
@@ -464,8 +553,11 @@
         { headers: await authHeaders() });
       if (!res.ok) throw new Error(await res.text());
       showImagesLeft(res.headers.get('X-Images-Left'));
-      showImage(URL.createObjectURL(await res.blob()));
+      const blob = await res.blob();
+      showImage(URL.createObjectURL(blob), false);
       busy(false, 'Done ✨ Click the image to edit it');
+      const saved = await saveBlobToLibrary(blob, 'image', prompt);
+      if (saved) addHistory(saved, 'image');
     } catch (e) { busy(false, e.message); }
   }
   function loadFile(e) {
@@ -493,8 +585,11 @@
       });
       if (!res.ok) throw new Error(await res.text());
       showImagesLeft(res.headers.get('X-Images-Left'));
-      showImage(URL.createObjectURL(await res.blob()));
+      const blob = await res.blob();
+      showImage(URL.createObjectURL(blob), false);
       busy(false, 'Done ✨');
+      const saved = await saveBlobToLibrary(blob, 'image', prompt);
+      if (saved) addHistory(saved, 'image');
     } catch (e) { busy(false, e.message); }
   }
   async function generateVideo() {
@@ -502,7 +597,7 @@
     if (!prompt) return $('status').textContent = 'Type a prompt first';
     const { data: { session } } = await sb.auth.getSession();
     if (!session) return $('status').textContent = 'Log in to generate video (' + selectedVideoCost + ' credits)';
-    busy(true, 'Generating ' + actualVideoSeconds + 's video with ' + selectedVideoModel.toUpperCase() + ', this can take a minute...');
+    busy(true, 'Generating ' + actualVideoSeconds + 's video with ' + selectedVideoModel.toUpperCase() + (referenceImageUrl ? ' from your image' : '') + ', this can take a minute...');
     try {
       const res = await fetch('/generate', {
         method: 'POST',
@@ -515,7 +610,8 @@
           model: selectedVideoModel,
           duration: actualVideoSeconds,
           resolution: $('videoResolution').value,
-          aspect: $('videoAspect').value
+          aspect: $('videoAspect').value,
+          image: referenceImageUrl
         })
       });
       const data = await res.json();
@@ -529,6 +625,8 @@
       $('downloadBtn').download = 'visionai.mp4';
       busy(false, 'Done 🎬 ' + (data.credits !== undefined ? data.credits.toLocaleString() + ' credits left' : ''));
       $('result').scrollIntoView({ behavior:'smooth' });
+      await saveUrlToLibrary(data.videoUrl, 'video', prompt);
+      addHistory(data.videoUrl, 'video');
     } catch (e) { busy(false, 'Error: ' + e.message); }
   }
   setVideoModel('ltx', document.querySelector('.modelBtn'));

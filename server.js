@@ -49,7 +49,6 @@ app.post('/webhooks/dodo', express.raw({ type: 'application/json' }), async (req
     const paymentId = data.payment_id || req.headers['webhook-id'];
     let planInfo = PLANS[data.metadata?.plan] || PLAN_BY_AMOUNT[data.settlement_amount];
     if (data.metadata?.plan === 'custom' && data.settlement_amount >= 10000) {
-      // $10 per 1,000 credits, so amount in cents = credits ($110 = 11000)
       planInfo = { plan: 'custom', credits: data.settlement_amount };
     }
     const email = data.customer?.email;
@@ -97,29 +96,38 @@ function buildVideo(body) {
   const d = Number(body.duration) || 5;
   const res = body.resolution || '720p';
   const ar = ['16:9','9:16','1:1'].includes(body.aspect) ? body.aspect : '16:9';
+  const img = typeof body.image === 'string' && body.image.startsWith('https://') ? body.image : null;
   const credits = (rate, secs) => Math.ceil(rate * secs * 125 / 5) * 5;
   const roundUp = (list, v) => list.find(s => s >= v) || list[list.length - 1];
   switch (body.model) {
     case 'kling': {
       const secs = roundUp([5,10], d);
+      if (img) return { endpoint: 'fal-ai/kling-video/v2.5-turbo/pro/image-to-video', cost: credits(0.07, secs),
+        input: { prompt: p, image_url: img, duration: String(secs) } };
       return { endpoint: 'fal-ai/kling-video/v2.5-turbo/pro/text-to-video', cost: credits(0.07, secs),
         input: { prompt: p, duration: String(secs), aspect_ratio: ar } };
     }
     case 'wan': {
       const secs = roundUp([5,10,15], d);
       const r = res === '1080p' ? '1080p' : '720p';
+      if (img) return { endpoint: 'wan/v2.6/image-to-video', cost: credits(r === '1080p' ? 0.15 : 0.10, secs),
+        input: { prompt: p, image_url: img, duration: secs, resolution: r } };
       return { endpoint: 'wan/v2.6/text-to-video', cost: credits(r === '1080p' ? 0.15 : 0.10, secs),
         input: { prompt: p, duration: secs, resolution: r, aspect_ratio: ar } };
     }
     case 'veo': {
       const secs = roundUp([4,6,8], d);
       const r = res === '1080p' ? '1080p' : '720p';
+      if (img) return { endpoint: 'fal-ai/veo3.1/fast/image-to-video', cost: credits(0.15, secs),
+        input: { prompt: p, image_url: img, duration: secs + 's', resolution: r, aspect_ratio: ar === '1:1' ? '16:9' : ar, generate_audio: true } };
       return { endpoint: 'fal-ai/veo3.1/fast', cost: credits(0.15, secs),
         input: { prompt: p, duration: secs + 's', resolution: r, aspect_ratio: ar === '1:1' ? '16:9' : ar, generate_audio: true } };
     }
     default: {
       const secs = Math.min(10, Math.max(1, Math.round(d)));
       const r = res === '480p' ? '480p' : '720p';
+      if (img) return { endpoint: 'fal-ai/ltx-video-13b-distilled/image-to-video', cost: credits(0.04, secs),
+        input: { prompt: p, image_url: img, resolution: r, aspect_ratio: ar, num_frames: secs * 24 + 1 } };
       return { endpoint: 'fal-ai/ltx-video-13b-distilled', cost: credits(0.04, secs),
         input: { prompt: p, resolution: r, aspect_ratio: ar, num_frames: secs * 24 + 1 } };
     }
@@ -263,7 +271,7 @@ app.post('/generate', async (req, res) => {
     const remaining = await rpc('spend_credits', { p_user: user.id, p_amount: job.cost });
     if (remaining === null) return res.status(402).json({ error: 'Not enough credits. This video costs ' + job.cost + ' credits.' });
     charged = true;
-    console.log('Video', req.body.model || 'ltx', req.body.duration + 's', req.body.resolution, 'charged', job.cost, 'remaining', remaining, user.email);
+    console.log('Video', req.body.model || 'ltx', req.body.duration + 's', req.body.resolution, req.body.image ? 'image-to-video' : 'text-to-video', 'charged', job.cost, 'remaining', remaining, user.email);
     const result = await fal.subscribe(job.endpoint, { input: job.input });
     const videoUrl = result.data.video?.url || result.data.video_url || result.data.url;
     if (!videoUrl) throw new Error('No video URL returned');
