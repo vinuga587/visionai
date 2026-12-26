@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>VisionAI - Create anything</title>
 <meta name="description" content="Create AI images, edits and videos from a single sentence. Free images every day.">
-<link rel="icon" href="data:image/svg+xml,[STRIPPED]">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>✨</text></svg>">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
     * { margin:0; padding:0; box-sizing:border-box; font-family:system-ui,sans-serif; }
@@ -28,6 +28,12 @@
   .panel { background:rgba(20,20,32,.72); backdrop-filter:blur(20px); border:1px solid rgba(255,255,255,.09); border-radius:26px; padding:28px; text-align:left; }
   textarea { width:100%; padding:16px; border-radius:16px; border:1px solid #2e2e44; background:rgba(10,10,20,.7); color:#fff; font-size:15px; outline:none; resize:vertical; }
   textarea:focus { border-color:#a78bfa; box-shadow:0 0 0 4px rgba(167,139,250,.16); }
+  .enhanceRow { display:flex; gap:8px; margin-top:10px; flex-wrap:wrap; }
+  .enhanceBtn { padding:9px 16px; border:none; border-radius:99px; background:linear-gradient(135deg,#7c3aed,#db2777); color:#fff; font-size:13px; font-weight:800; cursor:pointer; transition:.2s; box-shadow:0 8px 24px rgba(190,40,160,.3); }
+  .enhanceBtn:hover { transform:translateY(-1px); }
+  .enhanceBtn:disabled { opacity:.6; cursor:wait; transform:none; }
+  .undoBtn { padding:9px 16px; border-radius:99px; border:1px solid #34344e; background:rgba(255,255,255,.05); color:#c9c9e0; font-size:13px; font-weight:700; cursor:pointer; display:none; }
+  .undoBtn:hover { border-color:#a78bfa; color:#fff; }
   .row { display:flex; gap:12px; margin-top:14px; flex-wrap:wrap; align-items:stretch; }
   .sizes { display:flex; gap:6px; background:rgba(10,10,20,.7); border:1px solid #2e2e44; padding:6px; border-radius:16px; }
   .sizeBtn { padding:10px 18px; border:none; border-radius:11px; background:transparent; color:#a5a5c0; font-size:14px; font-weight:700; cursor:pointer; transition:.2s; white-space:nowrap; }
@@ -141,6 +147,10 @@
   </div>
   <div class="panel" id="panel-image">
     <textarea id="prompt" rows="3" placeholder="A cyberpunk city in the rain, neon reflections, cinematic..."></textarea>
+    <div class="enhanceRow">
+      <button class="enhanceBtn" onclick="enhancePrompt('prompt',this)">✨ Enhance Prompt</button>
+      <button class="undoBtn" id="undo-prompt" onclick="undoEnhance('prompt',this)">↩ Undo</button>
+    </div>
     <div class="chips">
       <span class="chip" onclick="useIdea(this)">🐉 Baby dragon in a forest</span>
       <span class="chip" onclick="useIdea(this)">🚀 Astronaut riding a horse on Mars</span>
@@ -163,6 +173,10 @@
     </div>
     <input type="file" id="file" accept="image/*" class="hidden" onchange="loadFile(event)">
     <textarea id="editPrompt" rows="2" placeholder="Make it sunset, add snow, turn it into anime..."></textarea>
+    <div class="enhanceRow">
+      <button class="enhanceBtn" onclick="enhancePrompt('editPrompt',this)">✨ Enhance Prompt</button>
+      <button class="undoBtn" id="undo-editPrompt" onclick="undoEnhance('editPrompt',this)">↩ Undo</button>
+    </div>
     <div class="row"><button class="gen" id="editBtn" onclick="editImage()">AI Edit 🪄 Free</button></div>
   </div>
   <div class="panel hidden" id="panel-video">
@@ -177,6 +191,10 @@
       </div>
     </div>
     <textarea id="videoPrompt" rows="3" placeholder="Waves crashing on a beach at golden hour, slow motion..."></textarea>
+    <div class="enhanceRow">
+      <button class="enhanceBtn" onclick="enhancePrompt('videoPrompt',this)">✨ Enhance Prompt</button>
+      <button class="undoBtn" id="undo-videoPrompt" onclick="undoEnhance('videoPrompt',this)">↩ Undo</button>
+    </div>
     <div class="chips">
       <span class="chip modelBtn" onclick="setVideoModel('ltx',this)" style="border-color:#ec4899;color:#fff">⚡ LTX 13B</span>
       <span class="chip modelBtn" onclick="setVideoModel('kling',this)">🎥 Kling 2.5 Turbo</span>
@@ -274,6 +292,10 @@
       <div class="aiBox">
         <h3>🪄 AI Edit this image</h3>
         <textarea id="editorAiPrompt" rows="2" placeholder="Add fireworks, make it night, turn into anime..."></textarea>
+        <div class="enhanceRow">
+          <button class="enhanceBtn" onclick="enhancePrompt('editorAiPrompt',this)">✨ Enhance Prompt</button>
+          <button class="undoBtn" id="undo-editorAiPrompt" onclick="undoEnhance('editorAiPrompt',this)">↩ Undo</button>
+        </div>
         <div class="editorBtns">
           <button class="primary" id="editorAiBtn" onclick="aiEditFromEditor()">AI Edit ✨ Free</button>
         </div>
@@ -381,6 +403,37 @@
     wan:   { max: 15, supported: [5,10,15],  resolutions: ['720p','1080p'], rate: r => r === '1080p' ? 0.15 : 0.10 },
     veo:   { max: 8,  supported: [4,6,8],    resolutions: ['720p','1080p'], rate: () => 0.15 }
   };
+  const originalPrompts = {};
+  async function enhancePrompt(id, btn) {
+    const input = $(id);
+    const original = input.value.trim();
+    if (!original) { $('status').textContent = 'Write a prompt first, then enhance ✨'; input.focus(); return; }
+    originalPrompts[id] = original;
+    btn.disabled = true;
+    btn.textContent = '✨ Enhancing...';
+    let kind = 'image generation prompt. Add subject details, lighting, style, mood, colors and camera angle';
+    if (id === 'videoPrompt') kind = 'video generation prompt. Add subject motion, camera movement, lighting, mood and cinematic details';
+    if (id === 'editPrompt' || id === 'editorAiPrompt') kind = 'image editing instruction. Keep it as a clear instruction describing the change, add vivid detail about the result, and say to keep everything else unchanged';
+    try {
+      const instruction = 'Rewrite this ' + kind + '. Keep the original idea. ' +
+        'Return ONLY the enhanced prompt, no explanation, no quotes, no preamble: ' + original;
+      const res = await fetch('https://text.pollinations.ai/' + encodeURIComponent(instruction));
+      if (!res.ok) throw new Error('Request failed');
+      const enhanced = (await res.text()).trim().replace(/^"|"$/g, '');
+      if (!enhanced) throw new Error('Empty response');
+      input.value = enhanced;
+      $('undo-' + id).style.display = 'inline-block';
+      $('status').textContent = 'Prompt enhanced ✨';
+    } catch (e) {
+      $('status').textContent = 'Enhance failed, try again';
+    }
+    btn.disabled = false;
+    btn.textContent = '✨ Enhance Prompt';
+  }
+  function undoEnhance(id, btn) {
+    if (originalPrompts[id] !== undefined) $(id).value = originalPrompts[id];
+    btn.style.display = 'none';
+  }
   function fillSelect(id, values, suffix) {
     $(id).innerHTML = values.map(v =>
       '<option value="' + v + '"' + (v === values[values.length - 1] && id === 'videoResolution' ? ' selected' : '') + '>' + v + suffix + '</option>'
