@@ -5,132 +5,199 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>VisionAI - Create anything</title>
 <meta name="description" content="Create AI images, edits and videos from a single sentence. Free images every day.">
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>✨</text></svg>">
+<link rel="icon" href="data:image/svg+xml,[STRIPPED]">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
-    * { margin:0; padding:0; box-sizing:border-box; font-family:system-ui,sans-serif; }
-  body { background:#07070d; color:#fff; min-height:100vh; opacity:0; transition:opacity .3s; overflow-x:hidden; }
-  .orb { position:fixed; border-radius:50%; filter:blur(100px); opacity:.45; pointer-events:none; }
-  .orb1 { width:500px; height:500px; background:#7c3aed; top:-200px; left:-150px; }
-  .orb2 { width:450px; height:450px; background:#db2777; bottom:-220px; right:-120px; }
-  header { position:relative; z-index:5; display:flex; justify-content:space-between; align-items:center; padding:18px 26px; }
-  .logo { font-size:26px; font-weight:800; background:linear-gradient(90deg,#c4b5fd,#f9a8d4); -webkit-background-clip:text; background-clip:text; color:transparent; }
-  #accountBtn { padding:10px 18px; border-radius:99px; border:1px solid rgba(255,255,255,.2); background:rgba(20,20,32,.85); color:#fff; font-size:13px; font-weight:600; cursor:pointer; }
-  .pricingBtn { padding:10px 18px; border-radius:99px; background:linear-gradient(135deg,#7c3aed,#db2777); color:#fff; font-size:13px; font-weight:700; text-decoration:none; box-shadow:0 8px 24px rgba(190,40,160,.35); }
-  .creditsPill { padding:10px 18px; border-radius:99px; border:1px solid rgba(196,181,253,.45); background:rgba(124,58,237,.18); color:#e9d5ff; font-size:13px; font-weight:800; white-space:nowrap; box-shadow:0 8px 24px rgba(124,58,237,.25); }
-  main { position:relative; z-index:2; max-width:860px; margin:0 auto; padding:26px 20px 70px; text-align:center; }
-  h1 { font-size:clamp(36px,7vw,58px); letter-spacing:-1px; line-height:1.05; }
-  h1 span { background:linear-gradient(90deg,#a78bfa,#ec4899,#60a5fa); -webkit-background-clip:text; background-clip:text; color:transparent; }
-  .sub { color:#a5a5c0; margin:16px 0 34px; font-size:16px; }
-  .tabs { display:inline-flex; gap:6px; background:rgba(20,20,32,.8); border:1px solid #2a2a40; padding:6px; border-radius:99px; margin-bottom:24px; }
-  .tab { padding:11px 24px; border:none; border-radius:99px; background:transparent; color:#a5a5c0; font-size:14px; font-weight:700; cursor:pointer; transition:.2s; }
-  .tab.active { background:linear-gradient(135deg,#7c3aed,#db2777); color:#fff; }
-  .panel { background:rgba(20,20,32,.72); backdrop-filter:blur(20px); border:1px solid rgba(255,255,255,.09); border-radius:26px; padding:28px; text-align:left; }
-  textarea { width:100%; padding:16px; border-radius:16px; border:1px solid #2e2e44; background:rgba(10,10,20,.7); color:#fff; font-size:15px; outline:none; resize:vertical; }
-  textarea:focus { border-color:#a78bfa; box-shadow:0 0 0 4px rgba(167,139,250,.16); }
-  .enhanceRow { display:flex; gap:8px; margin-top:10px; flex-wrap:wrap; }
-  .enhanceBtn { padding:9px 16px; border:none; border-radius:99px; background:linear-gradient(135deg,#7c3aed,#db2777); color:#fff; font-size:13px; font-weight:800; cursor:pointer; transition:.2s; box-shadow:0 8px 24px rgba(190,40,160,.3); }
-  .enhanceBtn:hover { transform:translateY(-1px); }
-  .enhanceBtn:disabled { opacity:.6; cursor:wait; transform:none; }
-  .undoBtn { padding:9px 16px; border-radius:99px; border:1px solid #34344e; background:rgba(255,255,255,.05); color:#c9c9e0; font-size:13px; font-weight:700; cursor:pointer; display:none; }
-  .undoBtn:hover { border-color:#a78bfa; color:#fff; }
-  .row { display:flex; gap:12px; margin-top:14px; flex-wrap:wrap; align-items:stretch; }
-  .sizes { display:flex; gap:6px; background:rgba(10,10,20,.7); border:1px solid #2e2e44; padding:6px; border-radius:16px; }
-  .sizeBtn { padding:10px 18px; border:none; border-radius:11px; background:transparent; color:#a5a5c0; font-size:14px; font-weight:700; cursor:pointer; transition:.2s; white-space:nowrap; }
-  .sizeBtn:hover { color:#fff; }
-  .sizeBtn span { display:block; font-size:11px; font-weight:600; opacity:.75; margin-top:2px; letter-spacing:.5px; }
-  .sizeBtn.active { background:linear-gradient(135deg,#7c3aed,#db2777); color:#fff; box-shadow:0 8px 24px rgba(190,40,160,.35); }
-  .gen { flex:1; min-width:200px; padding:16px; border:none; border-radius:16px; background:linear-gradient(135deg,#7c3aed,#db2777); color:#fff; font-size:16px; font-weight:800; cursor:pointer; box-shadow:0 12px 32px rgba(190,40,160,.35); transition:.2s; }
-  .gen:hover { transform:translateY(-2px); }
-  .gen:disabled { opacity:.55; transform:none; cursor:wait; }
-  .chips { display:flex; gap:8px; flex-wrap:wrap; margin-top:16px; }
-  .chip { padding:8px 15px; border-radius:99px; border:1px solid #34344e; background:rgba(255,255,255,.04); color:#c9c9e0; font-size:13px; cursor:pointer; }
-  .chip:hover { border-color:#a78bfa; color:#fff; }
-  .videoSelect { flex:1; min-width:130px; font-size:12px; color:#a5a5c0; font-weight:700; }
-  .videoSelect select { width:100%; margin-top:6px; padding:13px; border-radius:14px; border:1px solid #2e2e44; background:rgba(10,10,20,.7); color:#fff; font-size:14px; font-weight:700; outline:none; cursor:pointer; }
-  .videoSelect select:focus { border-color:#a78bfa; }
-  #durationTicks { display:flex; justify-content:space-between; font-size:10px; color:#8b8bb0; margin-top:5px; padding:0 2px; }
-  #drop { border:2px dashed #34344e; border-radius:18px; padding:30px; text-align:center; color:#a5a5c0; cursor:pointer; margin-bottom:14px; }
-  #drop:hover { border-color:#a78bfa; }
-  #drop img { max-width:100%; max-height:320px; border-radius:14px; }
-  .refRow { display:flex; gap:10px; align-items:center; margin-bottom:14px; flex-wrap:wrap; }
-  .uploadBtn { width:46px; height:46px; border-radius:50%; border:1px solid #34344e; background:rgba(255,255,255,.05); color:#fff; font-size:22px; font-weight:700; cursor:pointer; transition:.2s; flex-shrink:0; }
-  .uploadBtn:hover { border-color:#ec4899; background:linear-gradient(135deg,#7c3aed,#db2777); transform:scale(1.06); }
-  .refHint { color:#8b8bb0; font-size:13px; }
-  .refChip { display:none; align-items:center; gap:10px; padding:6px 14px 6px 6px; border-radius:99px; border:1px solid #ec4899; background:rgba(219,39,119,.12); font-size:13px; font-weight:700; }
-  .refChip img { width:36px; height:36px; object-fit:cover; border-radius:50%; }
-  .refChip button { background:none; border:none; color:#f9a8d4; font-size:15px; cursor:pointer; font-weight:800; }
-  #result { margin-top:28px; display:none; }
-  #result img, #result video { max-width:100%; border-radius:22px; border:1px solid rgba(255,255,255,.12); box-shadow:0 30px 80px rgba(0,0,0,.55); cursor:pointer; }
-  .actions { display:flex; gap:12px; justify-content:center; margin-top:18px; flex-wrap:wrap; }
-  .actions a, .actions button { padding:13px 26px; border-radius:99px; border:1px solid #34344e; background:rgba(20,20,32,.9); color:#fff; font-size:14px; font-weight:700; cursor:pointer; text-decoration:none; }
-  #status { margin-top:18px; color:#c4b5fd; font-size:14px; min-height:20px; text-align:center; }
-  .spinner { width:46px; height:46px; margin:26px auto 0; border-radius:50%; border:4px solid #2e2e44; border-top-color:#ec4899; animation:spin .8s linear infinite; display:none; }
-  @keyframes spin { to { transform:rotate(360deg); } }
-  #showcase { margin-top:64px; text-align:left; }
-  #showcase h2 { font-size:26px; letter-spacing:-.5px; }
-  #showcase h2 span { background:linear-gradient(90deg,#a78bfa,#ec4899); -webkit-background-clip:text; background-clip:text; color:transparent; }
-  #showcase p { color:#8b8bb0; font-size:14px; margin:8px 0 20px; }
-  .showGrid { display:grid; grid-template-columns:repeat(auto-fill,minmax(240px,1fr)); gap:16px; }
-  .showCard { position:relative; border-radius:20px; overflow:hidden; border:1px solid rgba(255,255,255,.1); cursor:pointer; transition:.25s; background:#12121e; }
-  .showCard:hover { transform:translateY(-4px) scale(1.01); border-color:#ec4899; box-shadow:0 24px 60px rgba(190,40,160,.3); }
-  .showCard img { width:100%; aspect-ratio:1; object-fit:cover; display:block; }
-  .showCard div { position:absolute; left:0; right:0; bottom:0; padding:34px 16px 14px; background:linear-gradient(transparent,rgba(0,0,0,.88)); font-size:13px; font-weight:600; line-height:1.45; }
-  .features { display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:16px; margin-top:56px; text-align:left; }
-  .feature { background:rgba(20,20,32,.72); border:1px solid rgba(255,255,255,.09); border-radius:22px; padding:24px; }
-  .feature h3 { font-size:17px; margin-bottom:8px; }
-  .feature p { color:#a5a5c0; font-size:14px; line-height:1.6; }
-  #historyWrap { margin-top:56px; text-align:left; display:none; }
-  #historyWrap h2 { font-size:20px; margin-bottom:6px; }
-  #historyWrap p { color:#8b8bb0; font-size:13px; margin-bottom:16px; }
-  #history { display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:14px; }
-  #history img, #history video { width:100%; aspect-ratio:1; object-fit:cover; border-radius:16px; cursor:pointer; border:1px solid rgba(255,255,255,.1); transition:.2s; }
-  #history img:hover, #history video:hover { transform:scale(1.03); border-color:#a78bfa; }
-  .hidden { display:none !important; }
-  footer { position:relative; z-index:2; text-align:center; padding:10px 20px 50px; color:#8b8bb0; font-size:13px; line-height:2; }
-  footer a { color:#8b8bb0; text-decoration:none; }
-  footer a:hover { color:#fff; }
-  #editor { position:fixed; inset:0; z-index:100; background:rgba(4,4,10,.86); backdrop-filter:blur(16px); display:none; align-items:center; justify-content:center; padding:18px; overflow-y:auto; }
-  #editor.open { display:flex; }
-  .editorCard { position:relative; width:100%; max-width:980px; display:grid; grid-template-columns:1.25fr 1fr; border-radius:28px; overflow:hidden; margin:auto; background:rgba(18,18,30,.82); backdrop-filter:blur(24px); border:1px solid rgba(255,255,255,.1); box-shadow:0 40px 110px rgba(0,0,0,.7), 0 0 90px rgba(124,58,237,.22); animation:rise .35s cubic-bezier(.2,.9,.3,1.15); }
-  .editorCard::before { content:''; position:absolute; width:420px; height:420px; border-radius:50%; background:#7c3aed; filter:blur(110px); opacity:.4; top:-190px; left:-130px; pointer-events:none; }
-  .editorCard::after { content:''; position:absolute; width:380px; height:380px; border-radius:50%; background:#db2777; filter:blur(110px); opacity:.35; bottom:-200px; right:-110px; pointer-events:none; }
-  @keyframes rise { from { opacity:0; transform:translateY(26px) scale(.98); } to { opacity:1; transform:none; } }
-  .editorImgWrap { position:relative; z-index:2; display:flex; align-items:center; justify-content:center; padding:24px; }
-  #editorImg { max-width:100%; max-height:72vh; border-radius:18px; border:1px solid rgba(255,255,255,.14); box-shadow:0 24px 70px rgba(0,0,0,.6); }
-  .editorSide { position:relative; z-index:2; padding:28px; max-height:88vh; overflow-y:auto; scrollbar-width:thin; scrollbar-color:#7c3aed transparent; }
-  .editorSide::-webkit-scrollbar { width:6px; }
-  .editorSide::-webkit-scrollbar-thumb { background:linear-gradient(#7c3aed,#db2777); border-radius:99px; }
-  .editorSide h2 { font-size:26px; letter-spacing:-.5px; background:linear-gradient(90deg,#c4b5fd,#f9a8d4,#93c5fd); -webkit-background-clip:text; background-clip:text; color:transparent; }
-  .editorSide .hint { color:#a5a5c0; font-size:13px; margin:6px 0 22px; }
-  .sliderRow { margin-bottom:16px; }
-  .sliderRow label { display:flex; justify-content:space-between; font-size:13px; font-weight:600; color:#c9c9e0; margin-bottom:9px; }
-  .sliderRow label span { color:#f9a8d4; font-weight:800; }
-  input[type=range] { -webkit-appearance:none; appearance:none; width:100%; height:6px; border-radius:99px; background:linear-gradient(90deg,#7c3aed,#db2777); outline:none; cursor:pointer; }
-  input[type=range]::-webkit-slider-thumb { -webkit-appearance:none; width:19px; height:19px; border-radius:50%; background:#fff; border:3px solid #db2777; box-shadow:0 4px 16px rgba(219,39,119,.55); cursor:grab; transition:.15s; }
-  input[type=range]::-webkit-slider-thumb:hover { transform:scale(1.18); }
-  input[type=range]::-moz-range-thumb { width:15px; height:15px; border-radius:50%; background:#fff; border:3px solid #db2777; box-shadow:0 4px 16px rgba(219,39,119,.55); cursor:grab; }
-  .presetRow { display:flex; gap:8px; flex-wrap:wrap; margin:20px 0; }
-  .preset { padding:9px 16px; border-radius:99px; border:1px solid #34344e; background:rgba(255,255,255,.04); color:#c9c9e0; font-size:13px; font-weight:600; cursor:pointer; transition:.2s; }
-  .preset:hover { border-color:#ec4899; color:#fff; transform:translateY(-1px); box-shadow:0 8px 22px rgba(219,39,119,.3); }
-  .editorBtns { display:flex; gap:10px; margin-top:16px; flex-wrap:wrap; }
-  .editorBtns button { flex:1; min-width:130px; padding:14px; border-radius:14px; border:1px solid #34344e; background:rgba(255,255,255,.05); color:#fff; font-weight:700; cursor:pointer; font-size:14px; transition:.2s; }
-  .editorBtns button:hover { transform:translateY(-2px); border-color:#a78bfa; }
-  .editorBtns .primary { background:linear-gradient(135deg,#7c3aed,#db2777); border:none; box-shadow:0 12px 32px rgba(190,40,160,.35); }
-  .editorBtns button:disabled { opacity:.55; transform:none; cursor:wait; }
-  .closeBtn { float:right; background:rgba(255,255,255,.07); border:1px solid rgba(255,255,255,.12); color:#fff; width:38px; height:38px; border-radius:50%; font-size:15px; cursor:pointer; transition:.2s; }
-  .closeBtn:hover { background:linear-gradient(135deg,#7c3aed,#db2777); transform:rotate(90deg); }
-  .aiBox { margin-top:26px; border-top:1px solid rgba(255,255,255,.09); padding-top:22px; }
-  .aiBox h3 { font-size:17px; margin-bottom:12px; background:linear-gradient(90deg,#c4b5fd,#f9a8d4); -webkit-background-clip:text; background-clip:text; color:transparent; }
-  #editorStatus { margin-top:14px; color:#c4b5fd; font-size:13px; min-height:18px; text-align:center; }
-  @media (max-width:760px) { .editorCard { grid-template-columns:1fr; } .editorSide { max-height:none; } }
+  :root{
+    --bg:#07070d; --panel:rgba(20,20,32,.72); --border:rgba(255,255,255,.09);
+    --muted:#a5a5c0; --dim:#8b8bb0; --a1:#7c3aed; --a2:#db2777;
+    --grad:linear-gradient(135deg,var(--a1),var(--a2));
+    --gradText:linear-gradient(90deg,#c4b5fd,#f9a8d4,#93c5fd);
+  }
+  body[data-accent="blue"]{--a1:#2563eb;--a2:#06b6d4;--gradText:linear-gradient(90deg,#93c5fd,#67e8f9,#a5b4fc)}
+  body[data-accent="green"]{--a1:#059669;--a2:#84cc16;--gradText:linear-gradient(90deg,#6ee7b7,#bef264,#5eead4)}
+  body[data-accent="sunset"]{--a1:#ea580c;--a2:#e11d48;--gradText:linear-gradient(90deg,#fdba74,#fda4af,#fde68a)}
+  *{margin:0;padding:0;box-sizing:border-box;font-family:system-ui,sans-serif}
+  html{scroll-behavior:smooth}
+  body{background:var(--bg);color:#fff;min-height:100vh;opacity:0;transition:opacity .3s;overflow-x:hidden}
+  ::selection{background:var(--a2);color:#fff}
+  ::-webkit-scrollbar{width:10px}::-webkit-scrollbar-track{background:#0b0b14}
+  ::-webkit-scrollbar-thumb{background:var(--grad);border-radius:99px}
+  .orb{position:fixed;border-radius:50%;filter:blur(100px);opacity:.45;pointer-events:none;animation:float 14s ease-in-out infinite alternate}
+  .orb1{width:500px;height:500px;background:var(--a1);top:-200px;left:-150px}
+  .orb2{width:450px;height:450px;background:var(--a2);bottom:-220px;right:-120px;animation-delay:-7s}
+  @keyframes float{from{transform:translate(0,0) scale(1)}to{transform:translate(70px,50px) scale(1.12)}}
+  header{position:sticky;top:0;z-index:50;display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px 26px;background:rgba(7,7,13,.72);backdrop-filter:blur(18px);border-bottom:1px solid rgba(255,255,255,.06)}
+  .logo{font-size:26px;font-weight:800;background:var(--gradText);-webkit-background-clip:text;background-clip:text;color:transparent;white-space:nowrap}
+  .headRight{display:flex;gap:10px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
+  #accountBtn{padding:10px 18px;border-radius:99px;border:1px solid rgba(255,255,255,.2);background:rgba(20,20,32,.85);color:#fff;font-size:13px;font-weight:600;cursor:pointer;max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .pricingBtn{padding:10px 18px;border-radius:99px;background:var(--grad);color:#fff;font-size:13px;font-weight:700;text-decoration:none;box-shadow:0 8px 24px rgba(190,40,160,.35)}
+  .creditsPill{padding:10px 18px;border-radius:99px;border:1px solid rgba(196,181,253,.45);background:rgba(124,58,237,.18);color:#e9d5ff;font-size:13px;font-weight:800;white-space:nowrap}
+  .accentDot{width:22px;height:22px;border-radius:50%;border:2px solid rgba(255,255,255,.35);cursor:pointer;padding:0}
+  .accentDot:hover{transform:scale(1.2)}
+  main{position:relative;z-index:2;max-width:920px;margin:0 auto;padding:34px 20px 70px;text-align:center}
+  .badge{display:inline-block;padding:7px 16px;border-radius:99px;border:1px solid rgba(196,181,253,.4);background:rgba(124,58,237,.14);color:#ddd6fe;font-size:12px;font-weight:800;letter-spacing:.6px;margin-bottom:20px}
+  h1{font-size:clamp(38px,7vw,64px);letter-spacing:-1.5px;line-height:1.03}
+  h1 span{background:var(--gradText);background-size:200% auto;-webkit-background-clip:text;background-clip:text;color:transparent;animation:shine 5s linear infinite}
+  @keyframes shine{to{background-position:200% center}}
+  .sub{color:var(--muted);margin:16px auto 26px;font-size:16px;max-width:620px;line-height:1.6}
+  .stats{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-bottom:34px}
+  .stat{background:var(--panel);border:1px solid var(--border);border-radius:18px;padding:14px 22px;min-width:128px}
+  .stat b{font-size:22px;display:block;background:var(--gradText);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .stat span{font-size:12px;color:var(--dim);font-weight:700}
+  .tabs{display:inline-flex;gap:6px;background:rgba(20,20,32,.8);border:1px solid #2a2a40;padding:6px;border-radius:99px;margin-bottom:24px;max-width:100%}
+  .tab{padding:11px 24px;border:none;border-radius:99px;background:transparent;color:var(--muted);font-size:14px;font-weight:700;cursor:pointer;transition:.2s;white-space:nowrap}
+  .tab.active{background:var(--grad);color:#fff;box-shadow:0 8px 24px rgba(190,40,160,.35)}
+  .panel{background:var(--panel);backdrop-filter:blur(20px);border:1px solid var(--border);border-radius:26px;padding:28px;text-align:left;box-shadow:0 30px 80px rgba(0,0,0,.4)}
+  .panel.dragging{border-color:var(--a2);box-shadow:0 0 0 4px rgba(219,39,119,.25)}
+  textarea{width:100%;padding:16px;border-radius:16px;border:1px solid #2e2e44;background:rgba(10,10,20,.7);color:#fff;font-size:15px;outline:none;resize:vertical;line-height:1.55}
+  textarea:focus{border-color:#a78bfa;box-shadow:0 0 0 4px rgba(167,139,250,.16)}
+  .promptMeta{display:flex;justify-content:space-between;gap:10px;margin-top:7px;font-size:11px;color:var(--dim);font-weight:600}
+  .enhanceRow{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+  .enhanceBtn{padding:9px 16px;border:none;border-radius:99px;background:var(--grad);color:#fff;font-size:13px;font-weight:800;cursor:pointer;transition:.2s;box-shadow:0 8px 24px rgba(190,40,160,.3)}
+  .enhanceBtn:hover{transform:translateY(-1px)}
+  .enhanceBtn:disabled{opacity:.6;cursor:wait;transform:none}
+  .toolBtn{padding:9px 16px;border-radius:99px;border:1px solid #34344e;background:rgba(255,255,255,.05);color:#c9c9e0;font-size:13px;font-weight:700;cursor:pointer;transition:.2s}
+  .toolBtn:hover{border-color:#a78bfa;color:#fff;transform:translateY(-1px)}
+  .undoBtn{display:none}
+  .row{display:flex;gap:12px;margin-top:14px;flex-wrap:wrap;align-items:stretch}
+  .sizes{display:flex;gap:6px;background:rgba(10,10,20,.7);border:1px solid #2e2e44;padding:6px;border-radius:16px}
+  .sizeBtn{padding:10px 18px;border:none;border-radius:11px;background:transparent;color:var(--muted);font-size:14px;font-weight:700;cursor:pointer;transition:.2s;white-space:nowrap}
+  .sizeBtn:hover{color:#fff}
+  .sizeBtn span{display:block;font-size:11px;font-weight:600;opacity:.75;margin-top:2px;letter-spacing:.5px}
+  .sizeBtn.active{background:var(--grad);color:#fff;box-shadow:0 8px 24px rgba(190,40,160,.35)}
+  .gen{flex:1;min-width:200px;padding:16px;border:none;border-radius:16px;background:var(--grad);color:#fff;font-size:16px;font-weight:800;cursor:pointer;box-shadow:0 12px 32px rgba(190,40,160,.35);transition:.2s}
+  .gen:hover{transform:translateY(-2px)}
+  .gen:disabled{opacity:.55;transform:none;cursor:wait}
+  .chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
+  .chip{padding:8px 15px;border-radius:99px;border:1px solid #34344e;background:rgba(255,255,255,.04);color:#c9c9e0;font-size:13px;cursor:pointer;transition:.2s}
+  .chip:hover{border-color:#a78bfa;color:#fff;transform:translateY(-1px)}
+  .chip.styleChip{border-style:dashed}
+  .chipLabel{width:100%;font-size:11px;font-weight:800;letter-spacing:.8px;color:var(--dim);text-transform:uppercase}
+  .videoSelect{flex:1;min-width:130px;font-size:12px;color:var(--muted);font-weight:700}
+  .videoSelect select{width:100%;margin-top:6px;padding:13px;border-radius:14px;border:1px solid #2e2e44;background:rgba(10,10,20,.7);color:#fff;font-size:14px;font-weight:700;outline:none;cursor:pointer}
+  #durationTicks{display:flex;justify-content:space-between;font-size:10px;color:var(--dim);margin-top:5px;padding:0 2px}
+  #drop{border:2px dashed #34344e;border-radius:18px;padding:30px;text-align:center;color:var(--muted);cursor:pointer;margin-bottom:14px;transition:.2s;line-height:1.7}
+  #drop:hover,#drop.dragging{border-color:var(--a2);background:rgba(219,39,119,.07)}
+  #drop img{max-width:100%;max-height:320px;border-radius:14px}
+  .refRow{display:flex;gap:10px;align-items:center;margin-bottom:14px;flex-wrap:wrap}
+  .uploadBtn{width:46px;height:46px;border-radius:50%;border:1px solid #34344e;background:rgba(255,255,255,.05);color:#fff;font-size:22px;font-weight:700;cursor:pointer;transition:.2s;flex-shrink:0}
+  .uploadBtn:hover{border-color:var(--a2);background:var(--grad);transform:scale(1.06)}
+  .refHint{color:var(--dim);font-size:13px}
+  .refChip{display:none;align-items:center;gap:10px;padding:6px 14px 6px 6px;border-radius:99px;border:1px solid var(--a2);background:rgba(219,39,119,.12);font-size:13px;font-weight:700}
+  .refChip img{width:36px;height:36px;object-fit:cover;border-radius:50%}
+  .refChip button{background:none;border:none;color:#f9a8d4;font-size:15px;cursor:pointer;font-weight:800}
+  #result{margin-top:28px;display:none}
+  #result img,#result video{max-width:100%;border-radius:22px;border:1px solid rgba(255,255,255,.12);box-shadow:0 30px 80px rgba(0,0,0,.55);cursor:pointer}
+  .actions{display:flex;gap:12px;justify-content:center;margin-top:18px;flex-wrap:wrap}
+  .actions a,.actions button{padding:13px 26px;border-radius:99px;border:1px solid #34344e;background:rgba(20,20,32,.9);color:#fff;font-size:14px;font-weight:700;cursor:pointer;text-decoration:none;transition:.2s}
+  .actions a:hover,.actions button:hover{border-color:#a78bfa;transform:translateY(-2px)}
+  #status{margin-top:18px;color:#c4b5fd;font-size:14px;min-height:20px;text-align:center}
+  .progressWrap{height:8px;border-radius:99px;background:#1c1c2e;overflow:hidden;margin:18px auto 0;max-width:420px;display:none}
+  .progressBar{height:100%;width:0%;border-radius:99px;background:var(--grad);transition:width .4s}
+  .spinner{width:46px;height:46px;margin:26px auto 0;border-radius:50%;border:4px solid #2e2e44;border-top-color:var(--a2);animation:spin .8s linear infinite;display:none}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  section.block{margin-top:64px;text-align:left}
+  section.block h2{font-size:28px;letter-spacing:-.5px}
+  section.block h2 span{background:var(--gradText);-webkit-background-clip:text;background-clip:text;color:transparent}
+  section.block>p{color:var(--dim);font-size:14px;margin:8px 0 20px;line-height:1.6}
+  .showGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:16px}
+  .showCard{position:relative;border-radius:20px;overflow:hidden;border:1px solid rgba(255,255,255,.1);cursor:pointer;transition:.25s;background:#12121e}
+  .showCard:hover{transform:translateY(-4px) scale(1.01);border-color:var(--a2);box-shadow:0 24px 60px rgba(190,40,160,.3)}
+  .showCard img{width:100%;aspect-ratio:1;object-fit:cover;display:block}
+  .showCard div{position:absolute;left:0;right:0;bottom:0;padding:34px 16px 14px;background:linear-gradient(transparent,rgba(0,0,0,.88));font-size:13px;font-weight:600;line-height:1.45}
+  .features{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px;margin-top:56px;text-align:left}
+  .feature{background:var(--panel);border:1px solid var(--border);border-radius:22px;padding:24px;transition:.25s}
+  .feature:hover{transform:translateY(-4px);border-color:rgba(236,72,153,.5)}
+  .feature .icon{font-size:30px;margin-bottom:12px}
+  .feature h3{font-size:17px;margin-bottom:8px}
+  .feature p{color:var(--muted);font-size:14px;line-height:1.6}
+  .steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px}
+  .step{background:var(--panel);border:1px solid var(--border);border-radius:22px;padding:24px}
+  .step b{width:38px;height:38px;border-radius:50%;background:var(--grad);display:flex;align-items:center;justify-content:center;margin-bottom:14px}
+  .step h3{margin-bottom:8px}.step p{color:var(--muted);font-size:14px;line-height:1.6}
+  #historyWrap{margin-top:56px;text-align:left;display:none}
+  #historyWrap h2{font-size:22px;margin-bottom:6px}
+  #historyWrap>p{color:var(--dim);font-size:13px;margin-bottom:16px}
+  .libTools{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px}
+  .libTools input{flex:1;min-width:180px;padding:12px 16px;border-radius:99px;border:1px solid #2e2e44;background:rgba(10,10,20,.7);color:#fff;outline:none;font-size:14px}
+  .libTools input:focus{border-color:#a78bfa}
+  .filterBtn{padding:10px 18px;border-radius:99px;border:1px solid #34344e;background:rgba(255,255,255,.04);color:#c9c9e0;font-weight:700;cursor:pointer}
+  .filterBtn.active{background:var(--grad);color:#fff;border:none}
+  #history{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px}
+  #history img,#history video{width:100%;aspect-ratio:1;object-fit:cover;border-radius:16px;cursor:pointer;border:1px solid rgba(255,255,255,.1);transition:.2s;display:block}
+  #history img:hover,#history video:hover{transform:scale(1.03);border-color:#a78bfa}
+  .histItem{position:relative}
+  .histBtn{position:absolute;top:8px;width:34px;height:34px;border-radius:50%;border:1px solid rgba(255,255,255,.25);background:rgba(0,0,0,.65);color:#fff;font-size:15px;cursor:pointer;z-index:2;transition:.2s}
+  .deleteBtn{right:8px}.expandBtn{left:8px}
+  .deleteBtn:hover{background:#dc2626;transform:scale(1.1)}
+  .expandBtn:hover{background:var(--a1);transform:scale(1.1)}
+  .histBtn:disabled{opacity:.5;cursor:wait}
+  .faqItem{background:var(--panel);border:1px solid var(--border);border-radius:18px;margin-bottom:10px;overflow:hidden}
+  .faqQ{width:100%;text-align:left;padding:18px 20px;background:none;border:none;color:#fff;font-size:15px;font-weight:800;cursor:pointer;display:flex;justify-content:space-between;gap:12px}
+  .faqA{display:none;padding:0 20px 18px;color:var(--muted);font-size:14px;line-height:1.7}
+  .faqItem.open .faqA{display:block}
+  .reveal{opacity:0;transform:translateY(24px);transition:.7s}
+  .reveal.visible{opacity:1;transform:none}
+  .hidden{display:none!important}
+  footer{position:relative;z-index:2;text-align:center;padding:10px 20px 50px;color:var(--dim);font-size:13px;line-height:2}
+  footer a{color:var(--dim);text-decoration:none}footer a:hover{color:#fff}
+  #toasts{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);z-index:300;display:flex;flex-direction:column;gap:10px;align-items:center;width:max-content;max-width:92vw}
+  .toast{background:rgba(18,18,30,.94);border:1px solid rgba(196,181,253,.45);color:#fff;padding:13px 22px;border-radius:99px;font-size:14px;font-weight:700;box-shadow:0 20px 50px rgba(0,0,0,.55);animation:toastIn .3s}
+  @keyframes toastIn{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+  #topBtn{position:fixed;right:20px;bottom:20px;z-index:90;width:48px;height:48px;border-radius:50%;border:none;background:var(--grad);color:#fff;font-size:20px;cursor:pointer;display:none;box-shadow:0 14px 34px rgba(190,40,160,.4)}
+  #lightbox{position:fixed;inset:0;z-index:200;background:rgba(4,4,10,.92);backdrop-filter:blur(14px);display:none;align-items:center;justify-content:center;padding:22px;flex-direction:column;gap:16px}
+  #lightbox.open{display:flex}
+  #lightbox img,#lightbox video{max-width:94vw;max-height:78vh;border-radius:20px;box-shadow:0 40px 110px rgba(0,0,0,.7)}
+  #lightboxPrompt{color:#c9c9e0;font-size:14px;max-width:700px;text-align:center;line-height:1.6}
+  #editor{position:fixed;inset:0;z-index:100;background:rgba(4,4,10,.86);backdrop-filter:blur(16px);display:none;align-items:center;justify-content:center;padding:18px;overflow-y:auto}
+  #editor.open{display:flex}
+  .editorCard{position:relative;width:100%;max-width:980px;display:grid;grid-template-columns:1.25fr 1fr;border-radius:28px;overflow:hidden;margin:auto;background:rgba(18,18,30,.82);backdrop-filter:blur(24px);border:1px solid rgba(255,255,255,.1);box-shadow:0 40px 110px rgba(0,0,0,.7),0 0 90px rgba(124,58,237,.22);animation:rise .35s cubic-bezier(.2,.9,.3,1.15)}
+  .editorCard::before{content:'';position:absolute;width:420px;height:420px;border-radius:50%;background:var(--a1);filter:blur(110px);opacity:.4;top:-190px;left:-130px;pointer-events:none}
+  .editorCard::after{content:'';position:absolute;width:380px;height:380px;border-radius:50%;background:var(--a2);filter:blur(110px);opacity:.35;bottom:-200px;right:-110px;pointer-events:none}
+  @keyframes rise{from{opacity:0;transform:translateY(26px) scale(.98)}to{opacity:1;transform:none}}
+  .editorImgWrap{position:relative;z-index:2;display:flex;align-items:center;justify-content:center;padding:24px}
+  #editorImg{max-width:100%;max-height:72vh;border-radius:18px;border:1px solid rgba(255,255,255,.14);box-shadow:0 24px 70px rgba(0,0,0,.6)}
+  .editorSide{position:relative;z-index:2;padding:28px;max-height:88vh;overflow-y:auto;scrollbar-width:thin;scrollbar-color:var(--a1) transparent}
+  .editorSide::-webkit-scrollbar{width:6px}.editorSide::-webkit-scrollbar-thumb{background:var(--grad);border-radius:99px}
+  .editorSide h2{font-size:26px;letter-spacing:-.5px;background:var(--gradText);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .editorSide .hint{color:var(--muted);font-size:13px;margin:6px 0 22px}
+  .sliderRow{margin-bottom:16px}
+  .sliderRow label{display:flex;justify-content:space-between;font-size:13px;font-weight:600;color:#c9c9e0;margin-bottom:9px}
+  .sliderRow label span{color:#f9a8d4;font-weight:800}
+  input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:6px;border-radius:99px;background:var(--grad);outline:none;cursor:pointer}
+  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:19px;height:19px;border-radius:50%;background:#fff;border:3px solid var(--a2);box-shadow:0 4px 16px rgba(219,39,119,.55);cursor:grab;transition:.15s}
+  input[type=range]::-webkit-slider-thumb:hover{transform:scale(1.18)}
+  input[type=range]::-moz-range-thumb{width:15px;height:15px;border-radius:50%;background:#fff;border:3px solid var(--a2);cursor:grab}
+  .presetRow{display:flex;gap:8px;flex-wrap:wrap;margin:20px 0}
+  .preset{padding:9px 16px;border-radius:99px;border:1px solid #34344e;background:rgba(255,255,255,.04);color:#c9c9e0;font-size:13px;font-weight:600;cursor:pointer;transition:.2s}
+  .preset:hover{border-color:var(--a2);color:#fff;transform:translateY(-1px)}
+  .editorBtns{display:flex;gap:10px;margin-top:16px;flex-wrap:wrap}
+  .editorBtns button{flex:1;min-width:130px;padding:14px;border-radius:14px;border:1px solid #34344e;background:rgba(255,255,255,.05);color:#fff;font-weight:700;cursor:pointer;font-size:14px;transition:.2s}
+  .editorBtns button:hover{transform:translateY(-2px);border-color:#a78bfa}
+  .editorBtns .primary{background:var(--grad);border:none;box-shadow:0 12px 32px rgba(190,40,160,.35)}
+  .editorBtns button:disabled{opacity:.55;transform:none;cursor:wait}
+  .closeBtn{float:right;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12);color:#fff;width:38px;height:38px;border-radius:50%;font-size:15px;cursor:pointer;transition:.2s}
+  .closeBtn:hover{background:var(--grad);transform:rotate(90deg)}
+  .aiBox{margin-top:26px;border-top:1px solid rgba(255,255,255,.09);padding-top:22px}
+  .aiBox h3{font-size:17px;margin-bottom:12px;background:var(--gradText);-webkit-background-clip:text;background-clip:text;color:transparent}
+  #editorStatus{margin-top:14px;color:#c4b5fd;font-size:13px;min-height:18px;text-align:center}
+  @media(max-width:760px){
+    .editorCard{grid-template-columns:1fr}.editorSide{max-height:none}
+    header{padding:12px 16px}.panel{padding:20px}.tab{padding:10px 16px}
+    .sizes{width:100%}.sizeBtn{flex:1;padding:10px 8px}
+  }
 </style>
 </head>
 <body>
 <div class="orb orb1"></div><div class="orb orb2"></div>
 <header>
   <div class="logo">✨ VisionAI</div>
-  <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;justify-content:flex-end">
+  <div class="headRight">
+    <button class="accentDot" title="Purple" style="background:linear-gradient(135deg,#7c3aed,#db2777)" onclick="setAccent('')"></button>
+    <button class="accentDot" title="Blue" style="background:linear-gradient(135deg,#2563eb,#06b6d4)" onclick="setAccent('blue')"></button>
+    <button class="accentDot" title="Green" style="background:linear-gradient(135deg,#059669,#84cc16)" onclick="setAccent('green')"></button>
+    <button class="accentDot" title="Sunset" style="background:linear-gradient(135deg,#ea580c,#e11d48)" onclick="setAccent('sunset')"></button>
     <div class="creditsPill hidden" id="imagesPill">🖼️ … / 10 today</div>
     <div class="creditsPill hidden" id="creditsPill">💎 … credits</div>
     <a class="pricingBtn" href="pricing.html">💎 Pricing</a>
@@ -138,24 +205,50 @@
   </div>
 </header>
 <main>
+  <div class="badge">⚡ 10 FREE IMAGES EVERY DAY · NO CARD NEEDED</div>
   <h1>Imagine it.<br><span>Create it.</span></h1>
-  <p class="sub">AI images, edits and video from a single sentence. 10 free images every day.</p>
+  <p class="sub">AI images, edits and video from a single sentence. Describe anything, enhance it with AI, generate in seconds.</p>
+  <div class="stats">
+    <div class="stat"><b data-count="10">0</b><span>Free images / day</span></div>
+    <div class="stat"><b data-count="4">0</b><span>Video models</span></div>
+    <div class="stat"><b data-count="15">0</b><span>Max video seconds</span></div>
+    <div class="stat"><b data-count="3">0</b><span>Aspect ratios</span></div>
+  </div>
   <div class="tabs">
     <button class="tab active" onclick="setTab('image',this)">🖼️ Image</button>
     <button class="tab" onclick="setTab('edit',this)">🪄 AI Edit</button>
     <button class="tab" onclick="setTab('video',this)">🎬 Video</button>
   </div>
+
   <div class="panel" id="panel-image">
-    <textarea id="prompt" rows="3" placeholder="A cyberpunk city in the rain, neon reflections, cinematic..."></textarea>
+    <textarea id="prompt" rows="3" maxlength="1000" placeholder="A cyberpunk city in the rain, neon reflections, cinematic..."></textarea>
+    <div class="promptMeta"><span>Tip: Ctrl + Enter to generate</span><span id="count-prompt">0 / 1000</span></div>
     <div class="enhanceRow">
       <button class="enhanceBtn" onclick="enhancePrompt('prompt',this)">✨ Enhance Prompt</button>
-      <button class="undoBtn" id="undo-prompt" onclick="undoEnhance('prompt',this)">↩ Undo</button>
+      <button class="toolBtn undoBtn" id="undo-prompt" onclick="undoEnhance('prompt',this)">↩ Undo</button>
+      <button class="toolBtn" onclick="surprisePrompt('prompt')">🎲 Surprise me</button>
+      <button class="toolBtn" onclick="copyPrompt('prompt')">📋 Copy</button>
+      <button class="toolBtn" onclick="clearPrompt('prompt')">🧹 Clear</button>
     </div>
     <div class="chips">
+      <span class="chipLabel">💡 Ideas</span>
       <span class="chip" onclick="useIdea(this)">🐉 Baby dragon in a forest</span>
       <span class="chip" onclick="useIdea(this)">🚀 Astronaut riding a horse on Mars</span>
       <span class="chip" onclick="useIdea(this)">🏝️ Floating island with waterfalls</span>
       <span class="chip" onclick="useIdea(this)">🤖 Cute robot drinking coffee</span>
+      <span class="chipLabel">🎨 Add a style</span>
+      <span class="chip styleChip" onclick="addStyle('prompt','photorealistic, ultra detailed, 8k')">📸 Photorealistic</span>
+      <span class="chip styleChip" onclick="addStyle('prompt','anime style, studio ghibli inspired')">🌸 Anime</span>
+      <span class="chip styleChip" onclick="addStyle('prompt','cinematic lighting, film still, dramatic')">🎬 Cinematic</span>
+      <span class="chip styleChip" onclick="addStyle('prompt','digital painting, vibrant colors')">🖌️ Digital painting</span>
+      <span class="chip styleChip" onclick="addStyle('prompt','3d render, pixar style, soft lighting')">🧊 3D Render</span>
+      <span class="chip styleChip" onclick="addStyle('prompt','cyberpunk, neon glow, futuristic')">🌆 Cyberpunk</span>
+      <span class="chip styleChip" onclick="addStyle('prompt','watercolor painting, soft brush strokes')">💧 Watercolor</span>
+      <span class="chip styleChip" onclick="addStyle('prompt','pixel art, retro game style')">👾 Pixel art</span>
+    </div>
+    <div class="chips hidden" id="recentWrap">
+      <span class="chipLabel">🕐 Recent prompts</span>
+      <span id="recentChips" style="display:contents"></span>
     </div>
     <div class="row">
       <div class="sizes">
@@ -166,40 +259,64 @@
       <button class="gen" id="genBtn" onclick="generateImage()">Generate ✨ Free</button>
     </div>
   </div>
+
   <div class="panel hidden" id="panel-edit">
     <div id="drop" onclick="document.getElementById('file').click()">
-      <div id="dropText">📸 Click to upload an image to edit</div>
+      <div id="dropText">📸 Click, drag & drop, or paste (Ctrl+V) an image to edit</div>
       <img id="preview" class="hidden">
     </div>
     <input type="file" id="file" accept="image/*" class="hidden" onchange="loadFile(event)">
-    <textarea id="editPrompt" rows="2" placeholder="Make it sunset, add snow, turn it into anime..."></textarea>
+    <textarea id="editPrompt" rows="2" maxlength="1000" placeholder="Make it sunset, add snow, turn it into anime..."></textarea>
+    <div class="promptMeta"><span>Tip: Ctrl + Enter to edit</span><span id="count-editPrompt">0 / 1000</span></div>
     <div class="enhanceRow">
       <button class="enhanceBtn" onclick="enhancePrompt('editPrompt',this)">✨ Enhance Prompt</button>
-      <button class="undoBtn" id="undo-editPrompt" onclick="undoEnhance('editPrompt',this)">↩ Undo</button>
+      <button class="toolBtn undoBtn" id="undo-editPrompt" onclick="undoEnhance('editPrompt',this)">↩ Undo</button>
+      <button class="toolBtn" onclick="copyPrompt('editPrompt')">📋 Copy</button>
+      <button class="toolBtn" onclick="clearPrompt('editPrompt')">🧹 Clear</button>
+    </div>
+    <div class="chips">
+      <span class="chipLabel">🪄 Quick edits</span>
+      <span class="chip" onclick="setPrompt('editPrompt','Turn it into anime style')">🌸 Anime</span>
+      <span class="chip" onclick="setPrompt('editPrompt','Make it golden hour sunset, warm glowing light')">🌅 Sunset</span>
+      <span class="chip" onclick="setPrompt('editPrompt','Add falling snow, winter scene')">❄️ Snow</span>
+      <span class="chip" onclick="setPrompt('editPrompt','Make it night with neon lights')">🌃 Neon night</span>
+      <span class="chip" onclick="setPrompt('editPrompt','Turn it into a watercolor painting')">💧 Watercolor</span>
+      <span class="chip" onclick="setPrompt('editPrompt','Add fireworks in the sky')">🎆 Fireworks</span>
     </div>
     <div class="row"><button class="gen" id="editBtn" onclick="editImage()">AI Edit 🪄 Free</button></div>
   </div>
+
   <div class="panel hidden" id="panel-video">
     <div class="refRow">
       <button class="uploadBtn" id="refUploadBtn" onclick="document.getElementById('refFile').click()" title="Upload reference image">+</button>
       <input type="file" id="refFile" accept="image/*" class="hidden" onchange="uploadReference(event)">
       <span class="refHint" id="refHint">Add a reference image to animate it (optional)</span>
       <div class="refChip" id="refChip">
-        <img id="refThumb">
-        <span>Reference image</span>
+        <img id="refThumb"><span>Reference image</span>
         <button onclick="clearReference()" title="Remove">✕</button>
       </div>
     </div>
-    <textarea id="videoPrompt" rows="3" placeholder="Waves crashing on a beach at golden hour, slow motion..."></textarea>
+    <textarea id="videoPrompt" rows="3" maxlength="1000" placeholder="Waves crashing on a beach at golden hour, slow motion..."></textarea>
+    <div class="promptMeta"><span>Tip: Ctrl + Enter to generate</span><span id="count-videoPrompt">0 / 1000</span></div>
     <div class="enhanceRow">
       <button class="enhanceBtn" onclick="enhancePrompt('videoPrompt',this)">✨ Enhance Prompt</button>
-      <button class="undoBtn" id="undo-videoPrompt" onclick="undoEnhance('videoPrompt',this)">↩ Undo</button>
+      <button class="toolBtn undoBtn" id="undo-videoPrompt" onclick="undoEnhance('videoPrompt',this)">↩ Undo</button>
+      <button class="toolBtn" onclick="surprisePrompt('videoPrompt')">🎲 Surprise me</button>
+      <button class="toolBtn" onclick="copyPrompt('videoPrompt')">📋 Copy</button>
+      <button class="toolBtn" onclick="clearPrompt('videoPrompt')">🧹 Clear</button>
     </div>
     <div class="chips">
-      <span class="chip modelBtn" onclick="setVideoModel('ltx',this)" style="border-color:#ec4899;color:#fff">⚡ LTX 13B</span>
+      <span class="chipLabel">🎥 Camera moves</span>
+      <span class="chip styleChip" onclick="addStyle('videoPrompt','slow zoom in')">🔍 Zoom in</span>
+      <span class="chip styleChip" onclick="addStyle('videoPrompt','drone shot flying forward')">🚁 Drone</span>
+      <span class="chip styleChip" onclick="addStyle('videoPrompt','slow motion, cinematic')">🐌 Slow motion</span>
+      <span class="chip styleChip" onclick="addStyle('videoPrompt','camera orbiting around subject')">🔄 Orbit</span>
+      <span class="chip styleChip" onclick="addStyle('videoPrompt','timelapse')">⏩ Timelapse</span>
+      <span class="chipLabel">🤖 Model</span>
+      <span class="chip modelBtn" onclick="setVideoModel('ltx',this)" style="border-color:#ec4899;color:#fff">⚡ LTX 13B · cheapest</span>
       <span class="chip modelBtn" onclick="setVideoModel('kling',this)">🎥 Kling 2.5 Turbo</span>
-      <span class="chip modelBtn" onclick="setVideoModel('wan',this)">🌊 Wan 2.6</span>
-      <span class="chip modelBtn" onclick="setVideoModel('veo',this)">👑 Veo 3.1 Fast</span>
+      <span class="chip modelBtn" onclick="setVideoModel('wan',this)">🌊 Wan 2.6 · up to 15s</span>
+      <span class="chip modelBtn" onclick="setVideoModel('veo',this)">👑 Veo 3.1 Fast · audio</span>
     </div>
     <div class="row">
       <label class="videoSelect" style="flex:2;min-width:220px">⏱️ LENGTH · <span id="durationLabel" style="color:#f9a8d4">5 seconds</span>
@@ -219,31 +336,75 @@
     </div>
     <div class="row"><button class="gen" id="videoBtn" onclick="generateVideo()">Generate Video 🎬</button></div>
   </div>
+
   <div class="spinner" id="spinner"></div>
+  <div class="progressWrap" id="progressWrap"><div class="progressBar" id="progressBar"></div></div>
   <div id="status"></div>
+
   <div id="result">
     <img id="resultImg" class="hidden" onclick="openEditor(this.src)" title="Click to edit">
     <video id="resultVideo" class="hidden" controls autoplay loop></video>
     <div class="actions">
       <a id="downloadBtn" download="visionai.png">⬇️ Download</a>
       <button onclick="openEditor(document.getElementById('resultImg').src)">🎨 Edit</button>
+      <button onclick="regenerate()">🔁 Regenerate</button>
+      <button onclick="copyText(lastPrompt)">📋 Copy prompt</button>
+      <button onclick="shareResult()">🔗 Share</button>
     </div>
   </div>
+
   <div id="historyWrap">
     <h2>📚 Your library</h2>
-    <p>Click an image to edit it · saved to your account</p>
+    <p>Click an image to edit it · ⛶ to view big · 🗑️ to delete · saved to your account</p>
+    <div class="libTools">
+      <input id="libSearch" placeholder="🔍 Search your creations by prompt..." oninput="filterLibrary()">
+      <button class="filterBtn active" onclick="setLibFilter('all',this)">All</button>
+      <button class="filterBtn" onclick="setLibFilter('image',this)">🖼️ Images</button>
+      <button class="filterBtn" onclick="setLibFilter('video',this)">🎬 Videos</button>
+    </div>
     <div id="history"></div>
+    <p id="libEmpty" class="hidden" style="color:#8b8bb0;font-size:14px;margin-top:14px">Nothing matches that search.</p>
   </div>
-  <section id="showcase">
+
+  <section class="block reveal" id="showcase">
     <h2>Made with <span>VisionAI</span></h2>
-    <p>Click any example to try its prompt yourself</p>
+    <p>Click any example to try its prompt yourself, then hit Enhance to make it your own.</p>
     <div class="showGrid" id="showGrid"></div>
   </section>
-  <section class="features">
-    <div class="feature"><h3>🖼️ Free AI images</h3><p>10 free images every day, square, wide or tall. No card needed.</p></div>
-    <div class="feature"><h3>🎬 AI video</h3><p>LTX, Kling, Wan and Veo models. Animate your own photos too.</p></div>
-    <div class="feature"><h3>🪄 AI editing</h3><p>Upload a photo and describe the change, or fine-tune with filters.</p></div>
-    <div class="feature"><h3>📚 Your library</h3><p>Every creation saved to your account, ready to edit or animate.</p></div>
+
+  <section class="block reveal">
+    <h2>How it <span>works</span></h2>
+    <p>From idea to artwork in under a minute.</p>
+    <div class="steps">
+      <div class="step"><b>1</b><h3>✍️ Describe it</h3><p>Type a sentence, tap an idea chip, or roll 🎲 Surprise me for a random prompt.</p></div>
+      <div class="step"><b>2</b><h3>✨ Enhance it</h3><p>One click turns a short idea into a detailed, vivid prompt with lighting and style.</p></div>
+      <div class="step"><b>3</b><h3>🚀 Generate</h3><p>Images are free every day. Videos use credits, priced clearly before you generate.</p></div>
+      <div class="step"><b>4</b><h3>🎨 Edit & animate</h3><p>Fine-tune with filters, AI edit it, or turn your image into a video.</p></div>
+    </div>
+  </section>
+
+  <section class="features reveal">
+    <div class="feature"><div class="icon">🖼️</div><h3>Free AI images</h3><p>10 free images every day, square, wide or tall. No card needed.</p></div>
+    <div class="feature"><div class="icon">🎬</div><h3>AI video</h3><p>LTX, Kling, Wan and Veo models. Animate your own photos too.</p></div>
+    <div class="feature"><div class="icon">🪄</div><h3>AI editing</h3><p>Upload a photo and describe the change, or fine-tune with filters.</p></div>
+    <div class="feature"><div class="icon">✨</div><h3>Prompt enhancer</h3><p>Short idea in, rich detailed prompt out. Undo anytime.</p></div>
+    <div class="feature"><div class="icon">📚</div><h3>Your library</h3><p>Every creation saved to your account, searchable and ready to edit.</p></div>
+    <div class="feature"><div class="icon">💎</div><h3>Simple credits</h3><p>See the exact credit cost before generating any video. No surprises.</p></div>
+  </section>
+
+  <section class="block reveal">
+    <h2>Frequently asked <span>questions</span></h2>
+    <p>Everything you need to know.</p>
+    <div class="faqItem"><button class="faqQ" onclick="toggleFaq(this)">Is VisionAI really free?<span>＋</span></button>
+      <div class="faqA">Yes. You get 10 free AI images and AI edits every day with a free account. Videos use credits, and paid plans also unlock unlimited images.</div></div>
+    <div class="faqItem"><button class="faqQ" onclick="toggleFaq(this)">How do video credits work?<span>＋</span></button>
+      <div class="faqA">Each model has a per-second rate. The Generate button always shows the exact credit cost for your chosen length and quality before you spend anything. If a video fails, your credits are refunded automatically.</div></div>
+    <div class="faqItem"><button class="faqQ" onclick="toggleFaq(this)">Can I animate my own photo?<span>＋</span></button>
+      <div class="faqA">Yes. In the Video tab tap the + button to upload a reference image, or open any library image in the editor and choose "Use as video reference". Then describe how it should move.</div></div>
+    <div class="faqItem"><button class="faqQ" onclick="toggleFaq(this)">What makes a good prompt?<span>＋</span></button>
+      <div class="faqA">Subject + setting + style + lighting. Or just type the idea and hit ✨ Enhance Prompt, it adds the detail for you.</div></div>
+    <div class="faqItem"><button class="faqQ" onclick="toggleFaq(this)">Where are my creations saved?<span>＋</span></button>
+      <div class="faqA">In your library on this page, tied to your account. Search them, view them big, edit, animate or delete them anytime.</div></div>
   </section>
 </main>
 <footer>
@@ -251,8 +412,24 @@
   <a href="terms.html">Terms of Service</a> ·
   <a href="privacy.html">Privacy Policy</a> ·
   <a href="refund.html">Refund Policy</a><br>
-  Contact: visionaisupport2@gmail.com
+  Contact: visionaisupport2@gmail.com<br>
+  ✨ VisionAI · Imagine it. Create it.
 </footer>
+
+<button id="topBtn" onclick="window.scrollTo({top:0,behavior:'smooth'})" title="Back to top">↑</button>
+<div id="toasts"></div>
+
+<div id="lightbox" onclick="if(event.target===this)closeLightbox()">
+  <img id="lightboxImg" class="hidden">
+  <video id="lightboxVideo" class="hidden" controls autoplay loop></video>
+  <div id="lightboxPrompt"></div>
+  <div class="actions" style="margin-top:0">
+    <a id="lightboxDownload" download>⬇️ Download</a>
+    <button id="lightboxEdit">🎨 Edit</button>
+    <button onclick="closeLightbox()">✕ Close</button>
+  </div>
+</div>
+
 <div id="editor" onclick="if(event.target===this)closeEditor()">
   <div class="editorCard">
     <div class="editorImgWrap"><img id="editorImg"></div>
@@ -281,6 +458,7 @@
         <button class="preset" onclick="preset('vintage')">📜 Vintage</button>
         <button class="preset" onclick="preset('dreamy')">☁️ Dreamy</button>
         <button class="preset" onclick="preset('neon')">💜 Neon</button>
+        <button class="preset" onclick="randomPreset()">🎲 Random</button>
       </div>
       <div class="editorBtns">
         <button onclick="resetFilters()">↩️ Reset</button>
@@ -294,7 +472,7 @@
         <textarea id="editorAiPrompt" rows="2" placeholder="Add fireworks, make it night, turn into anime..."></textarea>
         <div class="enhanceRow">
           <button class="enhanceBtn" onclick="enhancePrompt('editorAiPrompt',this)">✨ Enhance Prompt</button>
-          <button class="undoBtn" id="undo-editorAiPrompt" onclick="undoEnhance('editorAiPrompt',this)">↩ Undo</button>
+          <button class="toolBtn undoBtn" id="undo-editorAiPrompt" onclick="undoEnhance('editorAiPrompt',this)">↩ Undo</button>
         </div>
         <div class="editorBtns">
           <button class="primary" id="editorAiBtn" onclick="aiEditFromEditor()">AI Edit ✨ Free</button>
@@ -304,13 +482,19 @@
     </div>
   </div>
 </div>
+
 <script>
   const sb = window.supabase.createClient(
     'https://cuyqjlikqrvmwckubsov.supabase.co',
     'sb_publishable_ncRj-50NpJTcouCKF-HJXw_467YncJl'
   );
   const DAILY_LIMIT = 10;
+  const $ = id => document.getElementById(id);
   let referenceImageUrl = null;
+  let uploadedImage = null, lastPrompt = '', lastResultKind = 'image', editorUrl = null, selectedSize = '1024x1024';
+  let selectedVideoModel = 'ltx', selectedVideoCost = 25, actualVideoSeconds = 5;
+  let libFilter = 'all', progressTimer = null;
+
   const EXAMPLES = [
     'Cyberpunk city in the rain, neon reflections, cinematic',
     'Baby dragon sleeping in a glowing forest, fantasy art',
@@ -319,8 +503,161 @@
     'Cute robot drinking coffee in a cozy cafe',
     'Majestic lion with a galaxy mane, digital painting'
   ];
+  const SURPRISES = [
+    'A lighthouse on a floating rock above a sea of clouds at sunrise',
+    'A samurai cat standing in cherry blossom rain, cinematic',
+    'Underwater city with glowing jellyfish streetlights',
+    'A tiny astronaut watering plants on the moon',
+    'Medieval castle built inside a giant glowing crystal',
+    'A fox made of autumn leaves running through a forest',
+    'Retro diner on Mars with alien customers, neon signs',
+    'A whale swimming through the sky above a small village',
+    'Steampunk owl with brass gears and glowing eyes',
+    'A cozy treehouse library during a thunderstorm',
+    'Northern lights over a mirror lake with a lone cabin',
+    'A dragon made of stars curled around a planet'
+  ];
+  const VIDEO_SURPRISES = [
+    'Waves crashing on a beach at golden hour, slow motion',
+    'A drone flying over misty mountains at sunrise',
+    'Rain falling on a neon city street, reflections shimmering',
+    'A baby dragon flapping its wings and taking off',
+    'Timelapse of clouds racing over a desert canyon',
+    'A robot walking through a futuristic market, camera following'
+  ];
+  const VIDEO_OPTIONS = {
+    ltx:   { max: 10, supported: null,       resolutions: ['480p','720p'],   rate: () => 0.04 },
+    kling: { max: 10, supported: [5,10],     resolutions: ['1080p'],        rate: () => 0.07 },
+    wan:   { max: 15, supported: [5,10,15],  resolutions: ['720p','1080p'], rate: r => r === '1080p' ? 0.15 : 0.10 },
+    veo:   { max: 8,  supported: [4,6,8],    resolutions: ['720p','1080p'], rate: () => 0.15 }
+  };
+
+  /* ---------- UI helpers ---------- */
+  function toast(msg) {
+    const t = document.createElement('div');
+    t.className = 'toast';
+    t.textContent = msg;
+    $('toasts').appendChild(t);
+    setTimeout(() => { t.style.opacity = '0'; t.style.transition = 'opacity .3s'; }, 2600);
+    setTimeout(() => t.remove(), 3000);
+  }
+  function setAccent(name) {
+    if (name) document.body.dataset.accent = name; else delete document.body.dataset.accent;
+    localStorage.setItem('visionai-accent', name);
+  }
+  setAccent(localStorage.getItem('visionai-accent') || '');
+  function toggleFaq(btn) {
+    const item = btn.parentElement;
+    const open = item.classList.toggle('open');
+    btn.querySelector('span').textContent = open ? '－' : '＋';
+  }
+  window.addEventListener('scroll', () => {
+    $('topBtn').style.display = window.scrollY > 600 ? 'block' : 'none';
+  });
+  const revealObs = new IntersectionObserver(entries => {
+    entries.forEach(e => { if (e.isIntersecting) e.target.classList.add('visible'); });
+  }, { threshold: 0.08 });
+  document.querySelectorAll('.reveal').forEach(el => revealObs.observe(el));
+  document.querySelectorAll('[data-count]').forEach(el => {
+    const target = Number(el.dataset.count);
+    let n = 0;
+    const step = () => { n++; el.textContent = n; if (n < target) setTimeout(step, 70); };
+    setTimeout(step, 300);
+  });
+
+  /* ---------- Prompt tools ---------- */
+  function updateCount(id) {
+    const c = $('count-' + id);
+    if (c) c.textContent = $(id).value.length + ' / 1000';
+  }
+  ['prompt','editPrompt','videoPrompt'].forEach(id => {
+    $(id).addEventListener('input', () => updateCount(id));
+    $(id).addEventListener('keydown', e => {
+      if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+        if (id === 'prompt') generateImage();
+        if (id === 'editPrompt') editImage();
+        if (id === 'videoPrompt') generateVideo();
+      }
+    });
+  });
+  function setPrompt(id, text) { $(id).value = text; updateCount(id); $(id).focus(); }
+  function clearPrompt(id) { setPrompt(id, ''); }
+  function addStyle(id, style) {
+    const input = $(id);
+    const cur = input.value.trim().replace(/,\s*$/, '');
+    if (cur.toLowerCase().includes(style.split(',')[0].toLowerCase())) return toast('Style already added');
+    setPrompt(id, cur ? cur + ', ' + style : style);
+    toast('Style added 🎨');
+  }
+  function surprisePrompt(id) {
+    const list = id === 'videoPrompt' ? VIDEO_SURPRISES : SURPRISES;
+    setPrompt(id, list[Math.floor(Math.random() * list.length)]);
+    toast('🎲 Random prompt rolled');
+  }
+  async function copyText(text) {
+    if (!text) return toast('Nothing to copy yet');
+    try { await navigator.clipboard.writeText(text); toast('Copied 📋'); }
+    catch { toast('Copy failed'); }
+  }
+  function copyPrompt(id) { copyText($(id).value.trim()); }
+  function useIdea(el) { setPrompt('prompt', el.textContent.replace(/^\S+\s/, '')); }
+  function saveRecent(prompt) {
+    let recent = JSON.parse(localStorage.getItem('visionai-recent') || '[]');
+    recent = [prompt, ...recent.filter(p => p !== prompt)].slice(0, 6);
+    localStorage.setItem('visionai-recent', JSON.stringify(recent));
+    renderRecent();
+  }
+  function renderRecent() {
+    const recent = JSON.parse(localStorage.getItem('visionai-recent') || '[]');
+    $('recentWrap').classList.toggle('hidden', !recent.length);
+    $('recentChips').innerHTML = '';
+    recent.forEach(p => {
+      const chip = document.createElement('span');
+      chip.className = 'chip';
+      chip.textContent = p.length > 42 ? p.slice(0, 42) + '…' : p;
+      chip.title = p;
+      chip.onclick = () => setPrompt('prompt', p);
+      $('recentChips').appendChild(chip);
+    });
+  }
+  renderRecent();
+
+  const originalPrompts = {};
+  async function enhancePrompt(id, btn) {
+    const input = $(id);
+    const original = input.value.trim();
+    if (!original) { toast('Write a prompt first, then enhance ✨'); input.focus(); return; }
+    originalPrompts[id] = original;
+    btn.disabled = true;
+    btn.textContent = '✨ Enhancing...';
+    let kind = 'image generation prompt. Add subject details, lighting, style, mood, colors and camera angle';
+    if (id === 'videoPrompt') kind = 'video generation prompt. Add subject motion, camera movement, lighting, mood and cinematic details';
+    if (id === 'editPrompt' || id === 'editorAiPrompt') kind = 'image editing instruction. Keep it as a clear instruction describing the change, add vivid detail about the result, and say to keep everything else unchanged';
+    try {
+      const instruction = 'Rewrite this ' + kind + '. Keep the original idea. ' +
+        'Return ONLY the enhanced prompt, no explanation, no quotes, no preamble: ' + original;
+      const res = await fetch('https://text.pollinations.ai/' + encodeURIComponent(instruction));
+      if (!res.ok) throw new Error('Request failed');
+      const enhanced = (await res.text()).trim().replace(/^"|"$/g, '');
+      if (!enhanced) throw new Error('Empty response');
+      input.value = enhanced;
+      updateCount(id);
+      $('undo-' + id).style.display = 'inline-block';
+      toast('Prompt enhanced ✨');
+    } catch (e) {
+      toast('Enhance busy, wait a few seconds and retry');
+    }
+    btn.disabled = false;
+    btn.textContent = '✨ Enhance Prompt';
+  }
+  function undoEnhance(id, btn) {
+    if (originalPrompts[id] !== undefined) { $(id).value = originalPrompts[id]; updateCount(id); }
+    btn.style.display = 'none';
+  }
+
+  /* ---------- Showcase ---------- */
   function buildShowcase() {
-    const grid = document.getElementById('showGrid');
+    const grid = $('showGrid');
     EXAMPLES.forEach((prompt, i) => {
       const card = document.createElement('div');
       card.className = 'showCard';
@@ -332,22 +669,24 @@
       label.textContent = '✨ ' + prompt;
       card.append(img, label);
       card.onclick = () => {
-        document.getElementById('prompt').value = prompt;
+        setPrompt('prompt', prompt);
         setTabByName('image');
         window.scrollTo({ top: 0, behavior: 'smooth' });
-        document.getElementById('status').textContent = 'Prompt ready ✨ Hit Generate';
+        toast('Prompt ready ✨ Hit Generate');
       };
       grid.appendChild(card);
     });
   }
+
+  /* ---------- Auth / credits ---------- */
   function requireLogin() {
     if (window.currentUser) return false;
-    document.getElementById('status').textContent = 'Create a free account to generate ✨';
+    toast('Create a free account to generate ✨');
     setTimeout(() => location.href = '/login.html', 700);
     return true;
   }
   function showImagesLeft(left) {
-    const pill = document.getElementById('imagesPill');
+    const pill = $('imagesPill');
     if (left === null || left === undefined) return;
     pill.textContent = Number(left) >= 999 ? '🖼️ Unlimited images' : '🖼️ ' + left + ' / ' + DAILY_LIMIT + ' left today';
   }
@@ -356,7 +695,7 @@
     return { ...(extra || {}), 'Authorization': 'Bearer ' + (session ? session.access_token : '') };
   }
   async function loadCredits(user) {
-    const pill = document.getElementById('creditsPill');
+    const pill = $('creditsPill');
     let { data, error } = await sb.from('profiles')
       .select('credits, plan, images_today, images_date').eq('id', user.id).maybeSingle();
     if (!data && !error) {
@@ -380,60 +719,22 @@
   buildShowcase();
   sb.auth.getSession().then(({ data }) => {
     document.body.style.opacity = '1';
-    const btn = document.getElementById('accountBtn');
+    const btn = $('accountBtn');
     if (!data.session) {
       btn.textContent = 'Log in / Sign up';
       btn.onclick = () => location.href = '/login.html';
       return;
     }
     window.currentUser = data.session.user;
-    document.getElementById('imagesPill').classList.remove('hidden');
-    document.getElementById('creditsPill').classList.remove('hidden');
+    $('imagesPill').classList.remove('hidden');
+    $('creditsPill').classList.remove('hidden');
     btn.textContent = '👤 ' + data.session.user.email + ' · Log out';
     btn.onclick = async () => { await sb.auth.signOut(); location.reload(); };
     loadCredits(data.session.user);
     loadLibrary();
   });
-  const $ = id => document.getElementById(id);
-  let uploadedImage = null, lastPrompt = '', editorUrl = null, selectedSize = '1024x1024';
-  let selectedVideoModel = 'ltx', selectedVideoCost = 25, actualVideoSeconds = 5;
-  const VIDEO_OPTIONS = {
-    ltx:   { max: 10, supported: null,       resolutions: ['480p','720p'],   rate: () => 0.04 },
-    kling: { max: 10, supported: [5,10],     resolutions: ['1080p'],        rate: () => 0.07 },
-    wan:   { max: 15, supported: [5,10,15],  resolutions: ['720p','1080p'], rate: r => r === '1080p' ? 0.15 : 0.10 },
-    veo:   { max: 8,  supported: [4,6,8],    resolutions: ['720p','1080p'], rate: () => 0.15 }
-  };
-  const originalPrompts = {};
-  async function enhancePrompt(id, btn) {
-    const input = $(id);
-    const original = input.value.trim();
-    if (!original) { $('status').textContent = 'Write a prompt first, then enhance ✨'; input.focus(); return; }
-    originalPrompts[id] = original;
-    btn.disabled = true;
-    btn.textContent = '✨ Enhancing...';
-    let kind = 'image generation prompt. Add subject details, lighting, style, mood, colors and camera angle';
-    if (id === 'videoPrompt') kind = 'video generation prompt. Add subject motion, camera movement, lighting, mood and cinematic details';
-    if (id === 'editPrompt' || id === 'editorAiPrompt') kind = 'image editing instruction. Keep it as a clear instruction describing the change, add vivid detail about the result, and say to keep everything else unchanged';
-    try {
-      const instruction = 'Rewrite this ' + kind + '. Keep the original idea. ' +
-        'Return ONLY the enhanced prompt, no explanation, no quotes, no preamble: ' + original;
-      const res = await fetch('https://text.pollinations.ai/' + encodeURIComponent(instruction));
-      if (!res.ok) throw new Error('Request failed');
-      const enhanced = (await res.text()).trim().replace(/^"|"$/g, '');
-      if (!enhanced) throw new Error('Empty response');
-      input.value = enhanced;
-      $('undo-' + id).style.display = 'inline-block';
-      $('status').textContent = 'Prompt enhanced ✨';
-    } catch (e) {
-      $('status').textContent = 'Enhance failed, try again';
-    }
-    btn.disabled = false;
-    btn.textContent = '✨ Enhance Prompt';
-  }
-  function undoEnhance(id, btn) {
-    if (originalPrompts[id] !== undefined) $(id).value = originalPrompts[id];
-    btn.style.display = 'none';
-  }
+
+  /* ---------- Tabs / video options ---------- */
   function fillSelect(id, values, suffix) {
     $(id).innerHTML = values.map(v =>
       '<option value="' + v + '"' + (v === values[values.length - 1] && id === 'videoResolution' ? ' selected' : '') + '>' + v + suffix + '</option>'
@@ -454,9 +755,7 @@
     if (el) { el.style.borderColor = '#ec4899'; el.style.color = '#fff'; }
     const max = VIDEO_OPTIONS[model].max;
     const slider = $('videoDuration');
-    slider.min = 1;
-    slider.max = max;
-    slider.step = 1;
+    slider.min = 1; slider.max = max; slider.step = 1;
     slider.value = Math.min(5, max);
     $('durationTicks').innerHTML = Array.from({length: max}, (_, i) => '<span>' + (i + 1) + '</span>').join('');
     fillSelect('videoResolution', VIDEO_OPTIONS[model].resolutions, '');
@@ -469,57 +768,132 @@
   }
   function setTabByName(name) {
     const tabs = document.querySelectorAll('.tab');
-    const index = { image: 0, edit: 1, video: 2 }[name];
-    setTab(name, tabs[index]);
+    setTab(name, tabs[{ image: 0, edit: 1, video: 2 }[name]]);
   }
   function setSize(size, el) {
     selectedSize = size;
     document.querySelectorAll('.sizeBtn').forEach(b => b.classList.remove('active'));
     el.classList.add('active');
   }
-  function useIdea(el) { $('prompt').value = el.textContent.replace(/^\S+\s/, ''); }
+
+  /* ---------- Busy / progress ---------- */
   function busy(on, text) {
     $('spinner').style.display = on ? 'block' : 'none';
     $('status').textContent = text || '';
     ['genBtn','editBtn','videoBtn'].forEach(id => $(id).disabled = on);
+    clearInterval(progressTimer);
+    if (on) {
+      $('progressWrap').style.display = 'block';
+      let pct = 4;
+      $('progressBar').style.width = pct + '%';
+      progressTimer = setInterval(() => {
+        pct = Math.min(92, pct + Math.random() * 7);
+        $('progressBar').style.width = pct + '%';
+      }, 700);
+    } else {
+      $('progressBar').style.width = '100%';
+      setTimeout(() => { $('progressWrap').style.display = 'none'; $('progressBar').style.width = '0%'; }, 450);
+    }
   }
   function showImage(url, save = true) {
+    lastResultKind = 'image';
     $('result').style.display = 'block';
     $('resultVideo').classList.add('hidden');
     $('resultImg').src = url;
     $('resultImg').classList.remove('hidden');
     $('downloadBtn').href = url;
     $('downloadBtn').download = 'visionai.png';
-    if (save) addHistory(url, 'image');
+    if (save) addHistory(url, 'image', lastPrompt);
     $('result').scrollIntoView({ behavior:'smooth' });
   }
-  function addHistory(url, kind) {
+  function regenerate() {
+    if (lastResultKind === 'video') generateVideo(); else generateImage();
+  }
+  async function shareResult() {
+    const url = lastResultKind === 'video' ? $('resultVideo').src : $('resultImg').src;
+    if (navigator.share && url.startsWith('https://')) {
+      try { await navigator.share({ title: 'Made with VisionAI', text: lastPrompt, url }); return; } catch {}
+    }
+    copyText(url.startsWith('https://') ? url : location.href);
+  }
+
+  /* ---------- Library ---------- */
+  function addHistory(url, kind, prompt) {
     $('historyWrap').style.display = 'block';
+    const wrap = document.createElement('div');
+    wrap.className = 'histItem';
+    wrap.dataset.kind = kind;
+    wrap.dataset.prompt = (prompt || '').toLowerCase();
     let el;
     if (kind === 'video') {
       el = document.createElement('video');
-      el.src = url;
-      el.muted = true;
-      el.loop = true;
+      el.src = url; el.muted = true; el.loop = true;
       el.onmouseenter = () => el.play();
       el.onmouseleave = () => el.pause();
-      el.title = 'Your video';
+      el.title = prompt || 'Your video';
+      el.onclick = () => openLightbox(url, kind, prompt);
     } else {
       el = document.createElement('img');
-      el.src = url;
-      el.title = 'Click to edit';
+      el.src = url; el.loading = 'lazy';
+      el.title = prompt || 'Click to edit';
       el.onclick = () => openEditor(url);
     }
-    $('history').prepend(el);
+    const expand = document.createElement('button');
+    expand.className = 'histBtn expandBtn';
+    expand.textContent = '⛶';
+    expand.title = 'View big';
+    expand.onclick = (e) => { e.stopPropagation(); openLightbox(url, kind, prompt); };
+    const del = document.createElement('button');
+    del.className = 'histBtn deleteBtn';
+    del.textContent = '🗑️';
+    del.title = 'Delete';
+    del.onclick = (e) => { e.stopPropagation(); deleteHistory(url, wrap, del); };
+    wrap.append(el, expand, del);
+    $('history').prepend(wrap);
+    filterLibrary();
+  }
+  async function deleteHistory(url, wrap, btn) {
+    if (!confirm('Delete this from your library?')) return;
+    btn.disabled = true; btn.textContent = '…';
+    const { error } = await sb.from('library').delete()
+      .eq('url', url).eq('user_id', window.currentUser.id);
+    if (error) {
+      btn.disabled = false; btn.textContent = '🗑️';
+      return toast('Delete failed: ' + error.message);
+    }
+    const marker = '/storage/v1/object/public/creations/';
+    if (url.includes(marker)) {
+      const path = decodeURIComponent(url.split(marker)[1]);
+      await sb.storage.from('creations').remove([path]);
+    }
+    wrap.remove();
+    if (!$('history').children.length) $('historyWrap').style.display = 'none';
+    toast('Deleted 🗑️');
+  }
+  function setLibFilter(kind, el) {
+    libFilter = kind;
+    document.querySelectorAll('.filterBtn').forEach(b => b.classList.remove('active'));
+    el.classList.add('active');
+    filterLibrary();
+  }
+  function filterLibrary() {
+    const q = ($('libSearch').value || '').toLowerCase().trim();
+    let visible = 0;
+    document.querySelectorAll('.histItem').forEach(item => {
+      const show = (libFilter === 'all' || item.dataset.kind === libFilter) &&
+                   (!q || item.dataset.prompt.includes(q));
+      item.style.display = show ? '' : 'none';
+      if (show) visible++;
+    });
+    $('libEmpty').classList.toggle('hidden', visible > 0 || !$('history').children.length);
   }
   async function loadLibrary() {
     const { data, error } = await sb.from('library')
-      .select('url, kind').order('created_at', { ascending: false }).limit(60);
-    console.log('Library load:', data, error);
+      .select('url, kind, prompt').order('created_at', { ascending: false }).limit(60);
     if (error) { $('status').textContent = 'Library error: ' + error.message; return; }
     if (!data || !data.length) return;
     $('history').innerHTML = '';
-    [...data].reverse().forEach(item => addHistory(item.url, item.kind));
+    [...data].reverse().forEach(item => addHistory(item.url, item.kind, item.prompt));
   }
   async function saveBlobToLibrary(blob, kind, prompt) {
     try {
@@ -533,21 +907,42 @@
       return data.publicUrl;
     } catch (e) {
       console.log('Library save failed', e.message);
-      $('status').textContent = 'Library save failed: ' + e.message;
+      toast('Library save failed: ' + e.message);
       return null;
     }
   }
   async function saveUrlToLibrary(url, kind, prompt) {
     const ins = await sb.from('library').insert({ user_id: window.currentUser.id, url, kind, prompt: prompt || null });
-    if (ins.error) $('status').textContent = 'Library save failed: ' + ins.error.message;
+    if (ins.error) toast('Library save failed: ' + ins.error.message);
   }
+
+  /* ---------- Lightbox ---------- */
+  function openLightbox(url, kind, prompt) {
+    $('lightboxImg').classList.toggle('hidden', kind === 'video');
+    $('lightboxVideo').classList.toggle('hidden', kind !== 'video');
+    if (kind === 'video') $('lightboxVideo').src = url; else $('lightboxImg').src = url;
+    $('lightboxPrompt').textContent = prompt || '';
+    $('lightboxDownload').href = url;
+    $('lightboxDownload').download = kind === 'video' ? 'visionai.mp4' : 'visionai.png';
+    $('lightboxEdit').style.display = kind === 'video' ? 'none' : '';
+    $('lightboxEdit').onclick = () => { closeLightbox(); openEditor(url); };
+    $('lightbox').classList.add('open');
+    document.body.style.overflow = 'hidden';
+  }
+  function closeLightbox() {
+    $('lightbox').classList.remove('open');
+    $('lightboxVideo').pause();
+    document.body.style.overflow = '';
+  }
+
+  /* ---------- Reference image ---------- */
   function setReference(url) {
     referenceImageUrl = url;
     $('refThumb').src = url;
     $('refChip').style.display = 'flex';
     $('refHint').style.display = 'none';
     setTabByName('video');
-    $('status').textContent = 'Reference image set 🎬 Describe how it should move';
+    toast('Reference image set 🎬 Describe how it should move');
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
   async function useEditorAsReference() {
@@ -558,7 +953,7 @@
       const blob = await (await fetch(url)).blob();
       url = await saveBlobToLibrary(blob, 'image', lastPrompt);
       if (!url) return $('editorStatus').textContent = 'Save failed, try again';
-      addHistory(url, 'image');
+      addHistory(url, 'image', lastPrompt);
     }
     closeEditor();
     setReference(url);
@@ -573,13 +968,14 @@
     if (requireLogin()) return;
     const file = e.target.files[0];
     if (!file) return;
-    $('status').textContent = 'Uploading to your library...';
+    toast('Uploading to your library...');
     const url = await saveBlobToLibrary(file, 'image', 'Uploaded reference');
     if (!url) return;
-    addHistory(url, 'image');
+    addHistory(url, 'image', 'Uploaded reference');
     setReference(url);
-    $('status').textContent = 'Saved to library 📚 Describe how it should move';
   }
+
+  /* ---------- Editor ---------- */
   function openEditor(url) {
     if (!url) return;
     editorUrl = url;
@@ -593,7 +989,9 @@
     $('editor').classList.remove('open');
     document.body.style.overflow = '';
   }
-  document.addEventListener('keydown', e => { if (e.key === 'Escape') closeEditor(); });
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape') { closeEditor(); closeLightbox(); }
+  });
   function filterString() {
     return 'brightness(' + $('f-brightness').value + '%) ' +
            'contrast(' + $('f-contrast').value + '%) ' +
@@ -626,6 +1024,10 @@
     if (name === 'vintage') setFilters(105, 92, 75, 0, 0, 0, 65);
     if (name === 'dreamy') setFilters(118, 88, 130, 2, 0, 0, 15);
     if (name === 'neon') setFilters(105, 130, 220, 0, 45, 0, 0);
+  }
+  function randomPreset() {
+    const r = (min, max) => Math.round(min + Math.random() * (max - min));
+    setFilters(r(85,125), r(85,135), r(60,220), 0, r(0,90), 0, r(0,40));
   }
   async function editedBlob() {
     const img = new Image();
@@ -676,18 +1078,22 @@
       resetFilters();
       showImage(url, false);
       const saved = await saveBlobToLibrary(outBlob, 'image', prompt);
-      if (saved) addHistory(saved, 'image');
+      if (saved) addHistory(saved, 'image', prompt);
       $('editorStatus').textContent = 'Done ✨ Saved to library';
+      toast('AI edit done ✨');
     } catch (e) {
       $('editorStatus').textContent = e.message;
     }
     $('editorAiBtn').disabled = false;
   }
+
+  /* ---------- Generate ---------- */
   async function generateImage() {
     if (requireLogin()) return;
     const prompt = $('prompt').value.trim();
-    if (!prompt) return $('status').textContent = 'Type a prompt first';
+    if (!prompt) return toast('Type a prompt first');
     lastPrompt = prompt;
+    saveRecent(prompt);
     const [w, h] = selectedSize.split('x');
     busy(true, 'Creating your image...');
     try {
@@ -698,27 +1104,42 @@
       const blob = await res.blob();
       showImage(URL.createObjectURL(blob), false);
       busy(false, 'Done ✨ Click the image to edit it');
+      toast('Image ready 🖼️');
       const saved = await saveBlobToLibrary(blob, 'image', prompt);
-      if (saved) addHistory(saved, 'image');
-    } catch (e) { busy(false, e.message); }
+      if (saved) addHistory(saved, 'image', prompt);
+    } catch (e) { busy(false, e.message); toast(e.message); }
   }
-  function loadFile(e) {
-    const file = e.target.files[0];
-    if (!file) return;
+  function readImageFile(file) {
+    if (!file || !file.type.startsWith('image/')) return toast('That is not an image');
     const reader = new FileReader();
     reader.onload = () => {
       uploadedImage = reader.result;
       $('preview').src = uploadedImage;
       $('preview').classList.remove('hidden');
       $('dropText').classList.add('hidden');
+      toast('Image loaded 📸 Describe the edit');
     };
     reader.readAsDataURL(file);
   }
+  function loadFile(e) { readImageFile(e.target.files[0]); }
+  ['dragenter','dragover'].forEach(ev => $('drop').addEventListener(ev, e => {
+    e.preventDefault(); $('drop').classList.add('dragging');
+  }));
+  ['dragleave','drop'].forEach(ev => $('drop').addEventListener(ev, e => {
+    e.preventDefault(); $('drop').classList.remove('dragging');
+  }));
+  $('drop').addEventListener('drop', e => readImageFile(e.dataTransfer.files[0]));
+  document.addEventListener('paste', e => {
+    if ($('panel-edit').classList.contains('hidden')) return;
+    const file = [...(e.clipboardData.files || [])][0];
+    if (file) readImageFile(file);
+  });
   async function editImage() {
     if (requireLogin()) return;
-    if (!uploadedImage) return $('status').textContent = 'Upload an image first';
+    if (!uploadedImage) return toast('Upload an image first');
     const prompt = $('editPrompt').value.trim();
-    if (!prompt) return $('status').textContent = 'Describe the edit';
+    if (!prompt) return toast('Describe the edit');
+    lastPrompt = prompt;
     busy(true, 'Editing with AI...');
     try {
       const res = await fetch('/ai-edit', {
@@ -731,16 +1152,19 @@
       const blob = await res.blob();
       showImage(URL.createObjectURL(blob), false);
       busy(false, 'Done ✨');
+      toast('Edit ready 🪄');
       const saved = await saveBlobToLibrary(blob, 'image', prompt);
-      if (saved) addHistory(saved, 'image');
-    } catch (e) { busy(false, e.message); }
+      if (saved) addHistory(saved, 'image', prompt);
+    } catch (e) { busy(false, e.message); toast(e.message); }
   }
   async function generateVideo() {
     if (requireLogin()) return;
     const prompt = $('videoPrompt').value.trim();
-    if (!prompt) return $('status').textContent = 'Type a prompt first';
+    if (!prompt) return toast('Type a prompt first');
+    lastPrompt = prompt;
+    saveRecent(prompt);
     const { data: { session } } = await sb.auth.getSession();
-    if (!session) return $('status').textContent = 'Log in to generate video (' + selectedVideoCost + ' credits)';
+    if (!session) return toast('Log in to generate video (' + selectedVideoCost + ' credits)');
     busy(true, 'Generating ' + actualVideoSeconds + 's video with ' + selectedVideoModel.toUpperCase() + (referenceImageUrl ? ' from your image' : '') + ', this can take a minute...');
     try {
       const res = await fetch('/generate', {
@@ -761,6 +1185,7 @@
       const data = await res.json();
       if (window.currentUser) loadCredits(window.currentUser);
       if (!res.ok) throw new Error(data.error || 'Video failed');
+      lastResultKind = 'video';
       $('result').style.display = 'block';
       $('resultImg').classList.add('hidden');
       $('resultVideo').src = data.videoUrl;
@@ -768,10 +1193,11 @@
       $('downloadBtn').href = data.videoUrl;
       $('downloadBtn').download = 'visionai.mp4';
       busy(false, 'Done 🎬 ' + (data.credits !== undefined ? data.credits.toLocaleString() + ' credits left' : ''));
+      toast('Video ready 🎬');
       $('result').scrollIntoView({ behavior:'smooth' });
       await saveUrlToLibrary(data.videoUrl, 'video', prompt);
-      addHistory(data.videoUrl, 'video');
-    } catch (e) { busy(false, 'Error: ' + e.message); }
+      addHistory(data.videoUrl, 'video', prompt);
+    } catch (e) { busy(false, 'Error: ' + e.message); toast(e.message); }
   }
   setVideoModel('ltx', document.querySelector('.modelBtn'));
 </script>
