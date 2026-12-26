@@ -214,6 +214,7 @@
     <button class="accentDot" title="Sunset" style="background:linear-gradient(135deg,#ea580c,#e11d48)" onclick="setAccent('sunset')"></button>
     <div class="creditsPill hidden" id="imagesPill">🖼️ … / 10 today</div>
     <div class="creditsPill hidden" id="creditsPill">💎 … credits</div>
+    <button class="pricingBtn hidden" id="inviteBtn" style="border:none;cursor:pointer" title="Get 50 credits when a friend you invite subscribes">🎁 Invite</button>
     <a class="pricingBtn" href="pricing.html">💎 Pricing</a>
     <button id="accountBtn">Log in / Sign up</button>
   </div>
@@ -225,7 +226,7 @@
   <div class="stats">
     <div class="stat"><b data-count="10">0</b><span>Free images / day</span></div>
     <div class="stat"><b data-count="4">0</b><span>Video models</span></div>
-    <div class="stat"><b data-count="15">0</b><span>Max video seconds</span></div>
+    <div class="stat"><b data-count="45">0</b><span>Max video seconds</span></div>
     <div class="stat"><b data-count="3">0</b><span>Aspect ratios</span></div>
   </div>
   <div class="tabs">
@@ -329,6 +330,7 @@
       <span class="chipLabel">🤖 Model</span>
       <span class="chip modelBtn" onclick="setVideoModel('ltx',this)" style="border-color:#ec4899;color:#fff">⚡ LTX 13B · cheapest</span>
       <span class="chip modelBtn" onclick="setVideoModel('kling',this)">🎥 Kling 2.5 Turbo</span>
+      <span class="chip modelBtn" onclick="setVideoModel('kling45',this)">🚀 Kling 4.5 · up to 45s</span>
       <span class="chip modelBtn" onclick="setVideoModel('wan',this)">🌊 Wan 2.6 · up to 15s</span>
       <span class="chip modelBtn" onclick="setVideoModel('veo',this)">👑 Veo 3.1 Fast · audio</span>
     </div>
@@ -539,7 +541,9 @@
     'Timelapse of clouds racing over a desert canyon',
     'A robot walking through a futuristic market, camera following'
   ];
+  const KLING45_LIVE = true; // needs the 'kling45' case in server.js
   const VIDEO_OPTIONS = {
+    kling45: { min: 3, max: 45, supported: null, resolutions: ['480p','1080p'], perSec: r => r === '1080p' ? 50 : 15 },
     ltx:   { max: 10, supported: null,       resolutions: ['480p','720p'],   rate: () => 0.04 },
     kling: { max: 10, supported: [5,10],     resolutions: ['1080p'],        rate: () => 0.07 },
     wan:   { max: 15, supported: [5,10,15],  resolutions: ['720p','1080p'], rate: r => r === '1080p' ? 0.15 : 0.10 },
@@ -760,7 +764,8 @@
     actualVideoSeconds = o.supported ? o.supported.find(s => s >= chosen) : chosen;
     $('durationLabel').textContent = chosen + ' seconds' +
       (actualVideoSeconds !== chosen ? ' → generates ' + actualVideoSeconds + 's' : '');
-    selectedVideoCost = Math.ceil(o.rate($('videoResolution').value) * actualVideoSeconds * 125 / 5) * 5;
+    selectedVideoCost = o.perSec ? o.perSec($('videoResolution').value) * actualVideoSeconds
+      : Math.ceil(o.rate($('videoResolution').value) * actualVideoSeconds * 125 / 5) * 5;
     $('videoBtn').textContent = 'Generate Video 🎬 ' + selectedVideoCost + ' credits';
   }
   function setVideoModel(model, el) {
@@ -769,9 +774,15 @@
     if (el) { el.style.borderColor = '#ec4899'; el.style.color = '#fff'; }
     const max = VIDEO_OPTIONS[model].max;
     const slider = $('videoDuration');
-    slider.min = 1; slider.max = max; slider.step = 1;
+    const min = VIDEO_OPTIONS[model].min || 1;
+    slider.min = min; slider.max = max; slider.step = 1;
     slider.value = Math.min(5, max);
-    $('durationTicks').innerHTML = Array.from({length: max}, (_, i) => '<span>' + (i + 1) + '</span>').join('');
+    $('durationTicks').innerHTML = (max > 15 ? [min, 10, 20, 30, max].map(n => {
+        // place each label under the slider position of its own value (19px = thumb width)
+        const f = (n - min) / (max - min);
+        return '<span style="position:absolute;left:calc(' + f + ' * (100% - 19px) + 9.5px);transform:translateX(-50%)">' + n + 's</span>';
+      }) : Array.from({length: max - min + 1}, (_, i) => '<span>' + (i + min) + '</span>')).join('');
+    $('durationTicks').style.cssText = max > 15 ? 'position:relative;height:14px' : '';
     fillSelect('videoResolution', VIDEO_OPTIONS[model].resolutions, '');
     updateVideoCost();
   }
@@ -1175,6 +1186,7 @@
     if (requireLogin()) return;
     const prompt = $('videoPrompt').value.trim();
     if (!prompt) return toast('Type a prompt first');
+    if (selectedVideoModel === 'kling45' && !KLING45_LIVE) return toast('Kling 4.5 is coming soon');
     lastPrompt = prompt;
     saveRecent(prompt);
     const { data: { session } } = await sb.auth.getSession();
@@ -1496,6 +1508,33 @@
   resize();
   requestAnimationFrame(draw);
 })();
+</script>
+<script>
+  /* ---------- Referrals ---------- */
+  (function () {
+    const KEY = 'visionai-ref';
+    const ref = new URLSearchParams(location.search).get('ref');
+    if (ref) localStorage.setItem(KEY, ref);
+    sb.auth.getSession().then(async ({ data: { session } }) => {
+      if (!session) return;
+      const btn = document.getElementById('inviteBtn');
+      btn.classList.remove('hidden');
+      btn.onclick = () => {
+        copyText(location.origin + '/?ref=' + session.user.id);
+        toast('Invite link ready. You get 50 credits when a friend subscribes 🎁');
+      };
+      const saved = localStorage.getItem(KEY);
+      if (!saved) return;
+      try {
+        const res = await fetch('/referral', {
+          method: 'POST',
+          headers: await authHeaders({ 'Content-Type': 'application/json' }),
+          body: JSON.stringify({ referrer: saved })
+        });
+        if (res.ok || res.status === 400) localStorage.removeItem(KEY);
+      } catch (e) { /* try again on the next visit */ }
+    });
+  })();
 </script>
 </body>
 </html>

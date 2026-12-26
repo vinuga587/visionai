@@ -10,6 +10,7 @@ const app = express();
 fal.config({ credentials: process.env.FAL_KEY });
 
 const DAILY_IMAGE_LIMIT = 10;
+const REFERRAL_CREDITS = 50; // given to the inviter when an invited friend first pays
 const PLANS = {
   pro: { plan: 'pro', credits: 1000 },
   promax: { plan: 'promax', credits: 3000 },
@@ -51,39 +52,33 @@ app.post('/webhooks/dodo', express.raw({ type: 'application/json' }), async (req
     if (data.metadata?.plan === 'custom' && data.settlement_amount >= 10000) {
       planInfo = { plan: 'custom', credits: data.settlement_amount };
     }
+    // 1 cent paid = 1 credit on every plan. Never grant more than was paid for,
+    // because metadata.plan comes from the checkout link and the buyer can edit it.
+    if (planInfo && !(data.settlement_amount >= planInfo.credits)) {
+      console.error('Plan does not match amount paid', planInfo.plan, data.settlement_amount, paymentId);
+      planInfo = PLAN_BY_AMOUNT[data.settlement_amount];
+    }
     const email = data.customer?.email;
     let userId = data.metadata?.user_id;
     console.log('Payment', paymentId, 'plan', planInfo?.plan, 'credits', planInfo?.credits, 'amount', data.settlement_amount, 'email', email, 'user', userId);
-    if (!planInfo) { console.error('Unknown plan, amount', data.settlement_amount); return res.status(200).send('unknown plan'); }
+    if (!planInfo) { console.error('Unknown plan, amount', data.settlement_amount); return res.status(500).send('unknown plan'); }
     if (!userId && email) {
       const r = await supa('/rest/v1/profiles?select=id&email=eq.' + encodeURIComponent(email));
+      if (!r.ok) throw new Error('user lookup failed: ' + await r.text());
       const rows = await r.json();
       userId = rows?.[0]?.id;
     }
-    if (!userId) { console.error('No user found for payment', paymentId); return res.status(200).send('no user'); }
-    const ins = await supa('/rest/v1/payments', {
-      method: 'POST',
-      body: JSON.stringify({ payment_id: paymentId, user_id: userId, email, plan: planInfo.plan, credits: planInfo.credits })
-    });
-    if (ins.status === 409) { console.log('Duplicate payment, skipping', paymentId); return res.status(200).send('duplicate'); }
-    if (!ins.ok) throw new Error('payments insert failed: ' + await ins.text());
-    const upd = await supa('/rest/v1/profiles?id=eq.' + userId, {
-      method: 'PATCH',
-      headers: { Prefer: 'return=representation' },
-      body: JSON.stringify({ credits: planInfo.credits, plan: planInfo.plan, updated_at: new Date().toISOString() })
-    });
-    const updated = await upd.json();
-    if (!updated?.length) {
-      await supa('/rest/v1/profiles', {
-        method: 'POST',
-        body: JSON.stringify({ id: userId, email, credits: planInfo.credits, plan: planInfo.plan })
-      });
-    }
+    if (!userId) { console.error('No user found for payment', paymentId); return res.status(500).send('no user'); }
+    const granted = await rpc('grant_payment', { p_payment_id: paymentId, p_user: userId, p_email: email || null, p_plan: planInfo.plan, p_credits: planInfo.credits });
+    if (!granted) { console.log('Duplicate payment, skipping', paymentId); return res.status(200).send('duplicate'); }
     console.log('Granted', planInfo.credits, 'credits, plan', planInfo.plan, 'to', email);
+    // A referral problem must never affect the buyer's purchase.
+    try { await rpc('reward_referrer', { p_referred: userId, p_credits: REFERRAL_CREDITS }); }
+    catch (e) { console.error('Referral reward failed', paymentId, e.message); }
     res.status(200).send('ok');
   } catch (err) {
     console.error('Webhook error:', err.message);
-    res.status(200).send('error logged');
+    res.status(500).send('error, please retry');
   }
 });
 
@@ -100,6 +95,15 @@ function buildVideo(body) {
   const credits = (rate, secs) => Math.ceil(rate * secs * 125 / 5) * 5;
   const roundUp = (list, v) => list.find(s => s >= v) || list[list.length - 1];
   switch (body.model) {
+    case 'kling45': {
+      const secs = Math.min(45, Math.max(3, Math.round(d)));
+      const r = res === '480p' ? '480p' : '1080p';
+      const cost = (r === '1080p' ? 50 : 15) * secs;
+      if (img) return { endpoint: 'kling/v4.5-preview/image-to-video', cost,
+        input: { prompt: p, start_image_url: img, duration: secs, resolution: r } };
+      return { endpoint: 'kling/v4.5-preview/text-to-video', cost,
+        input: { prompt: p, duration: secs, resolution: r, aspect_ratio: ar } };
+    }
     case 'kling': {
       const secs = roundUp([5,10], d);
       if (img) return { endpoint: 'fal-ai/kling-video/v2.5-turbo/pro/image-to-video', cost: credits(0.07, secs),
@@ -175,6 +179,29 @@ async function refundImage(user) {
   try { await rpc('refund_daily_image', { p_user: user.id }); }
   catch (e) { console.error('Image refund failed', e.message); }
 }
+
+// Remembers who invited a new user. The reward is paid later, by the payment webhook.
+app.post('/referral', async (req, res) => {
+  try {
+    const user = await getUser(req);
+    if (!user) return res.status(401).send('Please log in');
+    const referrer = String(req.body?.referrer || '').toLowerCase();
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(referrer)) return res.status(400).send('Bad invite link');
+    if (referrer === user.id) return res.status(400).send('You cannot invite yourself');
+    // Only new accounts count, so existing customers cannot be claimed.
+    if (!(Date.now() - Date.parse(user.created_at) < 7 * 24 * 60 * 60 * 1000)) return res.status(400).send('Invites are for new accounts');
+    const paid = await supa('/rest/v1/payments?select=payment_id&limit=1&user_id=eq.' + user.id);
+    if (!paid.ok) throw new Error(await paid.text());
+    if ((await paid.json()).length) return res.status(400).send('Already a customer');
+    const ins = await supa('/rest/v1/referrals', { method: 'POST', body: JSON.stringify({ referred_id: user.id, referrer_id: referrer }) });
+    if (ins.status === 409) return res.status(200).send('already recorded');
+    if (!ins.ok) throw new Error(await ins.text());
+    res.status(200).send('ok');
+  } catch (err) {
+    console.error('Referral error:', err.message);
+    res.status(500).send('Try again later');
+  }
+});
 
 app.get('/nano', async (req, res) => {
   let user = null;
