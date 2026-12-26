@@ -14,14 +14,15 @@
   header { position:relative; z-index:5; display:flex; justify-content:space-between; align-items:center; padding:18px 26px; }
   .logo { font-size:26px; font-weight:800; text-decoration:none; background:linear-gradient(90deg,#c4b5fd,#f9a8d4); -webkit-background-clip:text; background-clip:text; color:transparent; }
   .backBtn { padding:10px 18px; border-radius:99px; border:1px solid rgba(255,255,255,.2); background:rgba(20,20,32,.85); color:#fff; font-size:13px; font-weight:600; text-decoration:none; }
-  main { position:relative; z-index:2; max-width:1060px; margin:0 auto; padding:30px 20px 60px; text-align:center; }
+  main { position:relative; z-index:2; max-width:1180px; margin:0 auto; padding:30px 20px 60px; text-align:center; }
   .badge { display:inline-block; padding:8px 18px; border-radius:99px; background:linear-gradient(135deg,#7c3aed,#db2777); font-size:13px; font-weight:800; margin-bottom:20px; box-shadow:0 10px 30px rgba(190,40,160,.4); }
   h1 { font-size:clamp(36px,7vw,56px); letter-spacing:-1px; line-height:1.05; }
   h1 span { background:linear-gradient(90deg,#a78bfa,#ec4899,#60a5fa); -webkit-background-clip:text; background-clip:text; color:transparent; }
   .sub { color:#a5a5c0; margin:16px 0 40px; font-size:16px; }
-  .plans { display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); gap:20px; text-align:left; }
+  .plans { display:grid; grid-template-columns:repeat(auto-fit,minmax(250px,1fr)); gap:20px; text-align:left; }
   .card { position:relative; background:rgba(20,20,32,.72); backdrop-filter:blur(20px); border:1px solid rgba(255,255,255,.09); border-radius:26px; padding:30px; }
   .card.popular { border:1px solid #db2777; box-shadow:0 0 60px rgba(219,39,119,.25); }
+  .card.custom { border:1px solid #7c3aed; box-shadow:0 0 60px rgba(124,58,237,.25); }
   .tag { position:absolute; top:-14px; right:22px; padding:6px 14px; border-radius:99px; background:linear-gradient(135deg,#7c3aed,#db2777); font-size:12px; font-weight:800; }
   .plan { font-size:20px; font-weight:800; }
   .credits { color:#c4b5fd; font-size:14px; font-weight:700; margin-top:4px; }
@@ -31,11 +32,15 @@
   ul { list-style:none; margin:22px 0 28px; color:#c9c9e0; font-size:14px; line-height:2.1; }
   .subBtn { display:block; text-align:center; padding:15px; border-radius:16px; background:rgba(255,255,255,.06); border:1px solid #34344e; color:#fff; font-size:15px; font-weight:800; text-decoration:none; transition:.2s; cursor:pointer; }
   .subBtn:hover { transform:translateY(-2px); border-color:#a78bfa; }
-  .popular .subBtn { background:linear-gradient(135deg,#7c3aed,#db2777); border:none; box-shadow:0 12px 32px rgba(190,40,160,.35); }
+  .popular .subBtn, .custom .subBtn { background:linear-gradient(135deg,#7c3aed,#db2777); border:none; box-shadow:0 12px 32px rgba(190,40,160,.35); }
   .note { color:#8b8bb0; font-size:13px; margin-top:34px; line-height:1.9; }
   footer { position:relative; z-index:2; text-align:center; padding:10px 20px 50px; color:#8b8bb0; font-size:13px; line-height:2; }
   footer a { color:#8b8bb0; text-decoration:none; }
   footer a:hover { color:#fff; }
+  input[type=range] { -webkit-appearance:none; appearance:none; width:100%; height:6px; border-radius:99px; background:linear-gradient(90deg,#7c3aed,#db2777); outline:none; cursor:pointer; margin:18px 0 6px; }
+  input[type=range]::-webkit-slider-thumb { -webkit-appearance:none; width:22px; height:22px; border-radius:50%; background:#fff; border:3px solid #db2777; box-shadow:0 4px 16px rgba(219,39,119,.55); cursor:grab; }
+  input[type=range]::-moz-range-thumb { width:16px; height:16px; border-radius:50%; background:#fff; border:3px solid #db2777; cursor:grab; }
+  .sliderLabels { display:flex; justify-content:space-between; font-size:11px; color:#8b8bb0; font-weight:700; }
 </style>
 </head>
 <body>
@@ -92,6 +97,23 @@
       </ul>
       <a class="subBtn" id="btn-ultra" href="https://test.checkout.dodopayments.com/buy/pdt_0NuqWgIN8LUbZ0DGRBu9X?quantity=1">Subscribe to Ultra</a>
     </div>
+
+    <div class="card custom">
+      <div class="tag">🎚️ YOU CHOOSE</div>
+      <div class="plan">Custom</div>
+      <div class="credits" id="customCredits">💎 10,000 credits / month</div>
+      <div class="old" id="customOld">$200/month</div>
+      <div class="price" id="customPrice">$100<span>/month</span></div>
+      <input type="range" id="customSlider" min="10" max="50" step="1" value="10" oninput="updateCustom()">
+      <div class="sliderLabels"><span>10k</span><span>50k</span></div>
+      <ul>
+        <li>✅ Unlimited free AI images</li>
+        <li>✅ Unlimited free AI edits</li>
+        <li>🎬 LTX, Kling, Wan and Veo video</li>
+        <li id="customVideos">✅ Up to 400 LTX videos</li>
+      </ul>
+      <a class="subBtn" id="btn-custom" href="https://test.checkout.dodopayments.com/buy/pdt_0NuuBLyBu9I35ck0rJodq?quantity=10">Subscribe to Custom</a>
+    </div>
   </div>
 
   <p class="note">
@@ -113,7 +135,16 @@
     'sb_publishable_ncRj-50NpJTcouCKF-HJXw_467YncJl'
   );
 
-  const PLAN_BY_BTN = { 'btn-pro': 'pro', 'btn-promax': 'promax', 'btn-ultra': 'ultra' };
+  const PLAN_BY_BTN = { 'btn-pro': 'pro', 'btn-promax': 'promax', 'btn-ultra': 'ultra', 'btn-custom': 'custom' };
+
+  function updateCustom() {
+    const k = Number(document.getElementById('customSlider').value); // thousands of credits
+    document.getElementById('customCredits').textContent = '💎 ' + (k * 1000).toLocaleString() + ' credits / month';
+    document.getElementById('customOld').textContent = '$' + (k * 20) + '/month';
+    document.getElementById('customPrice').innerHTML = '$' + (k * 10) + '<span>/month</span>';
+    document.getElementById('customVideos').textContent = '✅ Up to ' + (k * 40) + ' LTX videos';
+  }
+  updateCustom();
 
   sb.auth.getSession().then(({ data }) => {
     const user = data.session?.user;
@@ -126,6 +157,11 @@
           return;
         }
         const url = new URL(btn.href);
+        if (id === 'btn-custom') {
+          const k = Number(document.getElementById('customSlider').value);
+          url.searchParams.set('quantity', k);
+          url.searchParams.set('metadata_credits', k * 1000);
+        }
         url.searchParams.set('email', user.email);
         url.searchParams.set('metadata_user_id', user.id);
         url.searchParams.set('metadata_plan', PLAN_BY_BTN[id]);

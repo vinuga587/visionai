@@ -47,10 +47,14 @@ app.post('/webhooks/dodo', express.raw({ type: 'application/json' }), async (req
     if (event.type !== 'payment.succeeded') return res.status(200).send('ignored');
     const data = event.data || {};
     const paymentId = data.payment_id || req.headers['webhook-id'];
-    const planInfo = PLANS[data.metadata?.plan] || PLAN_BY_AMOUNT[data.settlement_amount];
+    let planInfo = PLANS[data.metadata?.plan] || PLAN_BY_AMOUNT[data.settlement_amount];
+    if (data.metadata?.plan === 'custom' && data.settlement_amount >= 10000) {
+      // $10 per 1,000 credits, so amount in cents = credits ($110 = 11000)
+      planInfo = { plan: 'custom', credits: data.settlement_amount };
+    }
     const email = data.customer?.email;
     let userId = data.metadata?.user_id;
-    console.log('Payment', paymentId, 'plan', planInfo?.plan, 'amount', data.settlement_amount, 'email', email, 'user', userId);
+    console.log('Payment', paymentId, 'plan', planInfo?.plan, 'credits', planInfo?.credits, 'amount', data.settlement_amount, 'email', email, 'user', userId);
     if (!planInfo) { console.error('Unknown plan, amount', data.settlement_amount); return res.status(200).send('unknown plan'); }
     if (!userId && email) {
       const r = await supa('/rest/v1/profiles?select=id&email=eq.' + encodeURIComponent(email));
@@ -147,7 +151,6 @@ async function rpc(name, body) {
   return text ? JSON.parse(text) : null;
 }
 
-// Returns user if allowed, otherwise sends error response and returns null
 async function checkImageLimit(req, res) {
   const user = await getUser(req);
   if (!user) { res.status(401).send('Please log in'); return null; }
