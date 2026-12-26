@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>VisionAI - Create anything</title>
+<title>VisionAI — Imagine it. Create it.</title>
 <meta name="theme-color" content="#07070d">
 <link rel="canonical" href="https://visionai-vert.vercel.app/">
 <meta property="og:type" content="website">
@@ -202,24 +202,521 @@
     .sizes{width:100%}.sizeBtn{flex:1;padding:10px 8px}
   }
 </style>
+
+
+<style id="va-homepage-styles">
+  /* VisionAI home page: separate landing experience; creator tools remain in their existing workspace. */
+  body.va-home-mode:not(.community-mode) main {
+    width:min(100%,1280px);max-width:1280px;margin:0 auto;
+    padding:46px clamp(17px,3.3vw,46px) 76px;text-align:left;
+  }
+  body.va-home-mode:not(.community-mode) main > :not(#vaHomePage) { display:none!important; }
+  body.va-home-mode:not(.community-mode) #vaHomePage { display:block!important; }
+  body.va-create-mode:not(.community-mode) main > #vaHomePage { display:none!important; }
+  body.va-create-mode:not(.community-mode) main > #vaCommunityView { display:none!important; }
+  #vaHomePage { display:none;color:#f7f7fc; }
+  .va-home-hero {
+    position:relative;display:grid;grid-template-columns:minmax(0,1.02fr) minmax(340px,.98fr);
+    align-items:center;gap:clamp(28px,5vw,68px);padding:clamp(20px,4vw,48px) 0 56px;
+  }
+  .va-home-copy { max-width:650px; }
+  .va-home-kicker {
+    display:inline-flex;align-items:center;gap:9px;padding:8px 13px;margin-bottom:21px;
+    border:1px solid rgba(190,170,255,.24);border-radius:99px;background:rgba(124,58,237,.12);
+    color:#d9ceff;font-size:10px;font-weight:900;letter-spacing:1.35px;text-transform:uppercase;
+  }
+  .va-home-kicker i {width:7px;height:7px;border-radius:50%;background:#b5f36b;box-shadow:0 0 14px #a7f34c;}
+  .va-home-title {max-width:680px;font-size:clamp(43px,6.3vw,78px);line-height:.99;letter-spacing:-3.7px;font-weight:900;color:#fff;}
+  .va-home-title span {background:var(--gradText);-webkit-background-clip:text;background-clip:text;color:transparent;}
+  .va-home-lead {max-width:570px;margin:20px 0 27px;color:#aaaabe;font-size:clamp(15px,1.5vw,18px);line-height:1.75;}
+  .va-home-actions {display:flex;align-items:center;gap:11px;flex-wrap:wrap;}
+  .va-home-primary,.va-home-secondary {
+    min-height:49px;display:inline-flex;align-items:center;justify-content:center;gap:12px;
+    padding:0 21px;border-radius:13px;font-size:13px;font-weight:850;text-decoration:none;cursor:pointer;
+    transition:transform .2s,box-shadow .2s,border-color .2s,background .2s;
+  }
+  .va-home-primary {border:0;color:#fff;background:var(--grad);box-shadow:0 12px 34px rgba(124,58,237,.3);}
+  .va-home-primary:hover {transform:translateY(-3px);box-shadow:0 17px 38px rgba(124,58,237,.4);}
+  .va-home-secondary {border:1px solid rgba(255,255,255,.14);color:#e4e3f0;background:rgba(255,255,255,.045);}
+  .va-home-secondary:hover {transform:translateY(-3px);border-color:rgba(190,170,255,.5);background:rgba(255,255,255,.075);}
+  .va-home-primary span {font-size:19px;line-height:1;}
+  .va-home-trust {display:flex;gap:18px;flex-wrap:wrap;margin-top:23px;color:#828399;font-size:11px;font-weight:650;}
+  .va-home-trust span {display:inline-flex;align-items:center;gap:7px;}
+  .va-home-trust b {color:#c3b5fd;font-size:13px;}
+  .va-home-art {position:relative;min-height:390px;isolation:isolate;}
+  .va-home-art::before {content:"";position:absolute;inset:10% 5%;z-index:-1;border-radius:50%;background:var(--a1);filter:blur(95px);opacity:.28;}
+  .va-home-art-main {
+    position:absolute;left:10%;top:5%;width:67%;height:80%;overflow:hidden;border-radius:24px;
+    border:1px solid rgba(255,255,255,.18);background:linear-gradient(140deg,#33245c,#111323 55%,#4c2450);
+    box-shadow:0 35px 90px rgba(0,0,0,.55);transform:rotate(-4deg);
+  }
+  .va-home-art-main img {width:100%;height:100%;display:block;object-fit:cover;opacity:.9;}
+  .va-home-art-main::after {content:"";position:absolute;inset:0;background:linear-gradient(180deg,transparent 42%,rgba(5,5,13,.82));}
+  .va-home-art-caption {position:absolute;z-index:1;left:19px;right:19px;bottom:18px;}
+  .va-home-art-caption small {display:block;margin-bottom:6px;color:#d8c9ff;font-size:9px;font-weight:900;letter-spacing:1.35px;text-transform:uppercase;}
+  .va-home-art-caption strong {font-size:clamp(15px,1.8vw,21px);letter-spacing:-.5px;}
+  .va-home-art-side {position:absolute;right:0;top:2%;width:37%;height:42%;overflow:hidden;border:1px solid rgba(255,255,255,.17);border-radius:18px;background:#1b1830;box-shadow:0 20px 50px rgba(0,0,0,.4);transform:rotate(6deg);}
+  .va-home-art-side img {width:100%;height:100%;object-fit:cover;display:block;}
+  .va-home-art-bottom {position:absolute;right:3%;bottom:0;width:44%;height:39%;overflow:hidden;border:1px solid rgba(255,255,255,.17);border-radius:18px;background:#151a2c;box-shadow:0 20px 50px rgba(0,0,0,.4);transform:rotate(5deg);}
+  .va-home-art-bottom img {width:100%;height:100%;object-fit:cover;display:block;}
+  .va-home-float {
+    position:absolute;left:0;bottom:7%;display:flex;align-items:center;gap:10px;padding:12px 15px;
+    border:1px solid rgba(255,255,255,.14);border-radius:14px;background:rgba(15,15,27,.9);
+    box-shadow:0 18px 42px rgba(0,0,0,.42);backdrop-filter:blur(14px);transform:rotate(-2deg);
+  }
+  .va-home-float-icon {display:grid;place-items:center;width:32px;height:32px;border-radius:10px;background:var(--grad);font-size:16px;}
+  .va-home-float strong {display:block;font-size:11px;}
+  .va-home-float small {display:block;margin-top:3px;color:#8f90a6;font-size:9px;}
+  .va-home-section {margin-top:35px;}
+  .va-home-section-head {display:flex;align-items:flex-end;justify-content:space-between;gap:18px;margin-bottom:19px;}
+  .va-home-section-head h2 {font-size:clamp(22px,2.5vw,30px);letter-spacing:-1px;line-height:1.1;}
+  .va-home-section-head p {margin-top:7px;color:#8f90a6;font-size:12px;line-height:1.6;}
+  .va-home-text-link {border:0;background:none;color:#c5b8ff;font-size:11px;font-weight:850;text-decoration:none;cursor:pointer;white-space:nowrap;}
+  .va-home-text-link:hover {color:#fff;}
+  .va-home-tools {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;}
+  .va-home-tool {
+    position:relative;min-height:178px;padding:22px;text-align:left;overflow:hidden;
+    border:1px solid rgba(255,255,255,.09);border-radius:19px;background:linear-gradient(145deg,rgba(25,25,42,.92),rgba(13,13,23,.9));
+    color:#fff;cursor:pointer;transition:transform .22s,border-color .22s,box-shadow .22s;
+  }
+  .va-home-tool:hover {transform:translateY(-5px);border-color:rgba(183,160,255,.45);box-shadow:0 22px 48px rgba(0,0,0,.3);}
+  .va-home-tool::after {content:"";position:absolute;right:-48px;top:-60px;width:150px;height:150px;border-radius:50%;background:var(--tool-glow,rgba(124,58,237,.17));filter:blur(30px);pointer-events:none;}
+  .va-home-tool-icon {position:relative;z-index:1;display:grid;place-items:center;width:43px;height:43px;margin-bottom:17px;border-radius:13px;background:var(--tool-bg,rgba(124,58,237,.2));font-size:21px;}
+  .va-home-tool h3 {position:relative;z-index:1;margin-bottom:7px;font-size:16px;letter-spacing:-.35px;}
+  .va-home-tool p {position:relative;z-index:1;max-width:290px;color:#9697ab;font-size:11px;line-height:1.65;}
+  .va-home-tool-arrow {position:absolute;right:19px;bottom:18px;color:#a99af0;font-size:20px;}
+  .va-home-examples {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px;}
+  .va-home-example {
+    position:relative;display:block;aspect-ratio:16/10;min-width:0;overflow:hidden;padding:0;
+    border:1px solid rgba(255,255,255,.1);border-radius:16px;background:#17172a;cursor:pointer;text-align:left;
+  }
+  .va-home-example img {width:100%;height:100%;object-fit:cover;display:block;transition:transform .35s,filter .35s;}
+  .va-home-example::after {content:"";position:absolute;inset:35% 0 0;background:linear-gradient(transparent,rgba(3,3,9,.86));}
+  .va-home-example span {position:absolute;z-index:1;left:14px;right:14px;bottom:13px;color:#fff;font-size:11px;font-weight:800;line-height:1.4;}
+  .va-home-example:hover img {transform:scale(1.06);filter:brightness(1.08);}
+  .va-home-community-grid {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px;}
+  .va-home-community-card {min-width:0;overflow:hidden;border:1px solid rgba(255,255,255,.1);border-radius:15px;background:rgba(18,18,31,.88);}
+  .va-home-community-card video {display:block;width:100%;aspect-ratio:16/9;object-fit:cover;background:#090a12;}
+  .va-home-community-card-copy {padding:11px 13px 13px;}
+  .va-home-community-card-copy strong {display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#f4f3fa;font-size:11px;}
+  .va-home-community-card-copy span {display:block;margin-top:5px;color:#85869c;font-size:10px;}
+  #vaHomeCommunityHighlights[hidden] {display:none!important;}
+  .va-home-community {
+    position:relative;display:flex;align-items:center;justify-content:space-between;gap:25px;margin-top:42px;padding:clamp(22px,3.5vw,34px);
+    overflow:hidden;border:1px solid rgba(178,155,255,.2);border-radius:21px;
+    background:radial-gradient(ellipse at 85% 5%,rgba(190,65,180,.2),transparent 42%),linear-gradient(120deg,rgba(36,27,65,.9),rgba(17,18,33,.94));
+  }
+  .va-home-community-copy {position:relative;z-index:1;}
+  .va-home-community-copy small {display:block;margin-bottom:8px;color:#cbbcff;font-size:9px;font-weight:900;letter-spacing:1.45px;}
+  .va-home-community-copy h2 {font-size:clamp(20px,2.6vw,29px);letter-spacing:-.8px;}
+  .va-home-community-copy p {max-width:560px;margin-top:8px;color:#a3a1b7;font-size:11px;line-height:1.7;}
+  .va-home-community .va-home-primary {flex:0 0 auto;position:relative;z-index:1;}
+  .va-home-note {margin-top:24px;color:#74768d;text-align:center;font-size:10px;line-height:1.7;}
+  body.va-home-mode footer {max-width:1280px;margin:0 auto;}
+  @media(max-width:850px) {
+    body.va-home-mode main {padding-top:27px;}
+    .va-home-hero {grid-template-columns:1fr;gap:22px;padding-top:20px;}
+    .va-home-copy {max-width:760px;}
+    .va-home-art {max-width:610px;width:100%;min-height:350px;margin:0 auto;}
+    .va-home-tools {grid-template-columns:1fr 1fr;}
+    .va-home-tool:last-child {grid-column:1/-1;}
+  }
+  @media(max-width:560px) {
+    body.va-home-mode main {padding:22px 15px 50px;}
+    .va-home-title {font-size:clamp(42px,13vw,62px);letter-spacing:-2.5px;}
+    .va-home-lead {font-size:14px;margin:16px 0 21px;}
+    .va-home-primary,.va-home-secondary {min-height:46px;padding:0 15px;font-size:12px;}
+    .va-home-trust {gap:10px 14px;font-size:10px;}
+    .va-home-art {min-height:285px;}
+    .va-home-art-main {left:8%;width:69%;height:80%;border-radius:18px;}
+    .va-home-art-side {width:35%;height:39%;border-radius:14px;}
+    .va-home-art-bottom {width:42%;height:37%;border-radius:14px;}
+    .va-home-float {padding:9px 11px;bottom:4%;}
+    .va-home-float-icon {width:28px;height:28px;}
+    .va-home-section {margin-top:27px;}
+    .va-home-tools {grid-template-columns:1fr;gap:10px;}
+    .va-home-tool,.va-home-tool:last-child {grid-column:auto;min-height:150px;padding:19px;}
+    .va-home-examples {grid-template-columns:1fr 1fr;gap:9px;}
+    .va-home-community-grid {grid-template-columns:1fr;gap:10px;}
+    .va-home-example {border-radius:12px;}
+    .va-home-example span {left:9px;right:9px;bottom:9px;font-size:9px;}
+    .va-home-section-head {align-items:flex-start;}
+    .va-home-community {align-items:flex-start;flex-direction:column;gap:17px;margin-top:30px;}
+    .va-home-community .va-home-primary {width:100%;}
+  }
+  @media(prefers-reduced-motion:reduce) {
+    .va-home-tool,.va-home-example img,.va-home-primary,.va-home-secondary {transition:none!important;}
+  }
+</style>
+
+<style id="va-community-styles">
+  /* Community page — inspired by the supplied dark, video-first reference. */
+  .va-community-toggle {
+    display:inline-flex;align-items:center;justify-content:center;gap:8px;
+    min-height:42px;padding:10px 16px;border-radius:13px;cursor:pointer;
+    color:#ecebff;font-size:12px;font-weight:850;letter-spacing:.01em;
+    background:rgba(128,101,255,.13);border:1px solid rgba(169,151,255,.28);
+    transition:transform .2s,border-color .2s,background .2s;
+  }
+  .va-community-toggle:hover { transform:translateY(-2px);border-color:rgba(190,170,255,.7);background:rgba(128,101,255,.22); }
+  body.community-mode main {
+    width:min(100%,1600px)!important;max-width:1600px!important;
+    min-height:calc(100vh - 72px);padding:34px clamp(16px,2.2vw,36px) 70px!important;
+    margin:0 auto!important;text-align:left!important;
+  }
+  body.community-mode main > :not(#vaCommunityView) { display:none!important; }
+  #vaCommunityView { display:none; color:#f7f7fb; text-align:left; }
+  body.community-mode #vaCommunityView { display:block!important; animation:vaCommunityEnter .35s ease both; }
+  @keyframes vaCommunityEnter { from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none} }
+  .va-community-heading {
+    display:flex;align-items:flex-end;justify-content:space-between;gap:26px;
+    max-width:1500px;margin:18px auto 32px;
+  }
+  .va-community-heading-copy { flex:1;text-align:center;padding-left:140px; }
+  .va-community-eyebrow {
+    display:flex;align-items:center;justify-content:center;gap:9px;
+    margin-bottom:13px;color:#9294a9;font-size:10px;font-weight:900;letter-spacing:1.8px;
+  }
+  .va-community-eyebrow span,.va-live-dot {
+    width:7px;height:7px;border-radius:50%;display:inline-block;background:#a7f332;
+    box-shadow:0 0 13px rgba(167,243,50,.7);
+  }
+  .va-community-heading h2 {
+    margin:0;color:#f8f8fc;font-size:clamp(27px,3vw,42px);font-weight:950;
+    letter-spacing:-1.9px;line-height:1.05;text-align:center;
+  }
+  .va-community-heading h2 span {
+    background:linear-gradient(100deg,#b7a7ff,#f2a0d0,#a5e7ff);
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+  }
+  .va-community-heading p {
+    max-width:620px;margin:12px auto 0;color:#85879b;text-align:center;
+    font-size:13px;line-height:1.7;
+  }
+  .va-upload-cta {
+    display:inline-flex;align-items:center;justify-content:center;gap:9px;
+    min-height:45px;padding:0 19px;border:1px solid rgba(192,174,255,.3);border-radius:12px;
+    color:#fff;background:linear-gradient(115deg,#785cff,#c14bc1);font-size:12px;font-weight:900;
+    cursor:pointer;white-space:nowrap;box-shadow:0 10px 28px rgba(120,92,255,.24);
+    transition:transform .2s,filter .2s,box-shadow .2s;
+  }
+  .va-upload-cta:hover { transform:translateY(-2px);filter:brightness(1.1);box-shadow:0 14px 32px rgba(120,92,255,.34); }
+  .va-upload-cta>span { font-size:20px;line-height:0; }
+  .va-community-toolbar {
+    max-width:1500px;margin:0 auto 15px;display:flex;align-items:center;justify-content:space-between;gap:16px;
+  }
+  .va-community-toolbar-label { display:flex;align-items:center;gap:10px;color:#b9bac9;font-size:10px;font-weight:900;letter-spacing:1.25px; }
+  .va-community-tools { display:flex;align-items:center;gap:9px; }
+  .va-community-search {
+    height:39px;min-width:min(320px,42vw);display:flex;align-items:center;gap:9px;
+    padding:0 12px;border:1px solid rgba(255,255,255,.1);border-radius:10px;background:rgba(18,19,31,.88);color:#85879c;
+  }
+  .va-community-search>span { font-size:23px;line-height:1; }
+  .va-community-search input { width:100%;border:0;outline:0;color:#f4f4fb;background:transparent;font-size:12px; }
+  .va-community-search input::placeholder { color:#696b80; }
+  .va-refresh-btn,.va-cancel-btn {
+    display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:39px;padding:0 13px;
+    border:1px solid rgba(255,255,255,.1);border-radius:10px;background:rgba(255,255,255,.045);
+    color:#c1c2d1;font-size:11px;font-weight:800;cursor:pointer;
+  }
+  .va-refresh-btn:hover,.va-cancel-btn:hover { border-color:rgba(181,161,255,.5);color:#fff; }
+  .va-community-status { min-height:18px;max-width:1500px;margin:0 auto 13px;color:#777a91;font-size:11px; }
+  .va-community-grid {
+    max-width:1500px;margin:0 auto;display:grid;
+    grid-template-columns:repeat(4,minmax(0,1fr));gap:13px;
+  }
+  .va-community-card {
+    min-width:0;overflow:hidden;border:1px solid rgba(255,255,255,.085);border-radius:13px;
+    background:linear-gradient(180deg,rgba(29,30,44,.9),rgba(13,14,24,.96));
+    box-shadow:0 10px 26px rgba(0,0,0,.2);transition:transform .22s,border-color .22s,box-shadow .22s;
+  }
+  .va-community-card:hover { transform:translateY(-4px);border-color:rgba(168,146,255,.42);box-shadow:0 18px 38px rgba(0,0,0,.35); }
+  .va-community-media { position:relative;aspect-ratio:16/9;background:#090a12;overflow:hidden; }
+  .va-community-media video { width:100%;height:100%;display:block;object-fit:cover;background:#090a12; }
+  .va-community-card-info { display:flex;align-items:flex-start;justify-content:space-between;gap:10px;padding:12px 13px 13px; }
+  .va-community-card-copy { min-width:0; }
+  .va-community-card h3 { overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#f5f5fa;font-size:12px;font-weight:850;letter-spacing:-.1px; }
+  .va-community-card p { overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-top:5px;color:#85879a;font-size:10px; }
+  .va-community-card time { flex:0 0 auto;margin-top:1px;color:#696c81;font-size:9px;white-space:nowrap; }
+  .va-community-delete {
+    display:none;flex:0 0 auto;width:27px;height:27px;border:1px solid rgba(255,255,255,.12);border-radius:8px;
+    color:#c9c9d4;background:rgba(0,0,0,.35);font-size:13px;cursor:pointer;
+  }
+  .va-community-card:hover .va-community-delete { display:block; }
+  .va-community-delete:hover { border-color:#f87171;color:#fff;background:rgba(185,28,28,.35); }
+  .va-community-empty {
+    max-width:520px;margin:56px auto 0;padding:42px 24px;text-align:center;
+    border:1px dashed rgba(180,165,255,.24);border-radius:18px;background:rgba(20,20,34,.5);
+  }
+  .va-community-empty[hidden] { display:none!important; }
+  .va-empty-icon { display:grid;place-items:center;width:54px;height:54px;margin:0 auto 16px;border-radius:16px;color:#d5caff;background:rgba(128,101,255,.16);font-size:21px; }
+  .va-community-empty h3 { font-size:19px;letter-spacing:-.5px; }
+  .va-community-empty p { margin:8px 0 20px;color:#8c8ea3;font-size:12px; }
+  .va-community-modal {
+    display:none;position:fixed;inset:0;z-index:500;align-items:center;justify-content:center;
+    padding:18px;background:rgba(2,3,9,.82);backdrop-filter:blur(13px);overflow:auto;
+  }
+  .va-community-modal.open { display:flex; }
+  .va-upload-dialog {
+    width:min(100%,520px);max-height:min(92vh,900px);overflow-y:auto;padding:25px;
+    border:1px solid rgba(190,175,255,.18);border-radius:20px;
+    background:linear-gradient(145deg,#191a2b,#10111d 72%);box-shadow:0 35px 100px rgba(0,0,0,.65);
+  }
+  .va-upload-dialog-head { display:flex;align-items:flex-start;justify-content:space-between;gap:15px; }
+  .va-upload-dialog-head .va-community-eyebrow { justify-content:flex-start;margin-bottom:9px;font-size:9px; }
+  .va-upload-dialog h3 { color:#f7f6ff;font-size:22px;letter-spacing:-.8px; }
+  .va-modal-close { width:34px;height:34px;border:1px solid rgba(255,255,255,.12);border-radius:10px;background:rgba(255,255,255,.05);color:#deddeb;font-size:22px;cursor:pointer; }
+  .va-upload-intro { margin:10px 0 21px;color:#9294aa;font-size:12px;line-height:1.6; }
+  .va-field-label { display:flex;justify-content:space-between;gap:10px;margin:15px 0 7px;color:#d8d7e7;font-size:11px;font-weight:850; }
+  .va-field-label span { color:#777991;font-size:9px;letter-spacing:.8px; }
+  .va-form-input { width:100%;min-height:43px;padding:11px 12px;border:1px solid rgba(190,190,255,.13);border-radius:10px;outline:none;color:#f4f3fb;background:rgba(5,6,15,.62);font-size:12px; }
+  .va-form-input:focus { border-color:#9b83ff;box-shadow:0 0 0 3px rgba(128,101,255,.13); }
+  .va-form-input::placeholder { color:#666980; }
+  .va-form-textarea { min-height:78px;resize:vertical;line-height:1.5; }
+  .va-community-drop {
+    min-height:128px;margin-top:18px;padding:18px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;
+    border:1px dashed rgba(171,151,255,.35);border-radius:13px;background:rgba(128,101,255,.06);cursor:pointer;text-align:center;
+  }
+  .va-community-drop:hover,.va-community-drop.has-file { border-color:#a18bff;background:rgba(128,101,255,.12); }
+  .va-community-drop input { position:absolute;width:1px;height:1px;opacity:0;pointer-events:none; }
+  .va-drop-icon { display:grid;place-items:center;width:31px;height:31px;border-radius:9px;background:rgba(128,101,255,.2);color:#d6ccff;font-size:19px; }
+  .va-community-drop strong { color:#e7e5f4;font-size:11px; }
+  .va-community-drop>span:last-of-type { color:#777a91;font-size:9px; }
+  .va-upload-progress-wrap { height:5px;margin-top:13px;overflow:hidden;border-radius:9px;background:rgba(255,255,255,.09); }
+  .va-upload-progress-bar { width:8%;height:100%;border-radius:9px;background:linear-gradient(90deg,#8065ff,#ef5da8);transition:width .35s; }
+  .va-upload-message { min-height:18px;margin-top:10px;color:#b7a8ff;font-size:10px;line-height:1.5; }
+  .va-upload-dialog-actions { display:flex;justify-content:flex-end;gap:9px;margin-top:7px; }
+  .va-submit-upload { min-width:145px; }
+  .va-submit-upload:disabled { opacity:.55;cursor:wait;transform:none; }
+  .va-upload-disclaimer { margin-top:14px;color:#666980;font-size:9px;line-height:1.5; }
+  @media(max-width:1120px) { .va-community-grid { grid-template-columns:repeat(3,minmax(0,1fr)); } }
+  @media(max-width:780px) {
+    body.community-mode main { padding:25px 15px 50px!important; }
+    .va-community-heading { align-items:center;flex-direction:column;gap:18px;margin-top:9px; }
+    .va-community-heading-copy { padding-left:0; }
+    .va-community-heading h2 { font-size:31px; }
+    .va-community-toolbar { align-items:stretch;flex-direction:column; }
+    .va-community-tools { width:100%; }
+    .va-community-search { flex:1;min-width:0; }
+    .va-community-grid { grid-template-columns:repeat(2,minmax(0,1fr));gap:10px; }
+    .va-community-card-info { padding:10px; }
+    .va-community-card h3 { font-size:11px; }
+    .va-community-delete { display:block; }
+  }
+  @media(max-width:470px) {
+    .va-community-grid { grid-template-columns:1fr; }
+    .va-community-media { aspect-ratio:16/9; }
+    .va-community-heading h2 { font-size:27px; }
+    .va-upload-dialog { padding:19px; }
+    .va-refresh-btn { padding:0 10px; }
+    .va-refresh-btn span { display:none; }
+  }
+</style>
+
+
+<style id="va-navigation-styles">
+  /* A compact creator-platform navigation, using only features VisionAI already has. */
+  header.va-topbar {
+    position:sticky;top:0;z-index:80;width:100%;display:grid!important;
+    grid-template-columns:auto minmax(0,1fr) auto;align-items:center;
+    gap:clamp(12px,1.7vw,30px);padding:9px clamp(14px,2.2vw,34px);
+    min-height:66px;background:rgba(5,5,10,.94);
+    border-bottom:1px solid rgba(255,255,255,.09);
+    box-shadow:0 12px 32px rgba(0,0,0,.25);backdrop-filter:blur(22px);
+  }
+  header.va-topbar::after {
+    content:"";position:absolute;left:0;right:0;bottom:-1px;height:1px;
+    background:linear-gradient(90deg,transparent,rgba(167,139,250,.5),rgba(236,72,153,.42),transparent);
+    pointer-events:none;
+  }
+  .va-brand {display:flex;align-items:center;gap:9px;text-decoration:none;white-space:nowrap;min-width:max-content;}
+  .va-brand-icon {
+    width:35px;height:35px;display:grid;place-items:center;border-radius:11px;
+    color:#fff;background:var(--grad);font-size:18px;
+    box-shadow:0 5px 18px rgba(124,58,237,.28);
+  }
+  .va-brand span:last-child {font-size:20px;letter-spacing:-.6px;}
+  .va-main-nav {
+    min-width:0;display:flex;align-items:center;justify-content:center;gap:3px;
+    overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;white-space:nowrap;
+  }
+  .va-main-nav::-webkit-scrollbar {display:none;}
+  .va-nav-item {
+    position:relative;display:inline-flex;align-items:center;justify-content:center;
+    min-height:42px;padding:0 clamp(9px,1.1vw,17px);border:0;border-radius:10px;
+    background:transparent;color:#9b9bad;font-size:13px;font-weight:750;
+    letter-spacing:-.1px;cursor:pointer;white-space:nowrap;transition:color .18s,background .18s;
+  }
+  .va-nav-item:hover {color:#fff;background:rgba(255,255,255,.055);}
+  .va-nav-item.active {color:#fff;background:rgba(255,255,255,.075);}
+  .va-nav-item.active::after {
+    content:"";position:absolute;left:22%;right:22%;bottom:3px;height:2px;border-radius:99px;
+    background:var(--grad);box-shadow:0 0 10px rgba(168,85,247,.45);
+  }
+  .va-nav-item.va-community-toggle {min-height:42px;padding:0 clamp(9px,1.1vw,17px);border:0;border-radius:10px;background:transparent;box-shadow:none;}
+  .va-nav-item.va-community-toggle:hover {background:rgba(255,255,255,.055);}
+  .va-nav-actions {display:flex;align-items:center;justify-content:flex-end;gap:8px;flex-wrap:nowrap;min-width:0;}
+  .va-nav-actions .creditsPill {padding:8px 11px;font-size:11px;}
+  .va-nav-actions .pricingBtn {padding:10px 14px;white-space:nowrap;font-size:12px;}
+  .va-nav-actions #accountBtn {padding:10px 14px;font-size:12px;}
+  .va-more-menu {position:relative;flex-shrink:0;}
+  .va-more-menu summary {
+    list-style:none;display:flex;align-items:center;gap:7px;min-height:40px;padding:0 12px;
+    border:1px solid rgba(255,255,255,.1);border-radius:10px;background:rgba(255,255,255,.035);
+    color:#c5c5d3;font-size:12px;font-weight:750;cursor:pointer;user-select:none;
+  }
+  .va-more-menu summary::-webkit-details-marker {display:none;}
+  .va-more-menu[open] summary {border-color:rgba(167,139,250,.45);color:#fff;}
+  .va-more-popover {
+    position:absolute;right:0;top:calc(100% + 10px);width:190px;padding:14px;
+    border:1px solid rgba(255,255,255,.12);border-radius:14px;
+    background:rgba(16,16,27,.98);box-shadow:0 18px 45px rgba(0,0,0,.5);z-index:100;
+  }
+  .va-more-label {display:block;margin-bottom:11px;color:#a5a5b8;font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;}
+  .va-accent-options {display:flex;align-items:center;gap:11px;}
+  .va-accent-options .accentDot {width:23px;height:23px;border:2px solid rgba(255,255,255,.25);}
+  @media(max-width:1120px) {
+    header.va-topbar {gap:10px;}
+    .va-main-nav {justify-content:flex-start;}
+    .va-nav-actions {gap:6px;}
+    .va-nav-actions .creditsPill {padding:7px 9px;}
+    .va-nav-actions .pricingBtn,#accountBtn {padding-left:10px;padding-right:10px;}
+  }
+  @media(max-width:850px) {
+    header.va-topbar {grid-template-columns:1fr auto;grid-template-rows:auto auto;gap:7px 12px;padding:9px 14px;}
+    .va-brand {grid-column:1;grid-row:1;}
+    .va-nav-actions {grid-column:2;grid-row:1;}
+    .va-main-nav {grid-column:1/-1;grid-row:2;justify-content:flex-start;padding-bottom:1px;}
+    .va-nav-item {min-height:38px;padding:0 13px;font-size:12px;}
+    .va-nav-item.va-community-toggle {min-height:38px;padding:0 13px;}
+  }
+  @media(max-width:520px) {
+    header.va-topbar {padding:8px 10px;}
+    .va-brand-icon {width:31px;height:31px;font-size:16px;}
+    .va-brand span:last-child {font-size:18px;}
+    .va-nav-actions {gap:5px;}
+    .va-nav-actions .creditsPill,.va-nav-actions #inviteBtn,.va-more-menu {display:none!important;}
+    .va-nav-actions .va-pricing-link {padding:9px 10px;font-size:11px;}
+    .va-nav-actions #accountBtn {max-width:116px;padding:9px 10px;font-size:11px;}
+    .va-main-nav {margin:0 -2px;}
+    .va-nav-item {padding:0 11px;}
+  }
+</style>
+
 </head>
-<body>
+<body id="top" class="va-home-mode">
 <div class="orb orb1"></div><div class="orb orb2"></div>
-<header>
-  <div class="logo">✨ VisionAI</div>
-  <div class="headRight">
-    <button class="accentDot" title="Purple" style="background:linear-gradient(135deg,#7c3aed,#db2777)" onclick="setAccent('')"></button>
-    <button class="accentDot" title="Blue" style="background:linear-gradient(135deg,#2563eb,#06b6d4)" onclick="setAccent('blue')"></button>
-    <button class="accentDot" title="Green" style="background:linear-gradient(135deg,#059669,#84cc16)" onclick="setAccent('green')"></button>
-    <button class="accentDot" title="Sunset" style="background:linear-gradient(135deg,#ea580c,#e11d48)" onclick="setAccent('sunset')"></button>
+<header class="va-topbar">
+  <a class="logo va-brand" href="#top" aria-label="VisionAI home">
+    <span class="va-brand-icon">✨</span><span>VisionAI</span>
+  </a>
+
+  <nav class="va-main-nav" aria-label="Main navigation">
+    <button class="va-nav-item active" type="button" data-va-nav="home">Home</button>
+    <button class="va-nav-item" type="button" data-va-nav="image">Image</button>
+    <button class="va-nav-item" type="button" data-va-nav="edit">AI Edit</button>
+    <button class="va-nav-item" type="button" data-va-nav="video">Video</button>
+    <button id="vaCommunityToggle" class="va-nav-item va-community-toggle" type="button" data-va-nav="community" aria-expanded="false">Community</button>
+    <button class="va-nav-item" type="button" data-va-nav="library">Library</button>
+  </nav>
+
+  <div class="headRight va-nav-actions">
     <div class="creditsPill hidden" id="imagesPill">🖼️ … / 10 today</div>
     <div class="creditsPill hidden" id="creditsPill">💎 … credits</div>
     <button class="pricingBtn hidden" id="inviteBtn" style="border:none;cursor:pointer" title="Get 50 credits when a friend you invite subscribes">🎁 Invite</button>
-    <a class="pricingBtn" href="pricing.html">💎 Pricing</a>
+    <details class="va-more-menu">
+      <summary>More <span aria-hidden="true">⌄</span></summary>
+      <div class="va-more-popover">
+        <span class="va-more-label">Accent colour</span>
+        <div class="va-accent-options">
+          <button class="accentDot" title="Purple" aria-label="Purple theme" style="background:linear-gradient(135deg,#7c3aed,#db2777)" onclick="setAccent('')"></button>
+          <button class="accentDot" title="Blue" aria-label="Blue theme" style="background:linear-gradient(135deg,#2563eb,#06b6d4)" onclick="setAccent('blue')"></button>
+          <button class="accentDot" title="Green" aria-label="Green theme" style="background:linear-gradient(135deg,#059669,#84cc16)" onclick="setAccent('green')"></button>
+          <button class="accentDot" title="Sunset" aria-label="Sunset theme" style="background:linear-gradient(135deg,#ea580c,#e11d48)" onclick="setAccent('sunset')"></button>
+        </div>
+      </div>
+    </details>
+    <a class="pricingBtn va-pricing-link" href="pricing.html">💎 Pricing</a>
     <button id="accountBtn">Log in / Sign up</button>
   </div>
 </header>
 <main>
+
+  <section id="vaHomePage" aria-labelledby="vaHomeTitle">
+    <div class="va-home-hero">
+      <div class="va-home-copy">
+        <div class="va-home-kicker"><i></i> YOUR CREATIVE AI WORKSPACE</div>
+        <h1 class="va-home-title" id="vaHomeTitle">Your ideas.<br><span>Made real.</span></h1>
+        <p class="va-home-lead">Create striking AI images, transform photos with AI editing, and bring scenes to life with video generation — all in one place.</p>
+        <div class="va-home-actions">
+          <button class="va-home-primary" type="button" data-home-action="image">Start creating <span>→</span></button>
+          <button class="va-home-secondary" type="button" id="vaHomeExploreCommunity">Explore community</button>
+        </div>
+        <div class="va-home-trust">
+          <span><b>✦</b> 10 free images every day</span>
+          <span><b>✦</b> AI image editing</span>
+          <span><b>✦</b> AI video generation</span>
+        </div>
+      </div>
+      <div class="va-home-art" aria-label="Examples of creative work made with VisionAI">
+        <div class="va-home-art-main">
+          <img src="examples/1.jpg" alt="AI artwork example" loading="eager" onerror="this.style.display='none'">
+          <div class="va-home-art-caption"><small>Made with VisionAI</small><strong>Turn imagination into something visual.</strong></div>
+        </div>
+        <div class="va-home-art-side"><img src="examples/2.jpg" alt="AI artwork example" loading="lazy" onerror="this.style.display='none'"></div>
+        <div class="va-home-art-bottom"><img src="examples/3.jpg" alt="AI artwork example" loading="lazy" onerror="this.style.display='none'"></div>
+        <div class="va-home-float"><span class="va-home-float-icon">✨</span><span><strong>One idea. Many possibilities.</strong><small>Image · Edit · Video</small></span></div>
+      </div>
+    </div>
+
+    <section class="va-home-section" aria-labelledby="vaHomeToolsTitle">
+      <div class="va-home-section-head">
+        <div><h2 id="vaHomeToolsTitle">What do you want to create?</h2><p>Jump straight into the tool you need.</p></div>
+        <button class="va-home-text-link" type="button" data-home-action="image">Open creator <span aria-hidden="true">→</span></button>
+      </div>
+      <div class="va-home-tools">
+        <button class="va-home-tool" type="button" data-home-action="image" style="--tool-glow:rgba(124,58,237,.24);--tool-bg:rgba(124,58,237,.2)">
+          <span class="va-home-tool-icon">🖼️</span><h3>AI Image Generator</h3><p>Turn a simple prompt into original artwork. Choose square, wide or portrait formats.</p><span class="va-home-tool-arrow">↗</span>
+        </button>
+        <button class="va-home-tool" type="button" data-home-action="edit" style="--tool-glow:rgba(219,39,119,.22);--tool-bg:rgba(219,39,119,.17)">
+          <span class="va-home-tool-icon">🪄</span><h3>AI Photo Editor</h3><p>Upload an image and describe the change. Fine-tune the result with visual filters.</p><span class="va-home-tool-arrow">↗</span>
+        </button>
+        <button class="va-home-tool" type="button" data-home-action="video" style="--tool-glow:rgba(6,182,212,.2);--tool-bg:rgba(6,182,212,.15)">
+          <span class="va-home-tool-icon">🎬</span><h3>AI Video Generator</h3><p>Create moving scenes with available video models, durations and aspect ratios.</p><span class="va-home-tool-arrow">↗</span>
+        </button>
+      </div>
+    </section>
+
+    <section class="va-home-section" aria-labelledby="vaHomeIdeasTitle">
+      <div class="va-home-section-head">
+        <div><h2 id="vaHomeIdeasTitle">Need a little inspiration?</h2><p>Choose an idea to load its prompt in the image creator.</p></div>
+      </div>
+      <div class="va-home-examples" id="vaHomeExamples">
+        <button class="va-home-example" type="button" data-home-prompt="Cyberpunk city in the rain, neon reflections, cinematic"><img src="examples/1.jpg" alt="Cyberpunk city example" loading="lazy" onerror="this.style.display='none'"><span>Cyberpunk city in the rain</span></button>
+        <button class="va-home-example" type="button" data-home-prompt="Baby dragon sleeping in a glowing forest, fantasy art"><img src="examples/2.jpg" alt="Fantasy dragon example" loading="lazy" onerror="this.style.display='none'"><span>Fantasy worlds</span></button>
+        <button class="va-home-example" type="button" data-home-prompt="Astronaut riding a horse on Mars, photorealistic"><img src="examples/3.jpg" alt="Astronaut on Mars example" loading="lazy" onerror="this.style.display='none'"><span>Unexpected adventures</span></button>
+      </div>
+    </section>
+
+    <section class="va-home-section" id="vaHomeCommunityHighlights" aria-labelledby="vaHomeCommunityHighlightsTitle" hidden>
+      <div class="va-home-section-head">
+        <div><h2 id="vaHomeCommunityHighlightsTitle">Fresh from the community</h2><p>Videos recently shared by VisionAI creators.</p></div>
+        <button class="va-home-text-link" type="button" id="vaHomeSeeAllCommunity">See all videos →</button>
+      </div>
+      <div class="va-home-community-grid" id="vaHomeCommunityGrid"></div>
+    </section>
+
+    <section class="va-home-community" aria-labelledby="vaHomeCommunityTitle">
+      <div class="va-home-community-copy">
+        <small>MADE BY CREATORS, SHARED WITH CREATORS</small>
+        <h2 id="vaHomeCommunityTitle">Explore the VisionAI community.</h2>
+        <p>Watch videos shared by other creators, find inspiration, and upload your own work to the public community feed.</p>
+      </div>
+      <button class="va-home-primary" type="button" id="vaHomeCommunityButton">Explore community <span>→</span></button>
+    </section>
+    <p class="va-home-note">Start with a free daily image. Video generation uses credits, with the cost shown before you generate.</p>
+  </section>
+
   <div class="badge">⚡ 10 FREE IMAGES EVERY DAY · NO CARD NEEDED</div>
   <h1>Imagine it.<br><span>Create it.</span></h1>
   <p class="sub">AI images, edits and video from a single sentence. Describe anything, enhance it with AI, generate in seconds.</p>
@@ -422,6 +919,70 @@
     <div class="faqItem"><button class="faqQ" onclick="toggleFaq(this)">Where are my creations saved?<span>＋</span></button>
       <div class="faqA">In your library on this page, tied to your account. Search them, view them big, edit, animate or delete them anytime.</div></div>
   </section>
+
+  <section id="vaCommunityView" aria-labelledby="vaCommunityTitle">
+    <div class="va-community-heading">
+      <div class="va-community-heading-copy">
+        <div class="va-community-eyebrow"><span></span> THE VISIONAI CREATOR COMMUNITY</div>
+        <h2 id="vaCommunityTitle">COMMUNITY <span>TRENDS</span></h2>
+        <p>Real videos made by the VisionAI community. Watch, get inspired, and share what you create.</p>
+      </div>
+      <button id="vaOpenUpload" class="va-upload-cta" type="button"><span>＋</span> Upload a video</button>
+    </div>
+
+    <div class="va-community-toolbar">
+      <div class="va-community-toolbar-label"><span class="va-live-dot"></span><span id="vaCommunityCount">LATEST CREATIONS</span></div>
+      <div class="va-community-tools">
+        <label class="va-community-search"><span aria-hidden="true">⌕</span><input id="vaCommunitySearch" type="search" maxlength="80" placeholder="Search videos or creators…" autocomplete="off"></label>
+        <button id="vaCommunityRefresh" class="va-refresh-btn" type="button" title="Refresh community">↻ <span>Refresh</span></button>
+      </div>
+    </div>
+
+    <div id="vaCommunityStatus" class="va-community-status" role="status" aria-live="polite">Loading community videos…</div>
+    <div id="vaCommunityGrid" class="va-community-grid"></div>
+    <div id="vaCommunityEmpty" class="va-community-empty" hidden>
+      <div class="va-empty-icon">▶</div>
+      <h3>Your community starts here.</h3>
+      <p>Be the first to share a video with other creators.</p>
+      <button id="vaEmptyUpload" class="va-upload-cta" type="button">＋ Upload your first video</button>
+    </div>
+
+    <div id="vaUploadModal" class="va-community-modal" aria-hidden="true">
+      <div class="va-upload-dialog" role="dialog" aria-modal="true" aria-labelledby="vaUploadTitle">
+        <div class="va-upload-dialog-head">
+          <div><div class="va-community-eyebrow"><span></span> SHARE YOUR WORK</div><h3 id="vaUploadTitle">Upload to the community</h3></div>
+          <button id="vaCloseUpload" class="va-modal-close" type="button" aria-label="Close upload dialog">×</button>
+        </div>
+        <p class="va-upload-intro">Show everyone what you've been creating. Your video will appear in the public community feed.</p>
+        <form id="vaCommunityUploadForm">
+          <label class="va-field-label" for="vaVideoTitle">Video title</label>
+          <input id="vaVideoTitle" class="va-form-input" type="text" maxlength="80" placeholder="Give your video a name" required>
+
+          <label class="va-field-label" for="vaVideoDescription">Description <span>OPTIONAL</span></label>
+          <textarea id="vaVideoDescription" class="va-form-input va-form-textarea" maxlength="240" rows="3" placeholder="Tell the community how you made it…"></textarea>
+
+          <label class="va-field-label" for="vaCreatorName">Creator name <span>OPTIONAL</span></label>
+          <input id="vaCreatorName" class="va-form-input" type="text" maxlength="32" placeholder="How should your name appear?">
+
+          <label class="va-community-drop" for="vaCommunityFile" id="vaCommunityDrop">
+            <span class="va-drop-icon">⇧</span>
+            <strong id="vaCommunityFileName">Choose a video to upload</strong>
+            <span>MP4, WebM or MOV · Up to 50 MB</span>
+            <input id="vaCommunityFile" type="file" accept="video/mp4,video/webm,video/quicktime" required>
+          </label>
+
+          <div id="vaUploadProgressWrap" class="va-upload-progress-wrap" hidden><div id="vaUploadProgressBar" class="va-upload-progress-bar"></div></div>
+          <div id="vaUploadMessage" class="va-upload-message" role="status" aria-live="polite"></div>
+          <div class="va-upload-dialog-actions">
+            <button id="vaCancelUpload" class="va-cancel-btn" type="button">Cancel</button>
+            <button id="vaSubmitUpload" class="va-upload-cta va-submit-upload" type="submit">Publish video <span>→</span></button>
+          </div>
+          <p class="va-upload-disclaimer">Only upload videos you own or have permission to share. Published videos are visible to everyone.</p>
+        </form>
+      </div>
+    </div>
+  </section>
+
 </main>
 <footer>
   <a href="pricing.html">Pricing</a> ·
@@ -1536,5 +2097,425 @@
     });
   })();
 </script>
+
+<script id="va-community-functionality">
+(function () {
+  'use strict';
+
+  const $c = id => document.getElementById(id);
+  const toggle = $c('vaCommunityToggle');
+  const section = $c('vaCommunityView');
+  const modal = $c('vaUploadModal');
+  const grid = $c('vaCommunityGrid');
+  const status = $c('vaCommunityStatus');
+  const empty = $c('vaCommunityEmpty');
+  const uploadForm = $c('vaCommunityUploadForm');
+  if (!toggle || !section || !window.supabase) return;
+
+  let communityRows = [];
+  let feedLoaded = false;
+  let loadingFeed = false;
+  const MAX_VIDEO_BYTES = 50 * 1024 * 1024;
+  const ALLOWED_VIDEO_TYPES = ['video/mp4', 'video/webm', 'video/quicktime'];
+
+  function notify(message) {
+    if (typeof toast === 'function') toast(message);
+    else console.info(message);
+  }
+
+  function setCommunityMode(enabled) {
+    document.body.classList.toggle('community-mode', enabled);
+    toggle.textContent = enabled ? '← Back' : 'Community';
+    document.querySelectorAll('[data-va-nav]').forEach(item => item.classList.toggle('active', enabled ? item.dataset.vaNav === 'community' : item.dataset.vaNav === (window.vaActiveNav || 'home')));
+    toggle.setAttribute('aria-expanded', String(enabled));
+    document.title = enabled ? 'VisionAI Community — Creator Videos' : (window.vaActiveNav === 'home' ? 'VisionAI — Imagine it. Create it.' : 'VisionAI — Create anything');
+    if (enabled) {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      if (!feedLoaded) loadCommunityFeed();
+    } else {
+      closeUploadModal();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  }
+
+  toggle.addEventListener('click', () => {
+    setCommunityMode(!document.body.classList.contains('community-mode'));
+  });
+
+  function openUploadModal() {
+    modal.classList.add('open');
+    modal.setAttribute('aria-hidden', 'false');
+    document.body.style.overflow = 'hidden';
+    $c('vaVideoTitle').focus();
+  }
+
+  function closeUploadModal() {
+    modal.classList.remove('open');
+    modal.setAttribute('aria-hidden', 'true');
+    document.body.style.overflow = '';
+  }
+
+  $c('vaOpenUpload').addEventListener('click', openUploadModal);
+  $c('vaEmptyUpload').addEventListener('click', openUploadModal);
+  $c('vaCloseUpload').addEventListener('click', closeUploadModal);
+  $c('vaCancelUpload').addEventListener('click', closeUploadModal);
+  modal.addEventListener('click', event => { if (event.target === modal) closeUploadModal(); });
+  document.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && modal.classList.contains('open')) closeUploadModal();
+  });
+
+  function formatDate(value) {
+    const date = new Date(value);
+    if (Number.isNaN(date.getTime())) return '';
+    return date.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
+  }
+
+  function makeCommunityCard(item) {
+    const card = document.createElement('article');
+    card.className = 'va-community-card';
+
+    const media = document.createElement('div');
+    media.className = 'va-community-media';
+    const video = document.createElement('video');
+    video.src = item.video_url;
+    video.controls = true;
+    video.preload = 'metadata';
+    video.playsInline = true;
+    video.setAttribute('aria-label', item.title || 'Community video');
+    media.appendChild(video);
+
+    const info = document.createElement('div');
+    info.className = 'va-community-card-info';
+    const copy = document.createElement('div');
+    copy.className = 'va-community-card-copy';
+    const title = document.createElement('h3');
+    title.textContent = item.title || 'Untitled video';
+    title.title = item.title || 'Untitled video';
+    const creator = document.createElement('p');
+    creator.textContent = 'by ' + (item.creator_name || 'VisionAI Creator');
+    creator.title = creator.textContent;
+    copy.append(title, creator);
+    info.appendChild(copy);
+
+    const right = document.createElement('div');
+    right.style.display = 'flex';
+    right.style.alignItems = 'center';
+    right.style.gap = '6px';
+    const date = document.createElement('time');
+    date.textContent = formatDate(item.created_at);
+    date.dateTime = item.created_at || '';
+    right.appendChild(date);
+
+    if (window.currentUser && item.user_id === window.currentUser.id) {
+      const remove = document.createElement('button');
+      remove.type = 'button';
+      remove.className = 'va-community-delete';
+      remove.textContent = '×';
+      remove.title = 'Delete your video';
+      remove.setAttribute('aria-label', 'Delete ' + (item.title || 'your video'));
+      remove.addEventListener('click', () => deleteCommunityVideo(item, card, remove));
+      right.appendChild(remove);
+    }
+    info.appendChild(right);
+    card.append(media, info);
+    return card;
+  }
+
+  function renderHomeCommunityPreview() {
+    const section = $c('vaHomeCommunityHighlights');
+    const host = $c('vaHomeCommunityGrid');
+    if (!section || !host) return;
+    const latest = communityRows.slice(0, 3);
+    host.replaceChildren();
+    section.hidden = latest.length === 0;
+    latest.forEach(item => {
+      const card = document.createElement('article');
+      card.className = 'va-home-community-card';
+      const video = document.createElement('video');
+      video.src = item.video_url;
+      video.controls = true;
+      video.preload = 'metadata';
+      video.playsInline = true;
+      video.setAttribute('aria-label', item.title || 'Community video');
+      const copy = document.createElement('div');
+      copy.className = 'va-home-community-card-copy';
+      const title = document.createElement('strong');
+      title.textContent = item.title || 'Untitled creation';
+      const creator = document.createElement('span');
+      creator.textContent = 'By ' + (item.creator_name || 'VisionAI Creator');
+      copy.append(title, creator);
+      card.append(video, copy);
+      host.appendChild(card);
+    });
+  }
+
+  function renderCommunityFeed() {
+    renderHomeCommunityPreview();
+    const query = ($c('vaCommunitySearch').value || '').trim().toLowerCase();
+    const filtered = communityRows.filter(item =>
+      [item.title, item.description, item.creator_name].some(value => String(value || '').toLowerCase().includes(query))
+    );
+    grid.replaceChildren(...filtered.map(makeCommunityCard));
+    $c('vaCommunityCount').textContent = query
+      ? filtered.length + ' MATCHING VIDEOS'
+      : communityRows.length + ' COMMUNITY VIDEOS';
+    empty.hidden = filtered.length > 0;
+    if (query && !filtered.length) {
+      empty.querySelector('h3').textContent = 'No videos found.';
+      empty.querySelector('p').textContent = 'Try a different search term.';
+      $c('vaEmptyUpload').hidden = true;
+    } else {
+      empty.querySelector('h3').textContent = communityRows.length ? 'Nothing here yet.' : 'Your community starts here.';
+      empty.querySelector('p').textContent = communityRows.length ? 'Try another search or be the first to post.' : 'Be the first to share a video with other creators.';
+      $c('vaEmptyUpload').hidden = false;
+    }
+  }
+
+  async function loadCommunityFeed() {
+    if (loadingFeed) return;
+    loadingFeed = true;
+    status.textContent = 'Loading community videos…';
+    try {
+      const { data, error } = await sb.from('community_videos')
+        .select('id,user_id,creator_name,title,description,video_url,storage_path,created_at')
+        .order('created_at', { ascending: false }).limit(100);
+      if (error) throw error;
+      communityRows = data || [];
+      feedLoaded = true;
+      status.textContent = communityRows.length ? 'Fresh creations from the community.' : 'No videos have been shared yet.';
+      renderCommunityFeed();
+    } catch (error) {
+      status.textContent = 'Community setup is not complete yet. Add the Supabase community table and storage policies to enable uploads.';
+      grid.replaceChildren();
+      empty.hidden = false;
+      empty.querySelector('h3').textContent = 'Community is almost ready.';
+      empty.querySelector('p').textContent = 'The community database or video storage needs to be configured in Supabase.';
+      $c('vaEmptyUpload').hidden = true;
+      console.error('VisionAI community feed error:', error);
+      feedLoaded = false;
+    } finally {
+      loadingFeed = false;
+    }
+  }
+
+  $c('vaCommunityRefresh').addEventListener('click', loadCommunityFeed);
+  $c('vaCommunitySearch').addEventListener('input', renderCommunityFeed);
+  const homeCommunityLink = $c('vaHomeSeeAllCommunity');
+  if (homeCommunityLink) homeCommunityLink.addEventListener('click', () => toggle.click());
+
+  async function deleteCommunityVideo(item, card, button) {
+    if (!confirm('Delete this video from the community? This cannot be undone.')) return;
+    button.disabled = true;
+    button.textContent = '…';
+    try {
+      const { data: { user } } = await sb.auth.getUser();
+      if (!user || user.id !== item.user_id) throw new Error('You can only delete your own videos.');
+      const { error } = await sb.from('community_videos').delete().eq('id', item.id).eq('user_id', user.id);
+      if (error) throw error;
+      if (item.storage_path) {
+        const { error: storageError } = await sb.storage.from('community-videos').remove([item.storage_path]);
+        if (storageError) console.warn('Community video object cleanup failed:', storageError.message);
+      }
+      communityRows = communityRows.filter(row => row.id !== item.id);
+      card.remove();
+      renderCommunityFeed();
+      notify('Your video was removed from the community.');
+    } catch (error) {
+      button.disabled = false;
+      button.textContent = '×';
+      notify('Could not delete video: ' + error.message);
+    }
+  }
+
+  const fileInput = $c('vaCommunityFile');
+  const dropArea = $c('vaCommunityDrop');
+  fileInput.addEventListener('change', () => {
+    const file = fileInput.files && fileInput.files[0];
+    $c('vaCommunityFileName').textContent = file ? file.name : 'Choose a video to upload';
+    dropArea.classList.toggle('has-file', !!file);
+  });
+
+  uploadForm.addEventListener('submit', async event => {
+    event.preventDefault();
+    const submit = $c('vaSubmitUpload');
+    const message = $c('vaUploadMessage');
+    const progressWrap = $c('vaUploadProgressWrap');
+    const progress = $c('vaUploadProgressBar');
+    const file = fileInput.files && fileInput.files[0];
+    const title = $c('vaVideoTitle').value.trim();
+    const description = $c('vaVideoDescription').value.trim();
+    const enteredCreator = $c('vaCreatorName').value.trim();
+
+    if (!title) { message.textContent = 'Add a title for your video.'; $c('vaVideoTitle').focus(); return; }
+    if (!file) { message.textContent = 'Choose a video file first.'; return; }
+    if (!ALLOWED_VIDEO_TYPES.includes(file.type)) { message.textContent = 'Please use an MP4, WebM or MOV video.'; return; }
+    if (file.size > MAX_VIDEO_BYTES) { message.textContent = 'This video is larger than 50 MB. Please choose a smaller file.'; return; }
+
+    let uploadedPath = null;
+    submit.disabled = true;
+    submit.textContent = 'Uploading…';
+    message.textContent = 'Checking your account…';
+    progressWrap.hidden = false;
+    progress.style.width = '8%';
+
+    try {
+      const { data: { user }, error: authError } = await sb.auth.getUser();
+      if (authError || !user) {
+        closeUploadModal();
+        notify('Log in to upload a video to the community.');
+        setTimeout(() => { location.href = '/login.html'; }, 500);
+        return;
+      }
+
+      const extension = file.type === 'video/webm' ? 'webm' : (file.type === 'video/quicktime' ? 'mov' : 'mp4');
+      const unique = (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : (Date.now() + '-' + Math.random().toString(16).slice(2));
+      uploadedPath = user.id + '/' + unique + '.' + extension;
+      message.textContent = 'Uploading video to secure storage…';
+      progress.style.width = '28%';
+
+      const { error: storageError } = await sb.storage.from('community-videos').upload(uploadedPath, file, {
+        cacheControl: '3600', contentType: file.type, upsert: false
+      });
+      if (storageError) throw storageError;
+      progress.style.width = '76%';
+
+      const { data: publicData } = sb.storage.from('community-videos').getPublicUrl(uploadedPath);
+      const metadataName = user.user_metadata && (user.user_metadata.full_name || user.user_metadata.name);
+      const creatorName = (enteredCreator || metadataName || 'VisionAI Creator').slice(0, 32);
+      const { data: inserted, error: insertError } = await sb.from('community_videos').insert({
+        user_id: user.id,
+        creator_name: creatorName,
+        title: title.slice(0, 80),
+        description: description.slice(0, 240),
+        video_url: publicData.publicUrl,
+        storage_path: uploadedPath
+      }).select('id,user_id,creator_name,title,description,video_url,storage_path,created_at').single();
+      if (insertError) throw insertError;
+
+      progress.style.width = '100%';
+      communityRows.unshift(inserted);
+      feedLoaded = true;
+      renderCommunityFeed();
+      uploadForm.reset();
+      $c('vaCommunityFileName').textContent = 'Choose a video to upload';
+      dropArea.classList.remove('has-file');
+      closeUploadModal();
+      message.textContent = '';
+      progressWrap.hidden = true;
+      notify('Your video is now live in the community!');
+      status.textContent = 'Your video was published. Welcome to the community.';
+    } catch (error) {
+      if (uploadedPath) {
+        try { await sb.storage.from('community-videos').remove([uploadedPath]); } catch (_) {}
+      }
+      message.textContent = error.message || 'Upload failed. Please try again.';
+      console.error('VisionAI community upload error:', error);
+    } finally {
+      submit.disabled = false;
+      submit.innerHTML = 'Publish video <span>→</span>';
+      if (!modal.classList.contains('open')) {
+        progressWrap.hidden = true;
+      }
+    }
+  });
+
+  // Load a small public feed for the homepage preview as well as the full Community page.
+  // If the community table is unavailable, the homepage preview simply stays hidden.
+  loadCommunityFeed();
+
+  // The community feed is public; only uploading and deleting require a signed-in account.
+})();
+</script>
+
+
+<script id="va-navigation-functionality">
+(function () {
+  'use strict';
+  const navItems = Array.from(document.querySelectorAll('[data-va-nav]'));
+  const communityToggle = document.getElementById('vaCommunityToggle');
+  const setActive = name => navItems.forEach(item => item.classList.toggle('active', item.dataset.vaNav === name));
+  const closeCommunity = () => {
+    if (document.body.classList.contains('community-mode') && communityToggle) communityToggle.click();
+  };
+  window.vaActiveNav = 'home';
+
+  function showHome() {
+    closeCommunity();
+    document.body.classList.add('va-home-mode');
+    document.body.classList.remove('va-create-mode');
+    window.vaActiveNav = 'home';
+    setActive('home');
+    document.title = 'VisionAI — Imagine it. Create it.';
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function showCreator(name, prompt) {
+    closeCommunity();
+    document.body.classList.remove('va-home-mode');
+    document.body.classList.add('va-create-mode');
+    window.vaActiveNav = name;
+    setActive(name);
+    document.title = 'VisionAI — Create anything';
+
+    if (name === 'image' || name === 'edit' || name === 'video') {
+      if (typeof setTabByName === 'function') setTabByName(name);
+      if (prompt && typeof setPrompt === 'function') setPrompt('prompt', prompt);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      const promptTarget = document.getElementById(name === 'edit' ? 'editPrompt' : name === 'video' ? 'videoPrompt' : 'prompt');
+      if (promptTarget && prompt) setTimeout(() => promptTarget.focus(), 350);
+      return;
+    }
+
+    if (name === 'library') {
+      const library = document.getElementById('historyWrap');
+      setTimeout(() => {
+        if (!library || getComputedStyle(library).display === 'none') {
+          if (typeof toast === 'function') toast('Your library will appear here after your first creation.');
+          return;
+        }
+        library.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }, 80);
+    }
+  }
+
+  window.vaGoToCreate = showCreator;
+
+  navItems.forEach(item => {
+    const name = item.dataset.vaNav;
+    if (name === 'community') return; // The Community controller owns this view.
+    item.addEventListener('click', () => {
+      if (name === 'home') showHome();
+      else showCreator(name);
+    });
+  });
+
+  document.querySelectorAll('[data-home-action]').forEach(button => {
+    button.addEventListener('click', () => showCreator(button.dataset.homeAction));
+  });
+  document.querySelectorAll('[data-home-prompt]').forEach(button => {
+    button.addEventListener('click', () => showCreator('image', button.dataset.homePrompt));
+  });
+  [document.getElementById('vaHomeExploreCommunity'), document.getElementById('vaHomeCommunityButton')].forEach(button => {
+    if (button && communityToggle) button.addEventListener('click', () => communityToggle.click());
+  });
+
+  if (communityToggle) {
+    communityToggle.addEventListener('click', () => {
+      // Mirror the Community controller's mode in the top navigation.
+      setTimeout(() => {
+        const enabled = document.body.classList.contains('community-mode');
+        if (enabled) setActive('community');
+        else setActive(window.vaActiveNav || 'home');
+      }, 0);
+    });
+  }
+
+  const moreMenu = document.querySelector('.va-more-menu');
+  document.addEventListener('click', event => {
+    if (moreMenu && moreMenu.open && !moreMenu.contains(event.target)) moreMenu.open = false;
+  });
+})();
+</script>
+
 </body>
 </html>
