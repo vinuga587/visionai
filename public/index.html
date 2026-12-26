@@ -164,8 +164,8 @@
     </div>
     <textarea id="videoPrompt" rows="3" placeholder="Waves crashing on a beach at golden hour, slow motion..."></textarea>
     <div class="chips">
-      <span class="chip modelBtn" onclick="setVideoModel('ltx',this)" style="border-color:#ec4899;color:#fff">⚡ LTX</span>
-      <span class="chip modelBtn" onclick="setVideoModel('kling',this)">🎥 Kling</span>
+      <span class="chip modelBtn" onclick="setVideoModel('ltx',this)" style="border-color:#ec4899;color:#fff">⚡ LTX 13B</span>
+      <span class="chip modelBtn" onclick="setVideoModel('kling',this)">🎥 Kling 2.5 Turbo</span>
       <span class="chip modelBtn" onclick="setVideoModel('wan',this)">🌊 Wan 2.6</span>
       <span class="chip modelBtn" onclick="setVideoModel('veo',this)">👑 Veo 3.1 Fast</span>
     </div>
@@ -392,7 +392,9 @@
   async function loadLibrary() {
     const { data, error } = await sb.from('library')
       .select('url, kind').order('created_at', { ascending: false }).limit(60);
-    if (error || !data || !data.length) return;
+    console.log('Library load:', data, error);
+    if (error) { $('status').textContent = 'Library error: ' + error.message; return; }
+    if (!data || !data.length) return;
     $('history').innerHTML = '';
     [...data].reverse().forEach(item => addHistory(item.url, item.kind));
   }
@@ -403,17 +405,18 @@
       const { error } = await sb.storage.from('creations').upload(path, blob, { contentType: blob.type });
       if (error) throw error;
       const { data } = sb.storage.from('creations').getPublicUrl(path);
-      await sb.from('library').insert({ user_id: window.currentUser.id, url: data.publicUrl, kind, prompt: prompt || null });
+      const ins = await sb.from('library').insert({ user_id: window.currentUser.id, url: data.publicUrl, kind, prompt: prompt || null });
+      if (ins.error) throw ins.error;
       return data.publicUrl;
     } catch (e) {
       console.log('Library save failed', e.message);
+      $('status').textContent = 'Library save failed: ' + e.message;
       return null;
     }
   }
   async function saveUrlToLibrary(url, kind, prompt) {
-    try {
-      await sb.from('library').insert({ user_id: window.currentUser.id, url, kind, prompt: prompt || null });
-    } catch (e) { console.log('Library save failed', e.message); }
+    const ins = await sb.from('library').insert({ user_id: window.currentUser.id, url, kind, prompt: prompt || null });
+    if (ins.error) $('status').textContent = 'Library save failed: ' + ins.error.message;
   }
   function setReference(url) {
     referenceImageUrl = url;
@@ -435,7 +438,7 @@
     if (!file) return;
     $('status').textContent = 'Uploading to your library...';
     const url = await saveBlobToLibrary(file, 'image', 'Uploaded reference');
-    if (!url) return $('status').textContent = 'Upload failed, try again';
+    if (!url) return;
     addHistory(url, 'image');
     setReference(url);
     $('status').textContent = 'Saved to library 📚 Describe how it should move';
