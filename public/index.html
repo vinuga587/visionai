@@ -1099,7 +1099,7 @@
       </div>
 
       <div class="va-voice-list" id="vaVoiceList">
-        <article class="va-voice-option is-selected" data-voice-id="kPzsL2i3teMYv0FxEYQ6" data-voice-name="Brittney" data-voice-description="Bright · Upbeat · Creator">
+        <article class="va-voice-option is-selected" data-voice-id="kPzsL2i3teMYv0FxEYQ6" data-voice-name="Brittney" data-voice-description="Bright · Upbeat · Creator" data-sample-audio="/audio/voices/brittney.mp3">
           <button class="va-voice-audition" type="button" data-voice-id="kPzsL2i3teMYv0FxEYQ6" data-voice-name="Brittney" aria-label="Play Brittney sample">▶</button>
           <span class="va-option-avatar va-avatar-b">B</span>
           <span class="va-option-copy"><strong>Brittney</strong><small>Funny · Best Friend</small></span>
@@ -1137,9 +1137,9 @@
         </article>
       </div>
 
-      <div class="va-voice-tip"><span>ⓘ</span> Preview a voice before using it. AI voice auditions are <strong>free</strong>.</div>
-      <div id="vaVoicePreviewStatus" class="va-voice-status" role="status" aria-live="polite">Choose a voice, then press ▶ to hear a sample.</div>
-      <audio id="vaVoicePreviewAudio" controls preload="none" hidden></audio>
+      <div class="va-voice-tip"><span>ⓘ</span> Brittney plays her saved ElevenLabs recording. Other voices use free browser demos until their recordings are added.</div>
+      <div id="vaVoicePreviewStatus" class="va-voice-status" role="status" aria-live="polite">Choose a voice, then press ▶ to hear a free sample.</div>
+      <audio id="vaVoicePreviewAudio" preload="none" hidden></audio>
     </div>
   </section>
 
@@ -3018,8 +3018,12 @@
   const currentAvatar=document.querySelector('.va-current-avatar');
   const currentButton=document.getElementById('vaVoiceCurrent');
   const dismiss=document.getElementById('vaVoiceDismiss');
-  if(!options.length||!status||!player)return;
+  if(!options.length||!status)return;
+
   let activeButton=null;
+  let activeUtterance=null;
+  const sampleText='Hey there! This is a VisionAI example. Imagine it, create it, and bring your ideas to life. Choose this voice for your next creation.';
+
   function setStatus(message){status.textContent=message;}
   function selectVoice(option){
     options.forEach(o=>o.classList.toggle('is-selected',o===option));
@@ -3027,35 +3031,123 @@
     currentDescription.textContent=option.dataset.voiceDescription;
     currentAvatar.textContent=option.dataset.voiceName.charAt(0);
     currentButton.setAttribute('aria-expanded','true');
-    setStatus(option.dataset.voiceName+' selected. Press ▶ to preview, or choose another voice.');
   }
+  function resetActiveButton(){
+    if(activeButton)activeButton.textContent='▶';
+    activeButton=null;
+    activeUtterance=null;
+  }
+  function stopPreview(){
+    if('speechSynthesis' in window)window.speechSynthesis.cancel();
+    if(player){
+      player.pause();
+      try{player.currentTime=0;}catch(_){}
+      player.removeAttribute('src');
+      player.load();
+    }
+    resetActiveButton();
+  }
+  function getBrowserVoice(voiceName){
+    const all=window.speechSynthesis.getVoices();
+    const english=all.filter(v=>/^en([_-]|$)/i.test(v.lang||''));
+    const pool=english.length?english:all;
+    if(!pool.length)return null;
+    const female=/brittney|zara|siren/.test(voiceName.toLowerCase());
+    const femaleTerms=/female|woman|samantha|victoria|ava|jenny|aria|zira|karen|moira|tessa|susan|sara|joanna|kathy/i;
+    const preferred=pool.filter(v=>female?femaleTerms.test(v.name):!femaleTerms.test(v.name));
+    return preferred[0]||pool[0];
+  }
+
   options.forEach(option=>{
-    option.querySelector('.va-voice-use').addEventListener('click',()=>selectVoice(option));
+    option.querySelector('.va-voice-use').addEventListener('click',()=>{
+      selectVoice(option);
+      setStatus(option.dataset.voiceName+' selected. Press ▶ to hear its sample.');
+    });
+
     option.querySelector('.va-voice-audition').addEventListener('click',async event=>{
       const button=event.currentTarget;
-      const session=typeof sb!=='undefined'?await sb.auth.getSession():null;
-      const accessToken=session?.data?.session?.access_token;
-      if(!accessToken){setStatus('Please log in to audition voices.');return;}
-      options.forEach(o=>o.querySelector('.va-voice-audition').disabled=true);
-      if(activeButton)activeButton.textContent='▶';
-      activeButton=button;button.textContent='…';
-      setStatus('Creating a short voice sample…');
-      player.pause();player.removeAttribute('src');player.hidden=true;
-      try{
-        const response=await fetch('/voice-preview',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+accessToken},body:JSON.stringify({voiceId:button.dataset.voiceId})});
-        const data=await response.json();
-        if(!response.ok)throw new Error(data.error||'Could not create voice sample.');
-        player.src=data.audioUrl;player.hidden=false;await player.play();
-        button.textContent='Ⅱ';selectVoice(option);
-        setStatus(option.dataset.voiceName+' sample is playing. Free voice preview — no credits used.');
-        player.onended=()=>{button.textContent='▶';setStatus('Preview finished. Choose another voice to compare.');};
-      }catch(error){button.textContent='▶';setStatus(error.message||'Preview failed.');}
-      finally{options.forEach(o=>o.querySelector('.va-voice-audition').disabled=false);}
+      const voiceName=option.dataset.voiceName||'Voice';
+
+      if(activeButton===button){
+        const audioPlaying=player&&!player.paused&&!player.ended;
+        const speechPlaying=('speechSynthesis' in window)&&window.speechSynthesis.speaking;
+        if(audioPlaying||speechPlaying){
+          stopPreview();
+          setStatus('Preview stopped.');
+          return;
+        }
+      }
+
+      stopPreview();
+      selectVoice(option);
+      activeButton=button;
+      button.textContent='Ⅱ';
+
+      // Use the saved ElevenLabs recording when one is available.
+      const savedAudio=option.dataset.sampleAudio;
+      if(savedAudio&&player){
+        player.src=savedAudio;
+        player.onended=()=>{
+          if(activeButton!==button)return;
+          resetActiveButton();
+          setStatus(voiceName+' ElevenLabs sample finished.');
+        };
+        player.onerror=()=>{
+          if(activeButton!==button)return;
+          resetActiveButton();
+          setStatus('Could not load '+voiceName+"'s sample. Check that "+savedAudio+' exists in public.');
+        };
+        setStatus('Playing '+voiceName+"'s recorded ElevenLabs sample.");
+        try{
+          await player.play();
+        }catch(error){
+          if(activeButton===button){
+            resetActiveButton();
+            setStatus('Could not play '+voiceName+"'s saved sample. Check the MP3 file path.");
+          }
+        }
+        return;
+      }
+
+      // Other voices temporarily use the browser's built-in speech until their MP3s are added.
+      if(!('speechSynthesis' in window)||!('SpeechSynthesisUtterance' in window)){
+        resetActiveButton();
+        setStatus('No saved recording is available for '+voiceName+' yet, and browser speech is unsupported here.');
+        return;
+      }
+      const utterance=new SpeechSynthesisUtterance(sampleText);
+      const browserVoice=getBrowserVoice(voiceName);
+      if(browserVoice)utterance.voice=browserVoice;
+      utterance.lang=browserVoice?.lang||'en-US';
+      const lower=voiceName.toLowerCase();
+      utterance.rate=lower==='tim hook'?1.06:lower==='siren'?0.92:lower==='brittney'?1.04:1.0;
+      utterance.pitch=/brittney|zara/.test(lower)?1.12:/jamal/.test(lower)?0.88:/siren/.test(lower)?0.96:1.0;
+      activeUtterance=utterance;
+      utterance.onend=()=>{
+        if(activeUtterance!==utterance)return;
+        resetActiveButton();
+        setStatus(voiceName+' browser demo finished. This is not the final AI voice.');
+      };
+      utterance.onerror=()=>{
+        if(activeUtterance!==utterance)return;
+        resetActiveButton();
+        setStatus('Your browser could not play the sample. Try Chrome or Edge.');
+      };
+      setStatus('Playing a free browser demo for '+voiceName+'. Its recorded sample will be added when available.');
+      window.speechSynthesis.speak(utterance);
     });
   });
-  currentButton.addEventListener('click',()=>{const list=document.getElementById('vaVoiceList');list.hidden=!list.hidden;currentButton.setAttribute('aria-expanded',String(!list.hidden));});
-  dismiss.addEventListener('click',()=>{document.body.classList.remove('va-voice-mode');});
-  player.addEventListener('pause',()=>{if(activeButton&&player.ended===false)activeButton.textContent='▶';});
+
+  currentButton.addEventListener('click',()=>{
+    const list=document.getElementById('vaVoiceList');
+    list.hidden=!list.hidden;
+    currentButton.setAttribute('aria-expanded',String(!list.hidden));
+  });
+  dismiss.addEventListener('click',()=>{
+    stopPreview();
+    document.body.classList.remove('va-voice-mode');
+  });
+  window.addEventListener('beforeunload',stopPreview);
 })();
 </script>
 
