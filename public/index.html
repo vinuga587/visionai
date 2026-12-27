@@ -5,21 +5,38 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>VisionAI — Imagine it. Create it.</title>
 <meta name="theme-color" content="#07070d">
+<meta name="color-scheme" content="dark">
+<meta name="author" content="VisionAI">
+<meta name="robots" content="index,follow">
+<link rel="preconnect" href="https://cuyqjlikqrvmwckubsov.supabase.co" crossorigin>
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="preload" as="image" href="examples/1.jpg">
 <link rel="canonical" href="https://visionai-vert.vercel.app/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="VisionAI">
 <meta property="og:title" content="VisionAI - Imagine it. Create it.">
-<meta property="og:description" content="Create AI images, edits and videos from a single sentence. 10 free images every day.">
+<meta property="og:description" content="Create AI images, edit photos, generate videos and share your work with the VisionAI creator community.">
+<meta property="og:locale" content="en_US">
+<meta property="og:image:alt" content="VisionAI — AI image, photo editing and video creation platform">
 <meta property="og:url" content="https://visionai-vert.vercel.app/">
 <meta property="og:image" content="https://visionai-vert.vercel.app/og.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="VisionAI - Imagine it. Create it.">
-<meta name="twitter:description" content="Create AI images, edits and videos from a single sentence. 10 free images every day.">
+<meta name="twitter:description" content="Create AI images, edit photos, generate videos and share your work with the VisionAI creator community.">
 <meta name="twitter:image" content="https://visionai-vert.vercel.app/og.jpg">
-<meta name="description" content="Create AI images, edits and videos from a single sentence. Free images every day.">
+<meta name="description" content="Create AI images, edit photos, generate videos and share your work with the VisionAI creator community. Start with free daily image generations.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%E2%9C%A8%3C/text%3E%3C/svg%3E">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "WebSite",
+  "name": "VisionAI",
+  "url": "https://visionai-vert.vercel.app/",
+  "description": "Create AI images, edit photos, generate videos and share creations with the VisionAI community."
+}
+</script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
   :root{
@@ -201,6 +218,34 @@
     header{padding:12px 16px}.panel{padding:20px}.tab{padding:10px 16px}
     .sizes{width:100%}.sizeBtn{flex:1;padding:10px 8px}
   }
+
+  /* Premium video-model picker */
+  .modelPicker{position:relative;width:100%;margin-top:16px;z-index:15}
+  .modelPickerLabel{display:flex;justify-content:space-between;align-items:center;margin-bottom:9px;color:var(--dim);font-size:11px;font-weight:850;letter-spacing:1px}
+  .modelPickerLabel span{font-size:10px;color:#c4b5fd;background:rgba(124,58,237,.15);border:1px solid rgba(167,139,250,.2);padding:4px 8px;border-radius:99px}
+  .modelCurrent{width:100%;display:flex;align-items:center;gap:12px;text-align:left;padding:11px 14px;border:1px solid rgba(167,139,250,.35);border-radius:15px;background:linear-gradient(110deg,rgba(35,31,54,.96),rgba(18,18,30,.96));color:#fff;cursor:pointer;transition:.2s;box-shadow:0 8px 24px rgba(0,0,0,.18)}
+  .modelCurrent:hover,.modelPicker.open .modelCurrent{border-color:#a78bfa;box-shadow:0 0 0 3px rgba(167,139,250,.1)}
+  .modelAvatar{width:42px;height:42px;flex:0 0 42px;border-radius:11px;display:flex;align-items:center;justify-content:center;background:linear-gradient(145deg,#2dd4bf,#7c3aed);font-size:21px;box-shadow:inset 0 0 18px rgba(255,255,255,.12)}
+  .modelCurrentText,.modelOptionText{display:flex;flex-direction:column;gap:3px;min-width:0;flex:1}
+  .modelCurrentText strong,.modelOptionText strong{font-size:14px;color:#fff;font-weight:800}
+  .modelCurrentText small,.modelOptionText small{font-size:11px;color:#a8a8bd;white-space:normal}
+  .modelCurrentRight{margin-left:auto;display:flex;align-items:center;gap:15px;color:#ddd6fe;font-size:13px}
+  .modelCurrentRight b{font-size:12px;padding:4px 7px;border-radius:7px;background:rgba(255,255,255,.07)}
+  .modelCurrentRight span{font-size:20px;transition:transform .2s}
+  .modelPicker.open .modelCurrentRight span{transform:rotate(180deg)}
+  .modelDropdown{display:none;position:absolute;top:calc(100% + 8px);left:0;right:0;max-height:440px;overflow:auto;padding:8px;border:1px solid rgba(255,255,255,.13);border-radius:17px;background:rgba(17,17,27,.98);backdrop-filter:blur(24px);box-shadow:0 24px 65px rgba(0,0,0,.65);z-index:100}
+  .modelPicker.open .modelDropdown{display:block;animation:modelDropIn .16s ease-out}
+  @keyframes modelDropIn{from{opacity:0;transform:translateY(-5px)}to{opacity:1;transform:translateY(0)}}
+  .modelOption{width:100%;display:flex;align-items:center;gap:12px;padding:10px;border:1px solid transparent;border-radius:12px;background:transparent;color:#fff;text-align:left;cursor:pointer;transition:.16s}
+  .modelOption:hover{background:rgba(255,255,255,.055);border-color:rgba(255,255,255,.08)}
+  .modelOption.selected{background:rgba(255,255,255,.085);border-color:rgba(196,181,253,.14)}
+  .modelOption .modelAvatar{width:40px;height:40px;flex-basis:40px;border-radius:10px}
+  .modelOptionText em{align-self:flex-start;font-size:9px;font-style:normal;color:#c4b5fd;background:rgba(124,58,237,.14);padding:3px 6px;border-radius:5px;margin-top:2px}
+  .modelCheck{font-size:17px;color:#fff;opacity:0;margin:0 4px}
+  .modelOption.selected .modelCheck{opacity:1}
+  .modelMore{width:100%;display:flex;justify-content:space-between;align-items:center;padding:10px 12px 7px;margin-top:3px;border:0;border-top:1px solid rgba(255,255,255,.07);background:none;color:#b8b8ca;font-size:12px;font-weight:700;cursor:pointer}
+  .modelMore:hover{color:#fff}
+  @media(max-width:600px){.modelDropdown{max-height:55vh}.modelCurrentText small{font-size:10px}.modelOption{gap:9px;padding:9px 7px}}
 </style>
 
 
@@ -514,6 +559,37 @@
 </style>
 
 
+<style id="va-professional-foundations">
+  /* Professional accessibility and interaction polish; existing brand styling stays intact. */
+  .va-skip-link {
+    position:fixed;left:14px;top:12px;z-index:1000;transform:translateY(-160%);
+    padding:11px 15px;border-radius:10px;background:#fff;color:#171322;
+    font-size:13px;font-weight:800;text-decoration:none;box-shadow:0 8px 28px rgba(0,0,0,.35);
+  }
+  .va-skip-link:focus {transform:translateY(0);outline:3px solid #a78bfa;outline-offset:3px;}
+  :where(a,button,input,textarea,select,summary,[tabindex]):focus-visible {
+    outline:3px solid #c4b5fd!important;outline-offset:3px!important;
+  }
+  a {text-underline-offset:3px;}
+  button { -webkit-tap-highlight-color:transparent; }
+  .va-footer {
+    max-width:1120px;margin:28px auto 0;padding:30px 22px 38px;
+    border-top:1px solid rgba(255,255,255,.09);text-align:left;
+  }
+  .va-footer-inner {display:flex;align-items:flex-start;justify-content:space-between;gap:24px;flex-wrap:wrap;}
+  .va-footer-brand {font-weight:850;font-size:17px;letter-spacing:-.35px;color:#f4f1ff;}
+  .va-footer-copy {max-width:390px;margin-top:7px;color:#85869b;font-size:12px;line-height:1.7;}
+  .va-footer-links {display:flex;gap:10px 18px;align-items:center;flex-wrap:wrap;}
+  .va-footer-links a,.va-footer-contact {color:#a9a9bd;font-size:12px;text-decoration:none;}
+  .va-footer-links a:hover,.va-footer-contact:hover {color:#fff;}
+  .va-footer-bottom {display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:22px;padding-top:15px;border-top:1px solid rgba(255,255,255,.06);color:#6f7085;font-size:11px;}
+  @media(max-width:600px) {
+    .va-footer {padding:25px 16px 32px;}
+    .va-footer-inner {flex-direction:column;gap:17px;}
+    .va-footer-links {gap:12px 16px;}
+  }
+</style>
+
 <style id="va-navigation-styles">
   /* A compact creator-platform navigation, using only features VisionAI already has. */
   header.va-topbar {
@@ -605,6 +681,7 @@
 
 </head>
 <body id="top" class="va-home-mode">
+<a class="va-skip-link" href="#main-content">Skip to main content</a>
 <div class="orb orb1"></div><div class="orb orb2"></div>
 <header class="va-topbar">
   <a class="logo va-brand" href="#top" aria-label="VisionAI home">
@@ -640,7 +717,7 @@
     <button id="accountBtn">Log in / Sign up</button>
   </div>
 </header>
-<main>
+<main id="main-content" tabindex="-1">
 
   <section id="vaHomePage" aria-labelledby="vaHomeTitle">
     <div class="va-home-hero">
@@ -722,7 +799,7 @@
   <p class="sub">AI images, edits and video from a single sentence. Describe anything, enhance it with AI, generate in seconds.</p>
   <div class="stats">
     <div class="stat"><b data-count="10">0</b><span>Free images / day</span></div>
-    <div class="stat"><b data-count="4">0</b><span>Video models</span></div>
+    <div class="stat"><b data-count="10">0</b><span>Video models</span></div>
     <div class="stat"><b data-count="45">0</b><span>Max video seconds</span></div>
     <div class="stat"><b data-count="3">0</b><span>Aspect ratios</span></div>
   </div>
@@ -824,12 +901,31 @@
       <span class="chip styleChip" onclick="addStyle('videoPrompt','slow motion, cinematic')">🐌 Slow motion</span>
       <span class="chip styleChip" onclick="addStyle('videoPrompt','camera orbiting around subject')">🔄 Orbit</span>
       <span class="chip styleChip" onclick="addStyle('videoPrompt','timelapse')">⏩ Timelapse</span>
-      <span class="chipLabel">🤖 Model</span>
-      <span class="chip modelBtn" onclick="setVideoModel('ltx',this)" style="border-color:#ec4899;color:#fff">⚡ LTX 13B · cheapest</span>
-      <span class="chip modelBtn" onclick="setVideoModel('kling',this)">🎥 Kling 2.5 Turbo</span>
-      <span class="chip modelBtn" onclick="setVideoModel('kling45',this)">🚀 Kling 4.5 · up to 45s</span>
-      <span class="chip modelBtn" onclick="setVideoModel('wan',this)">🌊 Wan 2.6 · up to 15s</span>
-      <span class="chip modelBtn" onclick="setVideoModel('veo',this)">👑 Veo 3.1 Fast · audio</span>
+      <div class="modelPicker" id="modelPicker">
+        <div class="modelPickerLabel">🤖 VIDEO MODEL <span>10 MODELS</span></div>
+        <button class="modelCurrent" id="modelCurrent" type="button" aria-haspopup="listbox" aria-expanded="false" onclick="toggleModelMenu()">
+          <span class="modelAvatar" id="currentModelAvatar">⚡</span>
+          <span class="modelCurrentText"><strong id="currentModelName">LTX 13B</strong><small id="currentModelMeta">Budget generation · 480p / 720p</small></span>
+          <span class="modelCurrentRight"><b id="currentModelDuration">5s</b><span id="modelChevron">⌄</span></span>
+        </button>
+        <div class="modelDropdown" id="modelDropdown" role="listbox" aria-label="Choose video model">
+          <div class="modelOptions" id="modelOptions">
+            <button class="modelOption" type="button" role="option" data-model="ltx" onclick="chooseVideoModel('ltx')"><span class="modelAvatar">⚡</span><span class="modelOptionText"><strong>LTX 13B</strong><small>Budget generation · 480p / 720p</small><em>Fast generation</em></span><span class="modelCheck">✓</span></button>
+            <button class="modelOption" type="button" role="option" data-model="kling45" onclick="chooseVideoModel('kling45')"><span class="modelAvatar">🚀</span><span class="modelOptionText"><strong>Kling 4.5 Preview</strong><small>SOTA preview · Best for animation</small><em>480p · 1080p</em></span><span class="modelCheck">✓</span></button>
+            <button class="modelOption" type="button" role="option" data-model="kling" onclick="chooseVideoModel('kling')"><span class="modelAvatar">🎥</span><span class="modelOptionText"><strong>Kling 2.5 Turbo</strong><small>Fast cinematic generation</small><em>1080p</em></span><span class="modelCheck">✓</span></button>
+            <button class="modelOption" type="button" role="option" data-model="wan" onclick="chooseVideoModel('wan')"><span class="modelAvatar">🌊</span><span class="modelOptionText"><strong>Wan 2.6</strong><small>Detailed motion and scenes</small><em>720p · 1080p</em></span><span class="modelCheck">✓</span></button>
+            <button class="modelOption" type="button" role="option" data-model="veo" onclick="chooseVideoModel('veo')"><span class="modelAvatar">👑</span><span class="modelOptionText"><strong>Veo 3.1 Fast</strong><small>Google video · audio capable</small><em>720p · 1080p</em></span><span class="modelCheck">✓</span></button>
+            <button class="modelOption" type="button" role="option" data-model="kling3" onclick="chooseVideoModel('kling3')"><span class="modelAvatar">✨</span><span class="modelOptionText"><strong>Kling 3.0 Standard</strong><small>High-quality video generation</small><em>720p · 1080p</em></span><span class="modelCheck">✓</span></button>
+            <div class="modelExtra hidden" id="modelExtra">
+              <button class="modelOption" type="button" role="option" data-model="kling3pro" onclick="chooseVideoModel('kling3pro')"><span class="modelAvatar">💎</span><span class="modelOptionText"><strong>Kling 3.0 Pro</strong><small>Premium detail and motion</small><em>720p · 1080p</em></span><span class="modelCheck">✓</span></button>
+              <button class="modelOption" type="button" role="option" data-model="wan3" onclick="chooseVideoModel('wan3')"><span class="modelAvatar">🌌</span><span class="modelOptionText"><strong>Wan 3.0</strong><small>Flexible quality options</small><em>480p · 720p · 1080p</em></span><span class="modelCheck">✓</span></button>
+              <button class="modelOption" type="button" role="option" data-model="omni" onclick="chooseVideoModel('omni')"><span class="modelAvatar">🧠</span><span class="modelOptionText"><strong>Gemini Omni Flash 1.2</strong><small>Text-to-video generation</small><em>360p · 720p · 1080p</em></span><span class="modelCheck">✓</span></button>
+              <button class="modelOption" type="button" role="option" data-model="pixverse7" onclick="chooseVideoModel('pixverse7')"><span class="modelAvatar">🎞️</span><span class="modelOptionText"><strong>PixVerse V7</strong><small>Creative video generation</small><em>Up to 60 seconds</em></span><span class="modelCheck">✓</span></button>
+            </div>
+          </div>
+          <button class="modelMore" id="modelMore" type="button" onclick="toggleMoreModels()">More models <span>⌄</span></button>
+        </div>
+      </div>
     </div>
     <div class="row">
       <label class="videoSelect" style="flex:2;min-width:220px">⏱️ LENGTH · <span id="durationLabel" style="color:#f9a8d4">5 seconds</span>
@@ -898,7 +994,7 @@
 
   <section class="features reveal">
     <div class="feature"><div class="icon">🖼️</div><h3>Free AI images</h3><p>10 free images every day, square, wide or tall. No card needed.</p></div>
-    <div class="feature"><div class="icon">🎬</div><h3>AI video</h3><p>LTX, Kling, Wan and Veo models. Animate your own photos too.</p></div>
+    <div class="feature"><div class="icon">🎬</div><h3>AI video</h3><p>Choose from 10 fal.ai video models, including Kling 3.0, Veo 3.1, Wan 3.0, Gemini Omni and PixVerse V7. Animate your own photos too.</p></div>
     <div class="feature"><div class="icon">🪄</div><h3>AI editing</h3><p>Upload a photo and describe the change, or fine-tune with filters.</p></div>
     <div class="feature"><div class="icon">✨</div><h3>Prompt enhancer</h3><p>Short idea in, rich detailed prompt out. Undo anytime.</p></div>
     <div class="feature"><div class="icon">📚</div><h3>Your library</h3><p>Every creation saved to your account, searchable and ready to edit.</p></div>
@@ -984,13 +1080,24 @@
   </section>
 
 </main>
-<footer>
-  <a href="pricing.html">Pricing</a> ·
-  <a href="terms.html">Terms of Service</a> ·
-  <a href="privacy.html">Privacy Policy</a> ·
-  <a href="refund.html">Refund Policy</a><br>
-  Contact: visionaisupport2@gmail.com<br>
-  ✨ VisionAI · Imagine it. Create it.
+<footer class="va-footer">
+  <div class="va-footer-inner">
+    <div>
+      <div class="va-footer-brand">✨ VisionAI</div>
+      <p class="va-footer-copy">Create AI images, transform photos, generate videos and share your work with a community of creators.</p>
+    </div>
+    <nav class="va-footer-links" aria-label="Footer navigation">
+      <a href="pricing.html">Pricing</a>
+      <a href="terms.html">Terms of Service</a>
+      <a href="privacy.html">Privacy Policy</a>
+      <a href="refund.html">Refund Policy</a>
+      <a class="va-footer-contact" href="mailto:visionaisupport2@gmail.com">Contact support</a>
+    </nav>
+  </div>
+  <div class="va-footer-bottom">
+    <span>© <span id="vaCopyrightYear">2026</span> VisionAI. All rights reserved.</span>
+    <span>Imagine it. Create it.</span>
+  </div>
 </footer>
 
 <button id="topBtn" onclick="window.scrollTo({top:0,behavior:'smooth'})" title="Back to top">↑</button>
@@ -1102,13 +1209,20 @@
     'Timelapse of clouds racing over a desert canyon',
     'A robot walking through a futuristic market, camera following'
   ];
-  const KLING45_LIVE = true; // needs the 'kling45' case in server.js
+  const KLING45_LIVE = true;
+  // Rates are fal.ai public USD/second estimates converted using the existing VisionAI credit formula.
+  // Recheck fal.ai pricing before changing these values or launching paid traffic.
   const VIDEO_OPTIONS = {
-    kling45: { min: 3, max: 45, supported: null, resolutions: ['480p','1080p'], perSec: r => r === '1080p' ? 50 : 15 },
-    ltx:   { max: 10, supported: null,       resolutions: ['480p','720p'],   rate: () => 0.04 },
-    kling: { max: 10, supported: [5,10],     resolutions: ['1080p'],        rate: () => 0.07 },
-    wan:   { max: 15, supported: [5,10,15],  resolutions: ['720p','1080p'], rate: r => r === '1080p' ? 0.15 : 0.10 },
-    veo:   { max: 8,  supported: [4,6,8],    resolutions: ['720p','1080p'], rate: () => 0.15 }
+    ltx:       { min: 1, max: 10, supported: null, resolutions: ['480p','720p'], rate: () => 0.04 },
+    kling:     { min: 1, max: 10, supported: [5,10], resolutions: ['1080p'], rate: () => 0.07 },
+    kling45:   { min: 3, max: 45, supported: null, resolutions: ['480p','1080p'], perSec: r => r === '1080p' ? 50 : 15 },
+    wan:       { min: 1, max: 15, supported: [5,10,15], resolutions: ['720p','1080p'], rate: r => r === '1080p' ? 0.15 : 0.10 },
+    veo:       { min: 1, max: 8, supported: [4,6,8], resolutions: ['720p','1080p'], rate: () => 0.15 },
+    kling3:    { min: 3, max: 15, supported: null, resolutions: ['720p','1080p'], rate: () => 0.126 },
+    kling3pro: { min: 3, max: 15, supported: null, resolutions: ['720p','1080p'], rate: () => 0.168 },
+    wan3:      { min: 2, max: 30, supported: null, resolutions: ['480p','720p','1080p'], rate: r => r === '1080p' ? 0.20 : r === '720p' ? 0.10 : 0.05 },
+    omni:      { min: 3, max: 15, supported: null, resolutions: ['360p','720p','1080p'], rate: r => r === '1080p' ? 0.1229 : r === '720p' ? 0.0819 : 0.0273 },
+    pixverse7: { min: 3, max: 60, supported: null, resolutions: ['480p','720p','1080p','2k'], rate: r => r === '2k' ? 0.2664 : r === '1080p' ? 0.14208 : r === '720p' ? 0.07104 : 0.03552 }
   };
 
   /* ---------- UI helpers ---------- */
@@ -1311,12 +1425,22 @@
     btn.onclick = async () => { await sb.auth.signOut(); location.reload(); };
     loadCredits(data.session.user);
     loadLibrary();
+  }).catch(error => {
+    // A temporary auth/network error must never leave the entire page invisible.
+    console.error('VisionAI session check failed:', error);
+    document.body.style.opacity = '1';
+    const btn = $('accountBtn');
+    if (btn) {
+      btn.textContent = 'Log in / Sign up';
+      btn.onclick = () => location.href = '/login.html';
+    }
   });
 
   /* ---------- Tabs / video options ---------- */
   function fillSelect(id, values, suffix) {
+    const preferred = values.includes('720p') ? '720p' : values.includes('1080p') ? '1080p' : values[0];
     $(id).innerHTML = values.map(v =>
-      '<option value="' + v + '"' + (v === values[values.length - 1] && id === 'videoResolution' ? ' selected' : '') + '>' + v + suffix + '</option>'
+      '<option value="' + v + '"' + (v === preferred && id === 'videoResolution' ? ' selected' : '') + '>' + v + suffix + '</option>'
     ).join('');
   }
   function updateVideoCost() {
@@ -1328,11 +1452,55 @@
     selectedVideoCost = o.perSec ? o.perSec($('videoResolution').value) * actualVideoSeconds
       : Math.ceil(o.rate($('videoResolution').value) * actualVideoSeconds * 125 / 5) * 5;
     $('videoBtn').textContent = 'Generate Video 🎬 ' + selectedVideoCost + ' credits';
+    if ($('currentModelDuration')) $('currentModelDuration').textContent = actualVideoSeconds + 's';
   }
-  function setVideoModel(model, el) {
+  const VIDEO_MODEL_INFO = {
+    ltx: { name:'LTX 13B', icon:'⚡', meta:'Budget generation · 480p / 720p' },
+    kling: { name:'Kling 2.5 Turbo', icon:'🎥', meta:'Fast cinematic generation · 1080p' },
+    kling45: { name:'Kling 4.5 Preview', icon:'🚀', meta:'SOTA preview · Best for animation' },
+    wan: { name:'Wan 2.6', icon:'🌊', meta:'Detailed motion and scenes' },
+    veo: { name:'Veo 3.1 Fast', icon:'👑', meta:'Google video · audio capable' },
+    kling3: { name:'Kling 3.0 Standard', icon:'✨', meta:'High-quality video generation' },
+    kling3pro: { name:'Kling 3.0 Pro', icon:'💎', meta:'Premium detail and motion' },
+    wan3: { name:'Wan 3.0', icon:'🌌', meta:'Flexible quality options' },
+    omni: { name:'Gemini Omni Flash 1.2', icon:'🧠', meta:'Text-to-video generation' },
+    pixverse7: { name:'PixVerse V7', icon:'🎞️', meta:'Creative video generation · up to 60s' }
+  };
+  function toggleModelMenu() {
+    const picker = $('modelPicker');
+    picker.classList.toggle('open');
+    $('modelCurrent').setAttribute('aria-expanded', picker.classList.contains('open') ? 'true' : 'false');
+  }
+  function toggleMoreModels() {
+    const extra = $('modelExtra');
+    const expanded = extra.classList.toggle('hidden') === false;
+    $('modelMore').innerHTML = expanded ? 'Show fewer <span>⌃</span>' : 'More models <span>⌄</span>';
+  }
+  function chooseVideoModel(model) {
+    setVideoModel(model);
+    $('modelPicker').classList.remove('open');
+    $('modelCurrent').setAttribute('aria-expanded','false');
+  }
+  document.addEventListener('click', event => {
+    const picker = $('modelPicker');
+    if (picker && !picker.contains(event.target)) {
+      picker.classList.remove('open');
+      $('modelCurrent').setAttribute('aria-expanded','false');
+    }
+  });
+  function setVideoModel(model) {
     selectedVideoModel = model;
-    document.querySelectorAll('.modelBtn').forEach(b => { b.style.borderColor = ''; b.style.color = ''; });
-    if (el) { el.style.borderColor = '#ec4899'; el.style.color = '#fff'; }
+    const info = VIDEO_MODEL_INFO[model];
+    if (info) {
+      $('currentModelName').textContent = info.name;
+      $('currentModelMeta').textContent = info.meta;
+      $('currentModelAvatar').textContent = info.icon;
+    }
+    document.querySelectorAll('.modelOption').forEach(b => {
+      const active = b.dataset.model === model;
+      b.classList.toggle('selected', active);
+      b.setAttribute('aria-selected', active ? 'true' : 'false');
+    });
     const max = VIDEO_OPTIONS[model].max;
     const slider = $('videoDuration');
     const min = VIDEO_OPTIONS[model].min || 1;
@@ -1346,6 +1514,7 @@
     $('durationTicks').style.cssText = max > 15 ? 'position:relative;height:14px' : '';
     fillSelect('videoResolution', VIDEO_OPTIONS[model].resolutions, '');
     updateVideoCost();
+    $('currentModelDuration').textContent = actualVideoSeconds + 's';
   }
   function setTab(name, el) {
     document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
@@ -1748,6 +1917,7 @@
     const prompt = $('videoPrompt').value.trim();
     if (!prompt) return toast('Type a prompt first');
     if (selectedVideoModel === 'kling45' && !KLING45_LIVE) return toast('Kling 4.5 is coming soon');
+    if (selectedVideoModel === 'omni' && referenceImageUrl) return toast('Gemini Omni Flash 1.2 currently uses text-to-video. Remove the reference image or choose another model.');
     lastPrompt = prompt;
     saveRecent(prompt);
     const { data: { session } } = await sb.auth.getSession();
@@ -1786,7 +1956,7 @@
       addHistory(data.videoUrl, 'video', prompt);
     } catch (e) { busy(false, 'Error: ' + e.message); toast(e.message); }
   }
-  setVideoModel('ltx', document.querySelector('.modelBtn'));
+  setVideoModel('ltx');
 </script>
 <script defer src="/_vercel/insights/script.js"></script>
 <script>
@@ -2428,12 +2598,24 @@
 </script>
 
 
+<script id="va-professional-footer">
+(function () {
+  const year = document.getElementById('vaCopyrightYear');
+  if (year) year.textContent = String(new Date().getFullYear());
+})();
+</script>
+
 <script id="va-navigation-functionality">
 (function () {
   'use strict';
   const navItems = Array.from(document.querySelectorAll('[data-va-nav]'));
   const communityToggle = document.getElementById('vaCommunityToggle');
-  const setActive = name => navItems.forEach(item => item.classList.toggle('active', item.dataset.vaNav === name));
+  const setActive = name => navItems.forEach(item => {
+    const active = item.dataset.vaNav === name;
+    item.classList.toggle('active', active);
+    if (active) item.setAttribute('aria-current', 'page');
+    else item.removeAttribute('aria-current');
+  });
   const closeCommunity = () => {
     if (document.body.classList.contains('community-mode') && communityToggle) communityToggle.click();
   };

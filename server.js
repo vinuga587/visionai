@@ -87,17 +87,22 @@ app.use(express.static(path.join(__dirname, 'public')));
 app.get('/', (req, res) => res.sendFile(path.join(__dirname, 'public', 'index.html')));
 
 function buildVideo(body) {
-  const p = body.prompt;
+  const p = typeof body.prompt === 'string' ? body.prompt.trim() : '';
+  if (!p) throw new Error('A video prompt is required');
+  if (p.length > 20000) throw new Error('Video prompt is too long');
+
   const d = Number(body.duration) || 5;
-  const res = body.resolution || '720p';
+  const requestedResolution = String(body.resolution || '720p').toLowerCase();
   const ar = ['16:9','9:16','1:1'].includes(body.aspect) ? body.aspect : '16:9';
-  const img = typeof body.image === 'string' && body.image.startsWith('https://') ? body.image : null;
+  const img = typeof body.image === 'string' && /^https:\/\//i.test(body.image) ? body.image : null;
   const credits = (rate, secs) => Math.ceil(rate * secs * 125 / 5) * 5;
-  const roundUp = (list, v) => list.find(s => s >= v) || list[list.length - 1];
-  switch (body.model) {
+  const clamp = (value, min, max) => Math.min(max, Math.max(min, Math.round(value)));
+  const roundUp = (list, value) => list.find(s => s >= value) || list[list.length - 1];
+
+  switch (body.model || 'ltx') {
     case 'kling45': {
-      const secs = Math.min(45, Math.max(3, Math.round(d)));
-      const r = res === '480p' ? '480p' : '1080p';
+      const secs = clamp(d, 3, 45);
+      const r = requestedResolution === '480p' ? '480p' : '1080p';
       const cost = (r === '1080p' ? 50 : 15) * secs;
       if (img) return { endpoint: 'kling/v4.5-preview/image-to-video', cost,
         input: { prompt: p, start_image_url: img, duration: secs, resolution: r } };
@@ -113,7 +118,7 @@ function buildVideo(body) {
     }
     case 'wan': {
       const secs = roundUp([5,10,15], d);
-      const r = res === '1080p' ? '1080p' : '720p';
+      const r = requestedResolution === '1080p' ? '1080p' : '720p';
       if (img) return { endpoint: 'wan/v2.6/image-to-video', cost: credits(r === '1080p' ? 0.15 : 0.10, secs),
         input: { prompt: p, image_url: img, duration: secs, resolution: r } };
       return { endpoint: 'wan/v2.6/text-to-video', cost: credits(r === '1080p' ? 0.15 : 0.10, secs),
@@ -121,20 +126,66 @@ function buildVideo(body) {
     }
     case 'veo': {
       const secs = roundUp([4,6,8], d);
-      const r = res === '1080p' ? '1080p' : '720p';
+      const r = requestedResolution === '1080p' ? '1080p' : '720p';
       if (img) return { endpoint: 'fal-ai/veo3.1/fast/image-to-video', cost: credits(0.15, secs),
         input: { prompt: p, image_url: img, duration: secs + 's', resolution: r, aspect_ratio: ar === '1:1' ? '16:9' : ar, generate_audio: true } };
       return { endpoint: 'fal-ai/veo3.1/fast', cost: credits(0.15, secs),
         input: { prompt: p, duration: secs + 's', resolution: r, aspect_ratio: ar === '1:1' ? '16:9' : ar, generate_audio: true } };
     }
-    default: {
-      const secs = Math.min(10, Math.max(1, Math.round(d)));
-      const r = res === '480p' ? '480p' : '720p';
+    case 'kling3':
+    case 'kling3pro': {
+      const pro = body.model === 'kling3pro';
+      const secs = clamp(d, 3, 15);
+      const endpointBase = pro ? 'fal-ai/kling-video/v3/pro' : 'fal-ai/kling-video/v3/standard';
+      const rate = pro ? 0.168 : 0.126; // Native audio enabled.
+      const cost = credits(rate, secs);
+      const input = { prompt: p, duration: String(secs), generate_audio: true };
+      if (img) {
+        input.start_image_url = img;
+        return { endpoint: endpointBase + '/image-to-video', cost, input };
+      }
+      input.aspect_ratio = ar;
+      return { endpoint: endpointBase + '/text-to-video', cost, input };
+    }
+    case 'wan3': {
+      const secs = clamp(d, 2, 30);
+      const r = ['480p','720p','1080p'].includes(requestedResolution) ? requestedResolution : '720p';
+      const rate = r === '1080p' ? 0.20 : r === '720p' ? 0.10 : 0.05;
+      const input = { prompt: p, duration: secs, resolution: r, aspect_ratio: ar, audio: true };
+      if (img) {
+        input.start_image_url = img;
+        return { endpoint: 'alibaba/wan-3.0/image-to-video', cost: credits(rate, secs), input };
+      }
+      return { endpoint: 'alibaba/wan-3.0/text-to-video', cost: credits(rate, secs), input };
+    }
+    case 'omni': {
+      if (img) throw new Error('Gemini Omni Flash 1.2 is currently configured for text-to-video only. Remove the reference image or choose another model.');
+      const secs = clamp(d, 3, 15);
+      const r = requestedResolution === '360p' ? '360p' : requestedResolution === '1080p' ? '1080p' : '720p';
+      const rate = r === '1080p' ? 0.1229 : r === '720p' ? 0.0819 : 0.0273;
+      return { endpoint: 'google/gemini-omni-flash/v1.2/text-to-video', cost: credits(rate, secs),
+        input: { prompt: p, duration: secs, resolution: r, aspect_ratio: ar === '1:1' ? '16:9' : ar } };
+    }
+    case 'pixverse7': {
+      const secs = clamp(d, 3, 60);
+      const r = ['480p','720p','1080p','2k'].includes(requestedResolution) ? requestedResolution : '720p';
+      const rate = r === '2k' ? 0.2664 : r === '1080p' ? 0.14208 : r === '720p' ? 0.07104 : 0.03552;
+      const cost = credits(rate, secs);
+      if (img) return { endpoint: 'pixverse/v7/image-to-video', cost,
+        input: { prompt: p, image_url: img, duration: secs, resolution: r, generate_audio_switch: true } };
+      return { endpoint: 'pixverse/v7/text-to-video', cost,
+        input: { prompt: p, duration: secs, resolution: r, aspect_ratio: ar, generate_audio_switch: true } };
+    }
+    case 'ltx': {
+      const secs = clamp(d, 1, 10);
+      const r = requestedResolution === '480p' ? '480p' : '720p';
       if (img) return { endpoint: 'fal-ai/ltx-video-13b-distilled/image-to-video', cost: credits(0.04, secs),
         input: { prompt: p, image_url: img, resolution: r, aspect_ratio: ar, num_frames: secs * 24 + 1 } };
       return { endpoint: 'fal-ai/ltx-video-13b-distilled', cost: credits(0.04, secs),
         input: { prompt: p, resolution: r, aspect_ratio: ar, num_frames: secs * 24 + 1 } };
     }
+    default:
+      throw new Error('Unsupported video model: ' + String(body.model));
   }
 }
 
