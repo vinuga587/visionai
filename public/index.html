@@ -694,6 +694,7 @@
     <button class="va-nav-item" type="button" data-va-nav="image">Image</button>
     <button class="va-nav-item" type="button" data-va-nav="edit">AI Edit</button>
     <button class="va-nav-item" type="button" data-va-nav="video">Video</button>
+    <button class="va-nav-item" type="button" data-va-nav="voice">Voice</button>
     <button id="vaCommunityToggle" class="va-nav-item va-community-toggle" type="button" data-va-nav="community" aria-expanded="false">Community</button>
     <button class="va-nav-item" type="button" data-va-nav="library">Library</button>
   </nav>
@@ -952,6 +953,7 @@
     <img id="resultImg" class="hidden" onclick="openEditor(this.src)" title="Click to edit">
     <video id="resultVideo" class="hidden" controls autoplay loop></video>
     <div class="actions">
+      <button id="animateBtn" onclick="animateImage(document.getElementById('resultImg').src)" style="background:linear-gradient(135deg,#2563eb,#06b6d4);color:#fff;font-weight:800">🎬 Animate this</button>
       <a id="downloadBtn" download="visionai.png">⬇️ Download</a>
       <button onclick="openEditor(document.getElementById('resultImg').src)">🎨 Edit</button>
       <button onclick="regenerate()">🔁 Regenerate</button>
@@ -1077,6 +1079,70 @@
     </div>
   </section>
 
+
+  <section id="vaVoiceStudio" aria-labelledby="vaVoiceTitle">
+    <div class="va-voice-picker">
+      <div class="va-voice-topline">
+        <h1 id="vaVoiceTitle">Voice</h1>
+        <button class="va-voice-dismiss" type="button" id="vaVoiceDismiss">✧ Dismiss</button>
+      </div>
+
+      <button class="va-voice-current" id="vaVoiceCurrent" type="button" aria-expanded="true" aria-controls="vaVoiceList">
+        <span class="va-voice-avatar va-current-avatar">B</span>
+        <span class="va-current-copy"><strong id="vaCurrentName">Brittney</strong><small id="vaCurrentDescription">Bright · Upbeat · Creator</small></span>
+        <span class="va-voice-chevron">›</span>
+      </button>
+
+      <div class="va-voice-list-head">
+        <span>✧ Recommended voices</span>
+        <span class="va-voice-tools" aria-hidden="true">☷　⟳　×</span>
+      </div>
+
+      <div class="va-voice-list" id="vaVoiceList">
+        <article class="va-voice-option is-selected" data-voice-id="kPzsL2i3teMYv0FxEYQ6" data-voice-name="Brittney" data-voice-description="Bright · Upbeat · Creator">
+          <button class="va-voice-audition" type="button" data-voice-id="kPzsL2i3teMYv0FxEYQ6" data-voice-name="Brittney" aria-label="Play Brittney sample">▶</button>
+          <span class="va-option-avatar va-avatar-b">B</span>
+          <span class="va-option-copy"><strong>Brittney</strong><small>Funny · Best Friend</small></span>
+          <button class="va-voice-use" type="button">✓ Use</button>
+        </article>
+        <article class="va-voice-option" data-voice-id="VCgLBmBjldJmfphyB8sZ" data-voice-name="Liam" data-voice-description="Playful · Storyteller · Male">
+          <button class="va-voice-audition" type="button" data-voice-id="VCgLBmBjldJmfphyB8sZ" data-voice-name="Liam" aria-label="Play Liam sample">▶</button>
+          <span class="va-option-avatar va-avatar-l">L</span>
+          <span class="va-option-copy"><strong>Liam</strong><small>Warm · Conversational</small></span>
+          <button class="va-voice-use" type="button">Use</button>
+        </article>
+        <article class="va-voice-option" data-voice-id="apOzcbHULxCnvWfHPd41" data-voice-name="Tim Hook" data-voice-description="Energetic · Cheerful · Male">
+          <button class="va-voice-audition" type="button" data-voice-id="apOzcbHULxCnvWfHPd41" data-voice-name="Tim Hook" aria-label="Play Tim Hook sample">▶</button>
+          <span class="va-option-avatar va-avatar-t">T</span>
+          <span class="va-option-copy"><strong>Tim Hook</strong><small>Energetic · Cheerful</small></span>
+          <button class="va-voice-use" type="button">Use</button>
+        </article>
+        <article class="va-voice-option" data-voice-id="6OzrBCQf8cjERkYgzSg8" data-voice-name="Jamal" data-voice-description="Casual · Conversational · Male">
+          <button class="va-voice-audition" type="button" data-voice-id="6OzrBCQf8cjERkYgzSg8" data-voice-name="Jamal" aria-label="Play Jamal sample">▶</button>
+          <span class="va-option-avatar va-avatar-j">J</span>
+          <span class="va-option-copy"><strong>Jamal</strong><small>American · Dark and Tough</small></span>
+          <button class="va-voice-use" type="button">Use</button>
+        </article>
+        <article class="va-voice-option" data-voice-id="jqcCZkN6Knx8BJ5TBdYR" data-voice-name="Zara" data-voice-description="Warm · Clear · Female">
+          <button class="va-voice-audition" type="button" data-voice-id="jqcCZkN6Knx8BJ5TBdYR" data-voice-name="Zara" aria-label="Play Zara sample">▶</button>
+          <span class="va-option-avatar va-avatar-z">Z</span>
+          <span class="va-option-copy"><strong>Zara</strong><small>Warm · Clear · Natural</small></span>
+          <button class="va-voice-use" type="button">Use</button>
+        </article>
+        <article class="va-voice-option" data-voice-id="eXpIbVcVbLo8ZJQDlDnl" data-voice-name="Siren" data-voice-description="Relaxed · Natural · Female">
+          <button class="va-voice-audition" type="button" data-voice-id="eXpIbVcVbLo8ZJQDlDnl" data-voice-name="Siren" aria-label="Play Siren sample">▶</button>
+          <span class="va-option-avatar va-avatar-s">S</span>
+          <span class="va-option-copy"><strong>Siren</strong><small>Relaxed · Natural</small></span>
+          <button class="va-voice-use" type="button">Use</button>
+        </article>
+      </div>
+
+      <div class="va-voice-tip"><span>ⓘ</span> Preview a voice before using it. AI voice auditions are <strong>free</strong>.</div>
+      <div id="vaVoicePreviewStatus" class="va-voice-status" role="status" aria-live="polite">Choose a voice, then press ▶ to hear a sample.</div>
+      <audio id="vaVoicePreviewAudio" controls preload="none" hidden></audio>
+    </div>
+  </section>
+
 </main>
 <footer class="va-footer">
   <div class="va-footer-inner">
@@ -1108,6 +1174,7 @@
   <div class="actions" style="margin-top:0">
     <a id="lightboxDownload" download>⬇️ Download</a>
     <button id="lightboxEdit">🎨 Edit</button>
+    <button id="lightboxAnimate">🎬 Animate this</button>
     <button onclick="closeLightbox()">✕ Close</button>
   </div>
 </div>
@@ -1683,6 +1750,8 @@
     $('lightboxDownload').download = kind === 'video' ? 'visionai.mp4' : 'visionai.png';
     $('lightboxEdit').style.display = kind === 'video' ? 'none' : '';
     $('lightboxEdit').onclick = () => { closeLightbox(); openEditor(url); };
+    $('lightboxAnimate').style.display = kind === 'video' ? 'none' : '';
+    $('lightboxAnimate').onclick = () => { closeLightbox(); animateImage(url); };
     $('lightbox').classList.add('open');
     document.body.style.overflow = 'hidden';
   }
@@ -1702,6 +1771,32 @@
     toast('Reference image set 🎬 Describe how it should move');
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
+  /* ---------- Animate this ---------- */
+  // Only sets up the Video page. Nothing is generated or charged until the user presses Generate.
+  let animating = false;
+  async function animateImage(url) {
+    if (!url || animating || requireLogin()) return;
+    animating = true;
+    try {
+      // the video server needs a web address, so a freshly made picture is uploaded first
+      if (!url.startsWith('https://')) {
+        toast('Preparing your picture...');
+        const blob = await (await fetch(url)).blob();
+        const path = window.currentUser.id + '/ref-' + Date.now() + (blob.type.includes('png') ? '.png' : '.jpg');
+        const { error } = await sb.storage.from('creations').upload(path, blob, { contentType: blob.type });
+        if (error) throw error;
+        url = sb.storage.from('creations').getPublicUrl(path).data.publicUrl;
+      }
+      if (selectedVideoModel === 'omni') chooseVideoModel('ltx'); // Omni cannot use a picture
+      if (window.vaGoToCreate) window.vaGoToCreate('video');
+      setReference(url);
+    } catch (e) { toast('Could not prepare the picture: ' + e.message); }
+    finally { animating = false; }
+  }
+  new MutationObserver(() => {
+    $('animateBtn').style.display = $('resultImg').classList.contains('hidden') ? 'none' : '';
+  }).observe($('resultImg'), { attributes: true, attributeFilter: ['class'] });
+
   async function useEditorAsReference() {
     if (requireLogin()) return;
     let url = editorUrl;
@@ -1943,6 +2038,7 @@
       });
       const data = await res.json();
       if (window.currentUser) loadCredits(window.currentUser);
+      if (res.status === 402 && confirm((data.error || 'Not enough credits.') + '\n\nSee the pricing plans?')) location.href = 'pricing.html';
       if (!res.ok) throw new Error(data.error || 'Video failed');
       lastResultKind = 'video';
       $('result').style.display = 'block';
@@ -2626,7 +2722,7 @@
   function showHome() {
     closeCommunity();
     document.body.classList.add('va-home-mode');
-    document.body.classList.remove('va-create-mode');
+    document.body.classList.remove('va-create-mode', 'va-voice-mode');
     window.vaActiveNav = 'home';
     setActive('home');
     document.title = 'VisionAI — Imagine it. Create it.';
@@ -2637,9 +2733,12 @@
     closeCommunity();
     document.body.classList.remove('va-home-mode');
     document.body.classList.add('va-create-mode');
+    document.body.classList.toggle('va-voice-mode', name === 'voice');
     window.vaActiveNav = name;
     setActive(name);
     document.title = 'VisionAI — Create anything';
+
+    if (name === 'voice') { window.scrollTo({ top: 0, behavior: 'smooth' }); return; }
 
     if (name === 'image' || name === 'edit' || name === 'video') {
       if (typeof setTabByName === 'function') setTabByName(name);
@@ -2698,6 +2797,265 @@
   document.addEventListener('click', event => {
     if (moreMenu && moreMenu.open && !moreMenu.contains(event.target)) moreMenu.open = false;
   });
+})();
+</script>
+
+<!-- VisionAI studio design for Image, AI Edit, Video, Library and Community. The home page is not affected.
+     Delete from here to the closing script tag to undo. -->
+<style id="va-studio-styles">
+  body.va-create-mode:not(.community-mode) main{max-width:1240px;padding-top:30px}
+  body.va-create-mode:not(.community-mode) main>.badge,body.va-create-mode:not(.community-mode) main>h1,
+  body.va-create-mode:not(.community-mode) main>.sub,body.va-create-mode:not(.community-mode) main>.stats,
+  body.va-create-mode:not(.community-mode) #vuTicker{display:none!important}
+
+  .va-tool-head{display:flex;align-items:center;gap:16px;text-align:left;margin-bottom:20px}
+  .va-tool-icon{flex:none;width:56px;height:56px;display:grid;place-items:center;font-size:27px;border-radius:18px;background:linear-gradient(135deg,var(--t1),var(--t2));box-shadow:0 12px 32px color-mix(in srgb,var(--t2) 45%,transparent)}
+  .va-tool-head h2{font-size:clamp(24px,4vw,34px);letter-spacing:-.02em;margin:0}
+  .va-tool-head p{color:#a5a5c0;font-size:14px;margin-top:4px}
+  body.va-create-mode main>.tabs{display:none}
+
+  .va-work{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:22px;align-items:start;--t1:#7c3aed;--t2:#db2777}
+  .va-work .panel{margin:0;max-width:none}
+  .va-preview{position:sticky;top:90px;min-height:520px;display:flex;flex-direction:column;justify-content:center;padding:22px;border-radius:30px;text-align:center;
+    border:1px solid rgba(255,255,255,.1);background:radial-gradient(500px circle at 50% 0,color-mix(in srgb,var(--t1) 20%,transparent),transparent 70%),rgba(14,14,25,.75)}
+  .va-preview #result{margin-top:0}
+  .va-preview #resultImg,.va-preview #resultVideo{max-height:62vh}
+  .va-preview #status:empty{display:none}
+  .va-empty b{display:block;font-size:54px;margin-bottom:14px}
+  .va-empty strong{display:block;font-size:20px;margin-bottom:8px}
+  .va-empty span{display:block;color:#8b8bb0;font-size:14px;line-height:1.7}
+  .va-preview:has(#result[style*="display: block"]) .va-empty,.va-preview:has(#spinner[style*="display: block"]) .va-empty{display:none}
+
+  .va-work .gen{background:linear-gradient(135deg,var(--t1),var(--t2));font-size:17px;min-height:56px}
+  .va-work textarea{min-height:120px;font-size:16px}
+  .va-work #panel-video .row>label:first-child{flex-basis:100%!important}
+  .va-work #drop{min-height:190px;display:flex;align-items:center;justify-content:center}
+  body.va-create-mode #historyWrap{margin-top:48px;padding:26px;border-radius:28px;border:1px solid rgba(255,255,255,.09);background:rgba(14,14,25,.7)}
+  body.va-create-mode #history{grid-template-columns:repeat(auto-fill,minmax(210px,1fr))}
+
+  body.community-mode main{max-width:1280px}
+  body.community-mode .va-community-heading{display:flex;flex-wrap:wrap;gap:20px;align-items:center;justify-content:space-between;text-align:left;padding:34px;border-radius:30px;border:1px solid rgba(196,181,253,.22);
+    background:radial-gradient(600px circle at 0 0,rgba(124,58,237,.35),transparent 70%),radial-gradient(500px circle at 100% 100%,rgba(219,39,119,.28),transparent 70%),rgba(14,14,25,.8)}
+  body.community-mode .va-community-heading-copy{margin:0;text-align:left;flex:1;min-width:240px}
+  body.community-mode .va-community-eyebrow{justify-content:flex-start}
+  body.community-mode .va-community-heading-copy *{text-align:left;margin-left:0;margin-right:0}
+  body.community-mode .va-community-heading .va-upload-cta{position:static}
+  body.community-mode .va-community-grid{gap:18px}
+  body.community-mode .va-community-grid>*{transition:transform .2s,box-shadow .2s}
+  body.community-mode .va-community-grid>*:hover{transform:translateY(-6px);box-shadow:0 22px 50px rgba(124,58,237,.3)}
+
+  @media(max-width:980px){
+    .va-work{grid-template-columns:1fr}
+    .va-preview{position:static;min-height:0}
+    .va-preview:not(:has(#result[style*="display: block"])):not(:has(#spinner[style*="display: block"])){padding:26px}
+  }
+</style>
+<script id="va-studio-functionality">
+(function () {
+  'use strict';
+  const panels = ['panel-image', 'panel-edit', 'panel-video'].map(id => document.getElementById(id));
+  const extras = ['spinner', 'progressWrap', 'status', 'result'].map(id => document.getElementById(id));
+  if (panels.concat(extras).some(el => !el)) return; // page layout changed: leave it as it was
+
+  const INFO = {
+    'panel-image': ['🖼️', 'Image Studio', 'Describe a picture and watch it appear.', '#7c3aed', '#db2777', 'Your picture appears here'],
+    'panel-edit': ['🪄', 'AI Edit Studio', 'Upload a photo and say what to change.', '#db2777', '#f97316', 'Your edited photo appears here'],
+    'panel-video': ['🎬', 'Video Studio', 'Turn a sentence or a photo into a video.', '#2563eb', '#06b6d4', 'Your video appears here']
+  };
+
+  const head = document.createElement('div');
+  head.className = 'va-tool-head';
+  head.innerHTML = '<div class="va-tool-icon"></div><div><h2></h2><p></p></div>';
+  const work = document.createElement('div');
+  work.className = 'va-work';
+  const left = document.createElement('div');
+  const preview = document.createElement('div');
+  preview.className = 'va-preview';
+  preview.setAttribute('aria-live', 'polite');
+  const empty = document.createElement('div');
+  empty.className = 'va-empty';
+  empty.innerHTML = '<b></b><strong></strong><span>Write your idea, then press Generate.</span>';
+
+  panels[0].before(head, work);
+  left.append(...panels);
+  preview.append(empty, ...extras);
+  work.append(left, preview);
+  // the Home view hides everything in <main>; the heading and workspace follow the same rule
+
+  function update() {
+    const open = panels.find(p => !p.classList.contains('hidden')) || panels[0];
+    const [icon, title, text, c1, c2, waiting] = INFO[open.id];
+    head.querySelector('.va-tool-icon').textContent = icon;
+    head.querySelector('h2').textContent = title;
+    head.querySelector('p').textContent = text;
+    [head, work].forEach(el => { el.style.setProperty('--t1', c1); el.style.setProperty('--t2', c2); });
+    empty.querySelector('b').textContent = icon;
+    empty.querySelector('strong').textContent = waiting;
+    empty.querySelector('span').textContent = open.id === 'panel-edit'
+      ? 'Add a photo, describe the change, then press AI Edit.' : 'Write your idea, then press Generate.';
+  }
+  const watch = new MutationObserver(update);
+  panels.forEach(p => watch.observe(p, { attributes: true, attributeFilter: ['class'] }));
+  // on phones the preview sits below the controls, so bring it into view while creating
+  const spinner = extras[0];
+  new MutationObserver(() => {
+    if (spinner.style.display === 'block' && window.matchMedia('(max-width: 980px)').matches) preview.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }).observe(spinner, { attributes: true, attributeFilter: ['style'] });
+  update();
+})();
+</script>
+<!-- VisionAI style toggles: tapping a style or camera move highlights it instead of typing words into the box.
+     The chosen styles are still sent when you generate. Delete from here to the closing script tag to undo. -->
+<style id="va-toggle-styles">
+  .chip.va-on,.chip.va-on:hover{color:#fff;border-color:#f9a8d4;background:linear-gradient(135deg,#7c3aed,#db2777);box-shadow:0 0 22px rgba(219,39,119,.55)}
+  .chip.va-on::after{content:' ✓';font-weight:900}
+</style>
+<script id="va-toggle-functionality">
+(function () {
+  'use strict';
+  const picked = { prompt: new Map(), editPrompt: new Map(), videoPrompt: new Map() }; // chip -> words sent to the AI
+
+  document.querySelectorAll('.chip[onclick]').forEach(chip => {
+    const match = chip.getAttribute('onclick').match(/^(?:addStyle|setPrompt)\('(prompt|editPrompt|videoPrompt)','([^']*)'\)$/);
+    if (!match) return; // idea chips keep working as before
+    const [, id, words] = match;
+    chip.removeAttribute('onclick');
+    chip.setAttribute('role', 'button');
+    chip.setAttribute('tabindex', '0');
+    chip.setAttribute('aria-pressed', 'false');
+    const toggle = () => {
+      const on = !picked[id].has(chip);
+      if (on) picked[id].set(chip, words); else picked[id].delete(chip);
+      chip.classList.toggle('va-on', on);
+      chip.setAttribute('aria-pressed', String(on));
+    };
+    chip.addEventListener('click', toggle);
+    chip.addEventListener('keydown', e => {
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(); }
+    });
+  });
+
+  // "Recent prompts" should remember only what the person typed
+  let typed = null;
+  const originalSave = window.saveRecent;
+  window.saveRecent = prompt => originalSave(typed || prompt);
+
+  // Add the chosen styles only while the request is being built, then put the box back.
+  function withStyles(name, id, allowStyleOnly) {
+    const original = window[name];
+    window[name] = function () {
+      const box = document.getElementById(id);
+      const before = box.value;
+      const base = before.trim().replace(/,\s*$/, '');
+      const extra = Array.from(picked[id].values()).join(', ');
+      if (!extra || (!base && !allowStyleOnly)) return original.apply(this, arguments);
+      box.value = base ? base + ', ' + extra : extra;
+      typed = base || null;
+      try { return original.apply(this, arguments); } // reads the box before its first pause
+      finally { box.value = before; typed = null; }
+    };
+  }
+  withStyles('generateImage', 'prompt', false);
+  withStyles('generateVideo', 'videoPrompt', false);
+  withStyles('editImage', 'editPrompt', true); // a quick edit can be used on its own
+
+  const originalClear = window.clearPrompt;
+  window.clearPrompt = id => {
+    originalClear(id);
+    Array.from(picked[id] ? picked[id].keys() : []).forEach(chip => chip.click());
+  };
+})();
+</script>
+
+<style id="va-voice-studio-styles">
+  #vaVoiceStudio{display:none}
+  body.va-voice-mode main{max-width:850px!important;padding:34px 22px!important}
+  body.va-voice-mode main>*:not(#vaVoiceStudio){display:none!important}
+  body.va-voice-mode #vaVoiceStudio{display:block}
+  .va-voice-picker{max-width:620px;margin:0 auto;padding:18px;background:#fff;color:#171717;border:1px solid #e8e8ec;border-radius:18px;box-shadow:0 18px 55px rgba(0,0,0,.2)}
+  .va-voice-topline{display:flex;align-items:center;justify-content:space-between;margin:0 2px 14px}
+  .va-voice-topline h1{font-size:15px;font-weight:650;margin:0;color:#171717;letter-spacing:0}
+  .va-voice-dismiss{border:0;background:transparent;color:#555;font-size:12px;cursor:pointer;padding:5px 8px}
+  .va-voice-current{width:100%;display:flex;align-items:center;gap:12px;padding:9px 13px;border:1px solid #dedee4;border-radius:13px;background:#fff;color:#171717;text-align:left;cursor:pointer}
+  .va-voice-avatar,.va-option-avatar{width:34px;height:34px;display:grid;place-items:center;flex:none;border-radius:50%;color:#fff;font-weight:800;background:linear-gradient(135deg,#777,#252535)}
+  .va-current-avatar{background:linear-gradient(135deg,#7e667b,#26232c)}
+  .va-current-copy,.va-option-copy{display:flex;flex:1;min-width:0;flex-direction:column;gap:3px}
+  .va-current-copy strong{font-size:14px;font-weight:650}
+  .va-current-copy small{font-size:11px;color:#777}
+  .va-voice-chevron{font-size:25px;color:#888;line-height:1}
+  .va-voice-list-head{display:flex;justify-content:space-between;align-items:center;margin:18px 5px 10px;color:#777;font-size:13px}
+  .va-voice-tools{font-size:15px;color:#888}
+  .va-voice-list{border:1px solid #e6e6ea;border-radius:14px;overflow:hidden;background:#fff}
+  .va-voice-option{display:flex;align-items:center;gap:11px;padding:9px 10px;min-height:58px;border-bottom:1px solid #f0f0f2;transition:background .15s}
+  .va-voice-option:last-child{border-bottom:0}
+  .va-voice-option:hover,.va-voice-option.is-selected{background:#fafafa}
+  .va-voice-audition{width:34px;height:34px;border:0;border-radius:50%;background:#444;color:white;display:grid;place-items:center;cursor:pointer;font-size:12px;flex:none}
+  .va-voice-audition:disabled{opacity:.55;cursor:wait}
+  .va-option-avatar{width:34px;height:34px}
+  .va-avatar-b{background:linear-gradient(135deg,#c18d7c,#302c36)}
+  .va-avatar-l{background:linear-gradient(135deg,#4c6e89,#222c3a)}
+  .va-avatar-t{background:linear-gradient(135deg,#c18b7e,#513a42)}
+  .va-avatar-j{background:linear-gradient(135deg,#6e777c,#252b32)}
+  .va-avatar-z{background:linear-gradient(135deg,#b17d9e,#433044)}
+  .va-avatar-s{background:linear-gradient(135deg,#7195a5,#293d50)}
+  .va-option-copy strong{font-size:13px;font-weight:650;color:#222}
+  .va-option-copy small{font-size:11px;color:#858585}
+  .va-voice-use{border:0;border-radius:9px;background:transparent;color:#333;font-size:12px;font-weight:650;padding:9px 12px;cursor:pointer;white-space:nowrap}
+  .va-voice-option.is-selected .va-voice-use{background:#151515;color:#fff}
+  .va-voice-tip{display:flex;align-items:center;gap:8px;margin-top:12px;padding:12px 13px;border-radius:12px;background:#f4f4f5;color:#424242;font-size:12px}
+  .va-voice-tip span{font-size:16px}
+  .va-voice-status{margin:12px 2px 0;color:#777;font-size:11px;min-height:16px}
+  #vaVoicePreviewAudio{display:block;width:100%;margin:12px 0 0}
+  @media(max-width:600px){body.va-voice-mode main{padding:20px 10px!important}.va-voice-picker{padding:13px}.va-voice-option{gap:8px;padding:8px}.va-option-copy small{font-size:10px}}
+</style>
+<script id="va-voice-preview-functionality">
+(function(){
+  const options=[...document.querySelectorAll('.va-voice-option')];
+  const status=document.getElementById('vaVoicePreviewStatus');
+  const player=document.getElementById('vaVoicePreviewAudio');
+  const currentName=document.getElementById('vaCurrentName');
+  const currentDescription=document.getElementById('vaCurrentDescription');
+  const currentAvatar=document.querySelector('.va-current-avatar');
+  const currentButton=document.getElementById('vaVoiceCurrent');
+  const dismiss=document.getElementById('vaVoiceDismiss');
+  if(!options.length||!status||!player)return;
+  let activeButton=null;
+  function setStatus(message){status.textContent=message;}
+  function selectVoice(option){
+    options.forEach(o=>o.classList.toggle('is-selected',o===option));
+    currentName.textContent=option.dataset.voiceName;
+    currentDescription.textContent=option.dataset.voiceDescription;
+    currentAvatar.textContent=option.dataset.voiceName.charAt(0);
+    currentButton.setAttribute('aria-expanded','true');
+    setStatus(option.dataset.voiceName+' selected. Press ▶ to preview, or choose another voice.');
+  }
+  options.forEach(option=>{
+    option.querySelector('.va-voice-use').addEventListener('click',()=>selectVoice(option));
+    option.querySelector('.va-voice-audition').addEventListener('click',async event=>{
+      const button=event.currentTarget;
+      const session=typeof sb!=='undefined'?await sb.auth.getSession():null;
+      const accessToken=session?.data?.session?.access_token;
+      if(!accessToken){setStatus('Please log in to audition voices.');return;}
+      options.forEach(o=>o.querySelector('.va-voice-audition').disabled=true);
+      if(activeButton)activeButton.textContent='▶';
+      activeButton=button;button.textContent='…';
+      setStatus('Creating a short voice sample…');
+      player.pause();player.removeAttribute('src');player.hidden=true;
+      try{
+        const response=await fetch('/voice-preview',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+accessToken},body:JSON.stringify({voiceId:button.dataset.voiceId})});
+        const data=await response.json();
+        if(!response.ok)throw new Error(data.error||'Could not create voice sample.');
+        player.src=data.audioUrl;player.hidden=false;await player.play();
+        button.textContent='Ⅱ';selectVoice(option);
+        setStatus(option.dataset.voiceName+' sample is playing. Free voice preview — no credits used.');
+        player.onended=()=>{button.textContent='▶';setStatus('Preview finished. Choose another voice to compare.');};
+      }catch(error){button.textContent='▶';setStatus(error.message||'Preview failed.');}
+      finally{options.forEach(o=>o.querySelector('.va-voice-audition').disabled=false);}
+    });
+  });
+  currentButton.addEventListener('click',()=>{const list=document.getElementById('vaVoiceList');list.hidden=!list.hidden;currentButton.setAttribute('aria-expanded',String(!list.hidden));});
+  dismiss.addEventListener('click',()=>{document.body.classList.remove('va-voice-mode');});
+  player.addEventListener('pause',()=>{if(activeButton&&player.ended===false)activeButton.textContent='▶';});
 })();
 </script>
 

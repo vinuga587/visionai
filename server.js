@@ -340,6 +340,48 @@ app.post('/ai-edit', async (req, res) => {
   }
 });
 
+
+// Free voice auditions. Previews do not deduct user credits.
+const VOICE_PREVIEW_VOICES = new Set([
+  'kPzsL2i3teMYv0FxEYQ6', // Brittney
+  'VCgLBmBjldJmfphyB8sZ', // Liam
+  'apOzcbHULxCnvWfHPd41', // Tim Hook
+  '6OzrBCQf8cjERkYgzSg8', // Jamal
+  'jqcCZkN6Knx8BJ5TBdYR', // Zara
+  'eXpIbVcVbLo8ZJQDlDnl'  // Siren
+]);
+
+app.post('/voice-preview', async (req, res) => {
+  try {
+    // Keep previews limited to signed-in users, but never charge credits.
+    const user = await getUser(req);
+    if (!user) return res.status(401).json({ error: 'Please log in to preview voices.' });
+
+    const voiceId = typeof req.body.voiceId === 'string' ? req.body.voiceId : '';
+    if (!VOICE_PREVIEW_VOICES.has(voiceId)) {
+      return res.status(400).json({ error: 'That voice is not available for preview.' });
+    }
+
+    const result = await fal.subscribe('elevenlabs/tts/eleven-v4', {
+      input: {
+        text: "Hey there! I'm a voice in VisionAI. Listen to how I sound, then choose me for your next creation.",
+        voice: voiceId,
+        stability: 0.5,
+        similarity_boost: 0.75,
+        output_format: 'mp3_44100_128',
+        apply_text_normalization: 'auto'
+      }
+    });
+
+    const audioUrl = result.data?.audio?.url;
+    if (!audioUrl) throw new Error('The voice preview did not return an audio file.');
+    res.json({ audioUrl, free: true });
+  } catch (err) {
+    console.error('Voice preview error:', err.message);
+    res.status(500).json({ error: err.message || 'Voice preview failed. Please try again.' });
+  }
+});
+
 app.post('/generate', async (req, res) => {
   let user = null, charged = false, job = null;
   try {
