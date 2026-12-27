@@ -220,7 +220,10 @@
   }
 
   /* Premium video-model picker */
-  .modelPicker{position:relative;width:100%;margin-top:16px;z-index:15}
+  /* Keep the entire video panel above the Library while the model menu is open.
+     A child's z-index cannot escape a lower-painted parent stacking context. */
+  #panel-video.modelPickerLayer{position:relative;z-index:120;overflow:visible}
+  .modelPicker{position:relative;width:100%;margin-top:16px;z-index:130}
   .modelPickerLabel{display:flex;justify-content:space-between;align-items:center;margin-bottom:9px;color:var(--dim);font-size:11px;font-weight:850;letter-spacing:1px}
   .modelPickerLabel span{font-size:10px;color:#c4b5fd;background:rgba(124,58,237,.15);border:1px solid rgba(167,139,250,.2);padding:4px 8px;border-radius:99px}
   .modelCurrent{width:100%;display:flex;align-items:center;gap:12px;text-align:left;padding:11px 14px;border:1px solid rgba(167,139,250,.35);border-radius:15px;background:linear-gradient(110deg,rgba(35,31,54,.96),rgba(18,18,30,.96));color:#fff;cursor:pointer;transition:.2s;box-shadow:0 8px 24px rgba(0,0,0,.18)}
@@ -243,8 +246,6 @@
   .modelOptionText em{align-self:flex-start;font-size:9px;font-style:normal;color:#c4b5fd;background:rgba(124,58,237,.14);padding:3px 6px;border-radius:5px;margin-top:2px}
   .modelCheck{font-size:17px;color:#fff;opacity:0;margin:0 4px}
   .modelOption.selected .modelCheck{opacity:1}
-  .modelMore{width:100%;display:flex;justify-content:space-between;align-items:center;padding:10px 12px 7px;margin-top:3px;border:0;border-top:1px solid rgba(255,255,255,.07);background:none;color:#b8b8ca;font-size:12px;font-weight:700;cursor:pointer}
-  .modelMore:hover{color:#fff}
   @media(max-width:600px){.modelDropdown{max-height:55vh}.modelCurrentText small{font-size:10px}.modelOption{gap:9px;padding:9px 7px}}
 </style>
 
@@ -916,14 +917,11 @@
             <button class="modelOption" type="button" role="option" data-model="wan" onclick="chooseVideoModel('wan')"><span class="modelAvatar">🌊</span><span class="modelOptionText"><strong>Wan 2.6</strong><small>Detailed motion and scenes</small><em>720p · 1080p</em></span><span class="modelCheck">✓</span></button>
             <button class="modelOption" type="button" role="option" data-model="veo" onclick="chooseVideoModel('veo')"><span class="modelAvatar">👑</span><span class="modelOptionText"><strong>Veo 3.1 Fast</strong><small>Google video · audio capable</small><em>720p · 1080p</em></span><span class="modelCheck">✓</span></button>
             <button class="modelOption" type="button" role="option" data-model="kling3" onclick="chooseVideoModel('kling3')"><span class="modelAvatar">✨</span><span class="modelOptionText"><strong>Kling 3.0 Standard</strong><small>High-quality video generation</small><em>720p · 1080p</em></span><span class="modelCheck">✓</span></button>
-            <div class="modelExtra hidden" id="modelExtra">
-              <button class="modelOption" type="button" role="option" data-model="kling3pro" onclick="chooseVideoModel('kling3pro')"><span class="modelAvatar">💎</span><span class="modelOptionText"><strong>Kling 3.0 Pro</strong><small>Premium detail and motion</small><em>720p · 1080p</em></span><span class="modelCheck">✓</span></button>
-              <button class="modelOption" type="button" role="option" data-model="wan3" onclick="chooseVideoModel('wan3')"><span class="modelAvatar">🌌</span><span class="modelOptionText"><strong>Wan 3.0</strong><small>Flexible quality options</small><em>480p · 720p · 1080p</em></span><span class="modelCheck">✓</span></button>
-              <button class="modelOption" type="button" role="option" data-model="omni" onclick="chooseVideoModel('omni')"><span class="modelAvatar">🧠</span><span class="modelOptionText"><strong>Gemini Omni Flash 1.2</strong><small>Text-to-video generation</small><em>360p · 720p · 1080p</em></span><span class="modelCheck">✓</span></button>
-              <button class="modelOption" type="button" role="option" data-model="pixverse7" onclick="chooseVideoModel('pixverse7')"><span class="modelAvatar">🎞️</span><span class="modelOptionText"><strong>PixVerse V7</strong><small>Creative video generation</small><em>Up to 60 seconds</em></span><span class="modelCheck">✓</span></button>
-            </div>
+            <button class="modelOption" type="button" role="option" data-model="kling3pro" onclick="chooseVideoModel('kling3pro')"><span class="modelAvatar">💎</span><span class="modelOptionText"><strong>Kling 3.0 Pro</strong><small>Premium detail and motion</small><em>720p · 1080p</em></span><span class="modelCheck">✓</span></button>
+            <button class="modelOption" type="button" role="option" data-model="wan3" onclick="chooseVideoModel('wan3')"><span class="modelAvatar">🌌</span><span class="modelOptionText"><strong>Wan 3.0</strong><small>Flexible quality options</small><em>480p · 720p · 1080p</em></span><span class="modelCheck">✓</span></button>
+            <button class="modelOption" type="button" role="option" data-model="omni" onclick="chooseVideoModel('omni')"><span class="modelAvatar">🧠</span><span class="modelOptionText"><strong>Gemini Omni Flash 1.2</strong><small>Text-to-video generation</small><em>360p · 720p · 1080p</em></span><span class="modelCheck">✓</span></button>
+            <button class="modelOption" type="button" role="option" data-model="pixverse7" onclick="chooseVideoModel('pixverse7')"><span class="modelAvatar">🎞️</span><span class="modelOptionText"><strong>PixVerse V7</strong><small>Creative video generation</small><em>Up to 60 seconds</em></span><span class="modelCheck">✓</span></button>
           </div>
-          <button class="modelMore" id="modelMore" type="button" onclick="toggleMoreModels()">More models <span>⌄</span></button>
         </div>
       </div>
     </div>
@@ -1466,26 +1464,30 @@
     omni: { name:'Gemini Omni Flash 1.2', icon:'🧠', meta:'Text-to-video generation' },
     pixverse7: { name:'PixVerse V7', icon:'🎞️', meta:'Creative video generation · up to 60s' }
   };
-  function toggleModelMenu() {
+  function setModelMenuOpen(open) {
     const picker = $('modelPicker');
-    picker.classList.toggle('open');
-    $('modelCurrent').setAttribute('aria-expanded', picker.classList.contains('open') ? 'true' : 'false');
+    picker.classList.toggle('open', open);
+    // Raise the whole panel above the later Library section, not just the dropdown.
+    $('panel-video').classList.toggle('modelPickerLayer', open);
+    $('modelCurrent').setAttribute('aria-expanded', open ? 'true' : 'false');
   }
-  function toggleMoreModels() {
-    const extra = $('modelExtra');
-    const expanded = extra.classList.toggle('hidden') === false;
-    $('modelMore').innerHTML = expanded ? 'Show fewer <span>⌃</span>' : 'More models <span>⌄</span>';
+  function toggleModelMenu() {
+    setModelMenuOpen(!$('modelPicker').classList.contains('open'));
   }
   function chooseVideoModel(model) {
     setVideoModel(model);
-    $('modelPicker').classList.remove('open');
-    $('modelCurrent').setAttribute('aria-expanded','false');
+    setModelMenuOpen(false);
   }
   document.addEventListener('click', event => {
     const picker = $('modelPicker');
-    if (picker && !picker.contains(event.target)) {
-      picker.classList.remove('open');
-      $('modelCurrent').setAttribute('aria-expanded','false');
+    if (picker && !picker.contains(event.target) && picker.classList.contains('open')) {
+      setModelMenuOpen(false);
+    }
+  });
+  document.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && $('modelPicker')?.classList.contains('open')) {
+      setModelMenuOpen(false);
+      $('modelCurrent').focus();
     }
   });
   function setVideoModel(model) {
