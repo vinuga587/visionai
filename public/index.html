@@ -1427,6 +1427,17 @@
     }
   }
   window.setTheme = setTheme;
+
+  // Wire the theme choices to the theme switcher. Event delegation also
+  // supports clicks on the swatch or label nested inside each button.
+  document.addEventListener('click', event => {
+    const choice = event.target.closest('[data-theme-choice]');
+    if (!choice) return;
+    setTheme(choice.dataset.themeChoice);
+    const menu = choice.closest('.va-more-menu');
+    if (menu) menu.open = false;
+  });
+
   let savedTheme = 'default';
   try {
     savedTheme = localStorage.getItem('visionai-theme') || '';
