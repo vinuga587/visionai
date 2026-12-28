@@ -341,44 +341,76 @@ app.post('/ai-edit', async (req, res) => {
 });
 
 
-// Free voice auditions. Previews do not deduct user credits.
-const VOICE_PREVIEW_VOICES = new Set([
-  'kPzsL2i3teMYv0FxEYQ6', // Brittney
-  'VCgLBmBjldJmfphyB8sZ', // Liam
-  'apOzcbHULxCnvWfHPd41', // Tim Hook
-  '6OzrBCQf8cjERkYgzSg8', // Jamal
-  'jqcCZkN6Knx8BJ5TBdYR', // Zara
-  'eXpIbVcVbLo8ZJQDlDnl'  // Siren
-]);
+// Voice audition playback is served from static files in public/examples.
+// This endpoint intentionally never calls fal.ai, so previews are free for both
+// VisionAI users and the platform owner.
+app.post('/voice-preview', (req, res) => {
+  return res.status(410).json({
+    error: 'Voice previews are now served as local MP3 files. No API generation is needed.'
+  });
+});
 
-app.post('/voice-preview', async (req, res) => {
+// ElevenLabs v4 text-to-speech generation. Actual speech generation uses VisionAI credits.
+app.post('/speech', async (req, res) => {
+  let user = null;
+  let charged = false;
+  let creditsToCharge = 0;
   try {
-    // Keep previews limited to signed-in users, but never charge credits.
-    const user = await getUser(req);
-    if (!user) return res.status(401).json({ error: 'Please log in to preview voices.' });
+    user = await getUser(req);
+    if (!user) return res.status(401).json({ error: 'Please log in to generate speech.' });
 
-    const voiceId = typeof req.body.voiceId === 'string' ? req.body.voiceId : '';
-    if (!VOICE_PREVIEW_VOICES.has(voiceId)) {
-      return res.status(400).json({ error: 'That voice is not available for preview.' });
+    const text = typeof req.body?.text === 'string' ? req.body.text.trim() : '';
+    if (!text) return res.status(400).json({ error: 'Please enter text to convert to speech.' });
+    if (text.length > 5000) return res.status(400).json({ error: 'ElevenLabs v4 supports up to 5,000 characters per request.' });
+
+    const voiceId = typeof req.body?.voiceId === 'string' ? req.body.voiceId.trim() : '';
+    if (!/^[A-Za-z0-9_-]{6,128}$/.test(voiceId)) {
+      return res.status(400).json({ error: 'A valid ElevenLabs Voice ID is required for this speaker.' });
     }
 
+    const stability = Math.max(0, Math.min(1, Number(req.body?.stability ?? 0.5)));
+    const similarity = Math.max(0, Math.min(1, Number(req.body?.similarity ?? 0.75)));
+
+    // fal ElevenLabs v4 list price: $0.08 per 1,000 characters.
+    // VisionAI conversion: 125 credits per USD, rounded up to 5-credit steps.
+    creditsToCharge = Math.max(5, Math.ceil((0.08 * text.length * 125 / 1000) / 5) * 5);
+    const remaining = await rpc('spend_credits', {
+      p_user: user.id,
+      p_amount: creditsToCharge
+    });
+    if (remaining === null) {
+      return res.status(402).json({ error: 'Not enough credits. This speech costs ' + creditsToCharge + ' credits.' });
+    }
+    charged = true;
+
+    console.log('Speech eleven', text.length + ' chars', 'voice', voiceId, 'charged', creditsToCharge, 'remaining', remaining, user.email);
     const result = await fal.subscribe('elevenlabs/tts/eleven-v4', {
       input: {
-        text: "Hey there! I'm a voice in VisionAI. Listen to how I sound, then choose me for your next creation.",
+        text,
         voice: voiceId,
-        stability: 0.5,
-        similarity_boost: 0.75,
+        stability,
+        similarity_boost: similarity,
         output_format: 'mp3_44100_128',
         apply_text_normalization: 'auto'
       }
     });
 
-    const audioUrl = result.data?.audio?.url;
-    if (!audioUrl) throw new Error('The voice preview did not return an audio file.');
-    res.json({ audioUrl, free: true });
+    const audioUrl = result.data?.audio?.url || result.data?.audio_url || result.data?.url;
+    if (!audioUrl || !/^https:\/\//i.test(audioUrl)) {
+      throw new Error('ElevenLabs did not return a valid audio file.');
+    }
+    res.json({ audioUrl, credits: remaining, charged: creditsToCharge, characters: text.length, voiceId });
   } catch (err) {
-    console.error('Voice preview error:', err.message);
-    res.status(500).json({ error: err.message || 'Voice preview failed. Please try again.' });
+    console.error('Fal speech error:', err?.message || err, err?.body || '');
+    if (charged && user && creditsToCharge) {
+      try {
+        await rpc('add_credits', { p_user: user.id, p_amount: creditsToCharge });
+        console.log('Speech credits refunded', user.email, creditsToCharge);
+      } catch (refundError) {
+        console.error('Speech refund failed:', refundError?.message || refundError);
+      }
+    }
+    if (!res.headersSent) res.status(500).json({ error: err?.message || 'Speech generation failed.' });
   }
 });
 

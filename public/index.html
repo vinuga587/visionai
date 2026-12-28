@@ -1080,67 +1080,77 @@
   </section>
 
 
-  <section id="vaVoiceStudio" aria-labelledby="vaVoiceTitle">
-    <div class="va-voice-picker">
-      <div class="va-voice-topline">
-        <h1 id="vaVoiceTitle">Voice</h1>
-        <button class="va-voice-dismiss" type="button" id="vaVoiceDismiss">✧ Dismiss</button>
+  <section id="vaVoiceStudio" aria-labelledby="vaSpeechTitle">
+    <div class="panel va-tts-card">
+      <div class="va-tts-head">
+        <div>
+          <div class="va-tts-eyebrow">VISIONAI AUDIO WORKSPACE</div>
+          <h2 id="vaSpeechTitle">AI Voice Studio</h2>
+          <p>Turn your script into a natural voiceover. Pick a voice, hear it free, then generate.</p>
+        </div>
+        <div class="va-tts-side">
+          <span class="va-tts-model">ELEVENLABS V4</span>
+          <button class="va-voice-dismiss" type="button" id="vaVoiceDismiss">✧ Dismiss</button>
+        </div>
       </div>
 
-      <button class="va-voice-current" id="vaVoiceCurrent" type="button" aria-expanded="true" aria-controls="vaVoiceList">
-        <span class="va-voice-avatar va-current-avatar">B</span>
-        <span class="va-current-copy"><strong id="vaCurrentName">Brittney</strong><small id="vaCurrentDescription">Bright · Upbeat · Creator</small></span>
-        <span class="va-voice-chevron">›</span>
-      </button>
-
-      <div class="va-voice-list-head">
-        <span>✧ Recommended voices</span>
-        <span class="va-voice-tools" aria-hidden="true">☷　⟳　×</span>
+      <div class="va-tts-labelrow">
+        <label class="va-tts-label" for="vaSpeechText">YOUR SCRIPT</label>
+        <button type="button" class="va-link-btn" id="vaSpeechClear" disabled>Clear</button>
+      </div>
+      <textarea id="vaSpeechText" maxlength="5000" rows="7" placeholder="Type or paste the words you want your chosen voice to speak…"></textarea>
+      <div class="va-tts-meta">
+        <span id="vaSpeechCharCount">0 / 5,000 characters</span>
+        <span id="vaSpeechCost">Estimated cost: 5 credits</span>
       </div>
 
-      <div class="va-voice-list" id="vaVoiceList">
-        <article class="va-voice-option is-selected" data-voice-id="kPzsL2i3teMYv0FxEYQ6" data-voice-name="Brittney" data-voice-description="Bright · Upbeat · Creator" data-sample-audio="/audio/voices/brittney.mp3">
-          <button class="va-voice-audition" type="button" data-voice-id="kPzsL2i3teMYv0FxEYQ6" data-voice-name="Brittney" aria-label="Play Brittney sample">▶</button>
-          <span class="va-option-avatar va-avatar-b">B</span>
-          <span class="va-option-copy"><strong>Brittney</strong><small>Funny · Best Friend</small></span>
-          <button class="va-voice-use" type="button">✓ Use</button>
-        </article>
-        <article class="va-voice-option" data-voice-id="VCgLBmBjldJmfphyB8sZ" data-voice-name="Liam" data-voice-description="Playful · Storyteller · Male">
-          <button class="va-voice-audition" type="button" data-voice-id="VCgLBmBjldJmfphyB8sZ" data-voice-name="Liam" aria-label="Play Liam sample">▶</button>
-          <span class="va-option-avatar va-avatar-l">L</span>
-          <span class="va-option-copy"><strong>Liam</strong><small>Warm · Conversational</small></span>
-          <button class="va-voice-use" type="button">Use</button>
-        </article>
-        <article class="va-voice-option" data-voice-id="apOzcbHULxCnvWfHPd41" data-voice-name="Tim Hook" data-voice-description="Energetic · Cheerful · Male">
-          <button class="va-voice-audition" type="button" data-voice-id="apOzcbHULxCnvWfHPd41" data-voice-name="Tim Hook" aria-label="Play Tim Hook sample">▶</button>
-          <span class="va-option-avatar va-avatar-t">T</span>
-          <span class="va-option-copy"><strong>Tim Hook</strong><small>Energetic · Cheerful</small></span>
-          <button class="va-voice-use" type="button">Use</button>
-        </article>
-        <article class="va-voice-option" data-voice-id="6OzrBCQf8cjERkYgzSg8" data-voice-name="Jamal" data-voice-description="Casual · Conversational · Male">
-          <button class="va-voice-audition" type="button" data-voice-id="6OzrBCQf8cjERkYgzSg8" data-voice-name="Jamal" aria-label="Play Jamal sample">▶</button>
-          <span class="va-option-avatar va-avatar-j">J</span>
-          <span class="va-option-copy"><strong>Jamal</strong><small>American · Dark and Tough</small></span>
-          <button class="va-voice-use" type="button">Use</button>
-        </article>
-        <article class="va-voice-option" data-voice-id="jqcCZkN6Knx8BJ5TBdYR" data-voice-name="Zara" data-voice-description="Warm · Clear · Female">
-          <button class="va-voice-audition" type="button" data-voice-id="jqcCZkN6Knx8BJ5TBdYR" data-voice-name="Zara" aria-label="Play Zara sample">▶</button>
-          <span class="va-option-avatar va-avatar-z">Z</span>
-          <span class="va-option-copy"><strong>Zara</strong><small>Warm · Clear · Natural</small></span>
-          <button class="va-voice-use" type="button">Use</button>
-        </article>
-        <article class="va-voice-option" data-voice-id="eXpIbVcVbLo8ZJQDlDnl" data-voice-name="Siren" data-voice-description="Relaxed · Natural · Female">
-          <button class="va-voice-audition" type="button" data-voice-id="eXpIbVcVbLo8ZJQDlDnl" data-voice-name="Siren" aria-label="Play Siren sample">▶</button>
-          <span class="va-option-avatar va-avatar-s">S</span>
-          <span class="va-option-copy"><strong>Siren</strong><small>Relaxed · Natural</small></span>
-          <button class="va-voice-use" type="button">Use</button>
-        </article>
+      <span class="va-tts-label" id="vaVoiceLabel">VOICE</span>
+      <div class="va-voice-row">
+        <button class="va-voice-current" id="vaVoiceCurrent" type="button" aria-haspopup="dialog">
+          <span class="va-voice-avatar va-current-avatar" aria-hidden="true">J</span>
+          <span class="va-current-copy"><em>Selected voice</em><strong id="vaSpeechSelectedVoice">Jamal</strong><small id="vaCurrentDescription"></small></span>
+          <span class="va-voice-change">Change ›</span>
+        </button>
+        <button class="va-play" id="vaCurrentPreview" type="button"></button>
       </div>
+      <div class="va-note" id="vaCurrentNote" role="status"></div>
 
-      <div class="va-voice-tip"><span>ⓘ</span> Brittney plays her saved ElevenLabs recording. Other voices use free browser demos until their recordings are added.</div>
-      <div id="vaVoicePreviewStatus" class="va-voice-status" role="status" aria-live="polite">Choose a voice, then press ▶ to hear a free sample.</div>
-      <audio id="vaVoicePreviewAudio" preload="none" hidden></audio>
+      <button id="vaGenerateSpeechBtn" class="gen va-tts-generate" type="button" disabled>Generate Speech ✦</button>
+
+      <div class="va-output">
+        <div class="va-output-empty" id="vaOutputEmpty">
+          <span class="va-wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
+          <strong>Your voiceover will appear here</strong>
+          <small>Write a script above, then press Generate Speech.</small>
+        </div>
+        <div class="va-output-busy" id="vaOutputBusy" hidden>
+          <span class="va-wave va-wave-live" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
+          <strong id="vaBusyTitle">Creating your voiceover…</strong>
+          <small id="vaBusyTime"></small>
+          <div class="va-progress" role="progressbar" aria-label="Generating speech"><span></span></div>
+        </div>
+        <div class="va-output-result" id="vaOutputResult" hidden>
+          <div class="va-result-title" id="vaResultTitle"></div>
+          <audio id="vaGeneratedSpeechAudio" controls preload="none"></audio>
+          <a id="vaDownloadSpeech" class="va-tts-download" href="#" download>↓ Download MP3</a>
+        </div>
+      </div>
+      <div id="vaSpeechStatus" class="va-tts-status" role="status" aria-live="polite"></div>
+      <p class="va-tts-footnote">Voice samples are free. Generating speech uses VisionAI credits based on script length.</p>
     </div>
+
+    <dialog class="va-voice-modal" id="vaVoiceModal" aria-labelledby="vaLibraryTitle">
+      <div class="va-lib">
+        <div class="va-lib-head">
+          <div><h3 id="vaLibraryTitle">Voice Library</h3><p id="vaLibraryCount" aria-live="polite"></p></div>
+          <button type="button" class="va-lib-close" id="vaLibraryClose" aria-label="Close voice library">✕</button>
+        </div>
+        <input type="search" id="vaVoiceSearch" class="va-lib-search" placeholder="Search voices by name…" aria-label="Search voices by name" autocomplete="off">
+        <div class="va-filters" id="vaGenderFilters" role="group" aria-label="Filter by gender"></div>
+        <div class="va-filters" id="vaCategoryFilters" role="group" aria-label="Filter by category"></div>
+        <div class="va-voice-grid" id="vaVoiceList"></div>
+      </div>
+    </dialog>
   </section>
 
 </main>
@@ -2968,186 +2978,413 @@
 </script>
 
 <style id="va-voice-studio-styles">
-  #vaVoiceStudio{display:none}
-  body.va-voice-mode main{max-width:850px!important;padding:34px 22px!important}
-  body.va-voice-mode main>*:not(#vaVoiceStudio){display:none!important}
-  body.va-voice-mode #vaVoiceStudio{display:block}
-  .va-voice-picker{max-width:620px;margin:0 auto;padding:18px;background:#fff;color:#171717;border:1px solid #e8e8ec;border-radius:18px;box-shadow:0 18px 55px rgba(0,0,0,.2)}
-  .va-voice-topline{display:flex;align-items:center;justify-content:space-between;margin:0 2px 14px}
-  .va-voice-topline h1{font-size:15px;font-weight:650;margin:0;color:#171717;letter-spacing:0}
-  .va-voice-dismiss{border:0;background:transparent;color:#555;font-size:12px;cursor:pointer;padding:5px 8px}
-  .va-voice-current{width:100%;display:flex;align-items:center;gap:12px;padding:9px 13px;border:1px solid #dedee4;border-radius:13px;background:#fff;color:#171717;text-align:left;cursor:pointer}
-  .va-voice-avatar,.va-option-avatar{width:34px;height:34px;display:grid;place-items:center;flex:none;border-radius:50%;color:#fff;font-weight:800;background:linear-gradient(135deg,#777,#252535)}
-  .va-current-avatar{background:linear-gradient(135deg,#7e667b,#26232c)}
-  .va-current-copy,.va-option-copy{display:flex;flex:1;min-width:0;flex-direction:column;gap:3px}
-  .va-current-copy strong{font-size:14px;font-weight:650}
-  .va-current-copy small{font-size:11px;color:#777}
-  .va-voice-chevron{font-size:25px;color:#888;line-height:1}
-  .va-voice-list-head{display:flex;justify-content:space-between;align-items:center;margin:18px 5px 10px;color:#777;font-size:13px}
-  .va-voice-tools{font-size:15px;color:#888}
-  .va-voice-list{border:1px solid #e6e6ea;border-radius:14px;overflow:hidden;background:#fff}
-  .va-voice-option{display:flex;align-items:center;gap:11px;padding:9px 10px;min-height:58px;border-bottom:1px solid #f0f0f2;transition:background .15s}
-  .va-voice-option:last-child{border-bottom:0}
-  .va-voice-option:hover,.va-voice-option.is-selected{background:#fafafa}
-  .va-voice-audition{width:34px;height:34px;border:0;border-radius:50%;background:#444;color:white;display:grid;place-items:center;cursor:pointer;font-size:12px;flex:none}
-  .va-voice-audition:disabled{opacity:.55;cursor:wait}
-  .va-option-avatar{width:34px;height:34px}
-  .va-avatar-b{background:linear-gradient(135deg,#c18d7c,#302c36)}
-  .va-avatar-l{background:linear-gradient(135deg,#4c6e89,#222c3a)}
-  .va-avatar-t{background:linear-gradient(135deg,#c18b7e,#513a42)}
-  .va-avatar-j{background:linear-gradient(135deg,#6e777c,#252b32)}
-  .va-avatar-z{background:linear-gradient(135deg,#b17d9e,#433044)}
-  .va-avatar-s{background:linear-gradient(135deg,#7195a5,#293d50)}
-  .va-option-copy strong{font-size:13px;font-weight:650;color:#222}
-  .va-option-copy small{font-size:11px;color:#858585}
-  .va-voice-use{border:0;border-radius:9px;background:transparent;color:#333;font-size:12px;font-weight:650;padding:9px 12px;cursor:pointer;white-space:nowrap}
-  .va-voice-option.is-selected .va-voice-use{background:#151515;color:#fff}
-  .va-voice-tip{display:flex;align-items:center;gap:8px;margin-top:12px;padding:12px 13px;border-radius:12px;background:#f4f4f5;color:#424242;font-size:12px}
-  .va-voice-tip span{font-size:16px}
-  .va-voice-status{margin:12px 2px 0;color:#777;font-size:11px;min-height:16px}
-  #vaVoicePreviewAudio{display:block;width:100%;margin:12px 0 0}
-  @media(max-width:600px){body.va-voice-mode main{padding:20px 10px!important}.va-voice-picker{padding:13px}.va-voice-option{gap:8px;padding:8px}.va-option-copy small{font-size:10px}}
+  #vaVoiceStudio{display:none;text-align:left}
+  body.va-voice-mode:not(.community-mode) main{max-width:820px!important;padding:34px 20px 70px!important}
+  body.va-voice-mode:not(.community-mode) main>*:not(#vaVoiceStudio){display:none!important}
+  body.va-voice-mode:not(.community-mode) #vaVoiceStudio{display:block}
+  #vaVoiceStudio [hidden]{display:none!important}
+  .va-tts-card{padding:34px!important}
+  .va-tts-head{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;margin-bottom:28px}
+  .va-tts-eyebrow{font-size:11px;font-weight:800;letter-spacing:1.5px;color:#c4b5fd;margin-bottom:8px}
+  .va-tts-head h2{font-size:clamp(28px,5vw,38px);letter-spacing:-.02em;line-height:1.15;margin-bottom:8px;background:var(--gradText);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .va-tts-head p{color:var(--muted);font-size:14px;line-height:1.6}
+  .va-tts-side{display:flex;flex-direction:column;align-items:flex-end;gap:10px;flex:none}
+  .va-tts-model{border:1px solid rgba(196,181,253,.4);background:rgba(124,58,237,.14);color:#ddd6fe;padding:7px 12px;border-radius:99px;font-size:11px;font-weight:800;letter-spacing:.6px;white-space:nowrap}
+  .va-voice-dismiss,.va-lib-close,.va-filter,.va-select{border:1px solid #34344e;border-radius:99px;background:rgba(255,255,255,.04);color:#c9c9e0;font-weight:700;cursor:pointer;transition:border-color .2s,color .2s,background .2s,transform .2s}
+  .va-voice-dismiss{font-size:12px;padding:7px 13px}
+  .va-voice-dismiss:hover,.va-lib-close:hover,.va-filter:hover,.va-select:hover{border-color:#a78bfa;color:#fff}
+  .va-tts-labelrow{display:flex;justify-content:space-between;align-items:baseline}
+  .va-tts-label{display:block;margin-bottom:10px;font-size:11px;font-weight:800;letter-spacing:1px;color:var(--dim)}
+  .va-link-btn{border:0;background:none;color:#c4b5fd;font-size:12px;font-weight:700;cursor:pointer}
+  .va-link-btn:disabled{opacity:.35;cursor:default}
+  #vaSpeechText{min-height:180px;font:inherit;font-size:15px;line-height:1.65}
+  .va-tts-meta{display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px 10px;margin:8px 0 24px;color:var(--dim);font-size:11px;font-weight:600}
+
+  .va-voice-row{display:flex;gap:10px;align-items:stretch}
+  .va-voice-current{flex:1;min-width:0;display:flex;align-items:center;gap:14px;padding:13px 16px;border:1px solid #2e2e44;border-radius:18px;background:rgba(10,10,20,.7);color:#fff;text-align:left;cursor:pointer;transition:border-color .2s,box-shadow .2s,transform .2s}
+  .va-voice-current:hover:not(:disabled){border-color:#a78bfa;box-shadow:0 0 0 4px rgba(167,139,250,.14);transform:translateY(-1px)}
+  .va-voice-current:disabled{opacity:.6;cursor:default}
+  .va-voice-avatar{width:44px;height:44px;display:grid;place-items:center;flex:none;border-radius:50%;font-size:17px;font-weight:800;background:var(--grad)}
+  .va-current-copy{display:flex;flex:1;min-width:0;flex-direction:column;gap:2px}
+  .va-current-copy em{font-style:normal;font-size:10px;font-weight:800;letter-spacing:1px;text-transform:uppercase;color:var(--dim)}
+  .va-current-copy strong{font-size:16px}
+  .va-current-copy small{font-size:12px;color:var(--dim)}
+  .va-voice-change{font-size:12px;font-weight:800;color:#c4b5fd;white-space:nowrap}
+  .va-play{width:46px;height:46px;flex:none;align-self:center;display:grid;place-items:center;border:1px solid #34344e;border-radius:50%;background:rgba(255,255,255,.06);color:#fff;font-size:13px;cursor:pointer;transition:background .2s,transform .2s,border-color .2s}
+  .va-play:hover:not(:disabled){background:var(--grad);border-color:transparent;transform:scale(1.07)}
+  .va-play:disabled{opacity:.4;cursor:default}
+  .va-play.is-playing{background:var(--grad);border-color:transparent;box-shadow:0 0 0 5px rgba(219,39,119,.2)}
+  .va-play.is-loading{font-size:0}
+  .va-play.is-loading::after{content:'';width:18px;height:18px;border-radius:50%;border:2px solid rgba(255,255,255,.3);border-top-color:#fff;animation:vaSpin .7s linear infinite}
+  @keyframes vaSpin{to{transform:rotate(360deg)}}
+  .va-note{min-height:18px;margin-top:6px;font-size:12px;color:#fda4af}
+  .va-voice-option .va-note:empty{display:none}
+  .va-voice-option .va-note{min-height:0;margin:0}
+
+  .va-tts-generate{width:100%;margin-top:6px;min-height:58px;font-size:17px}
+  .va-tts-generate:disabled{cursor:not-allowed;box-shadow:none;transform:none}
+
+  .va-output{margin-top:22px;border:1px solid var(--border);border-radius:20px;background:rgba(10,10,20,.55)}
+  .va-output-empty,.va-output-busy,.va-output-result{padding:26px 20px;text-align:center;animation:vaRise .3s ease both}
+  @keyframes vaRise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+  .va-output strong{display:block;font-size:15px;margin-bottom:5px}
+  .va-output small{display:block;font-size:12px;color:var(--dim)}
+  .va-wave{display:flex;justify-content:center;align-items:center;gap:5px;height:40px;margin-bottom:12px}
+  .va-wave i{width:5px;height:12px;border-radius:9px;background:var(--grad);opacity:.55}
+  .va-wave i:nth-child(2),.va-wave i:nth-child(6){height:22px}
+  .va-wave i:nth-child(3),.va-wave i:nth-child(5){height:32px}
+  .va-wave i:nth-child(4){height:40px}
+  .va-wave-live i{opacity:1;animation:vaWave .9s ease-in-out infinite alternate}
+  .va-wave-live i:nth-child(even){animation-delay:-.45s}
+  .va-wave-live i:nth-child(3n){animation-delay:-.25s}
+  @keyframes vaWave{from{transform:scaleY(.35)}to{transform:scaleY(1)}}
+  .va-progress{height:5px;margin:16px auto 0;max-width:320px;border-radius:9px;overflow:hidden;background:rgba(255,255,255,.08)}
+  .va-progress span{display:block;width:40%;height:100%;border-radius:9px;background:var(--grad);animation:vaSlide 1.3s ease-in-out infinite}
+  @keyframes vaSlide{from{transform:translateX(-100%)}to{transform:translateX(250%)}}
+  .va-result-title{font-size:14px;font-weight:800;margin-bottom:14px}
+  #vaGeneratedSpeechAudio{display:block;width:100%;color-scheme:dark}
+  .va-tts-download{display:flex;justify-content:center;margin-top:14px;padding:13px;border:1px solid rgba(196,181,253,.45);border-radius:16px;background:rgba(124,58,237,.18);color:#e9d5ff;font-size:14px;font-weight:800;text-decoration:none;transition:background .2s,transform .2s}
+  .va-tts-download:hover{background:rgba(124,58,237,.32);transform:translateY(-1px)}
+  .va-tts-download[aria-busy="true"]{opacity:.6;pointer-events:none}
+  .va-tts-status:not(:empty){margin-top:14px;padding:12px 16px;border-radius:14px;font-size:13px;line-height:1.5;text-align:center;border:1px solid rgba(196,181,253,.3);background:rgba(124,58,237,.12);color:#ddd6fe}
+  .va-tts-status[data-type="success"]:not(:empty){border-color:rgba(52,211,153,.4);background:rgba(16,185,129,.12);color:#a7f3d0}
+  .va-tts-status[data-type="error"]:not(:empty){border-color:rgba(251,113,133,.45);background:rgba(225,29,72,.13);color:#fecdd3}
+  .va-tts-status a{color:#fff;font-weight:800}
+  .va-tts-footnote{margin-top:14px;color:var(--dim);font-size:11px;line-height:1.5;text-align:center}
+
+  /* Voice library */
+  .va-voice-modal{margin:auto;padding:0;width:min(760px,calc(100% - 24px));height:min(660px,calc(100dvh - 32px));max-width:none;max-height:none;border:1px solid rgba(196,181,253,.28);border-radius:28px;background:#0e0e19;color:#fff;box-shadow:0 40px 120px rgba(0,0,0,.7)}
+  .va-voice-modal[open]{animation:vaRise .25s ease both}
+  .va-voice-modal::backdrop{background:rgba(4,4,10,.75);backdrop-filter:blur(8px)}
+  .va-lib{height:100%;display:flex;flex-direction:column;padding:22px}
+  .va-lib-head{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:14px}
+  .va-lib-head h3{font-size:22px;background:var(--gradText);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .va-lib-head p{font-size:12px;color:var(--dim);margin-top:3px}
+  .va-lib-close{width:36px;height:36px}
+  .va-lib-search{width:100%;flex:none;padding:13px 16px;border:1px solid #2e2e44;border-radius:14px;background:rgba(10,10,20,.8);color:#fff;font-size:16px;outline:none;color-scheme:dark}
+  .va-lib-search:focus{border-color:#a78bfa;box-shadow:0 0 0 4px rgba(167,139,250,.16)}
+  .va-filters{display:flex;gap:7px;flex:none;overflow-x:auto;padding:10px 0 0;scrollbar-width:none}
+  .va-filters::-webkit-scrollbar{display:none}
+  .va-filter{flex:none;font-size:12px;padding:7px 13px}
+  .va-filter[aria-pressed="true"]{border-color:transparent;background:var(--grad);color:#fff}
+  .va-voice-grid{flex:1;min-height:0;overflow-y:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px;align-content:start;margin-top:14px;padding:2px}
+  .va-voice-option{display:flex;flex-direction:column;gap:11px;padding:16px;border:1px solid #2a2a40;border-radius:20px;background:rgba(255,255,255,.03);transition:border-color .2s,transform .2s,background .2s}
+  .va-voice-option:hover{border-color:#6d5bb0;transform:translateY(-2px)}
+  .va-voice-option.is-selected{border-color:#f9a8d4;background:rgba(124,58,237,.18);box-shadow:0 0 0 1px #f9a8d4 inset}
+  .va-card-top{display:flex;align-items:center;gap:12px}
+  .va-card-top strong{display:block;font-size:16px}
+  .va-gender{display:block;font-size:11px;color:var(--dim);font-weight:700}
+  .va-voice-option p{font-size:12.5px;line-height:1.5;color:#c9c9e0}
+  .va-tags{display:flex;flex-wrap:wrap;gap:5px}
+  .va-tags span{font-size:10px;font-weight:700;padding:4px 8px;border-radius:99px;background:rgba(196,181,253,.12);color:#ddd6fe}
+  .va-card-actions{display:flex;align-items:center;gap:9px;margin-top:auto}
+  .va-select{flex:1;font-size:13px;padding:11px}
+  .is-selected .va-select{border-color:transparent;background:var(--grad);color:#fff}
+  .va-lib-empty{grid-column:1/-1;text-align:center;padding:40px 16px;color:var(--dim);font-size:13px}
+  .va-lib-empty strong{display:block;color:#fff;font-size:15px;margin-bottom:6px}
+  .va-lib-empty button{margin-top:12px}
+
+  @media(max-width:600px){
+    body.va-voice-mode:not(.community-mode) main{padding:20px 12px 50px!important}
+    .va-tts-card{padding:18px!important}
+    .va-tts-head{flex-direction:column-reverse}
+    .va-tts-side{flex-direction:row;align-self:stretch;justify-content:space-between;align-items:center}
+    .va-voice-change{display:none}
+    .va-voice-modal{margin:auto 0 0;width:100%;height:90dvh;border-radius:26px 26px 0 0;border-bottom:0}
+    .va-lib{padding:16px}
+    .va-voice-grid{grid-template-columns:1fr}
+  }
+  @media(prefers-reduced-motion:reduce){
+    #vaVoiceStudio *,.va-voice-modal{animation:none!important;transition:none!important}
+  }
 </style>
 <script id="va-voice-preview-functionality">
 (function(){
-  const options=[...document.querySelectorAll('.va-voice-option')];
-  const status=document.getElementById('vaVoicePreviewStatus');
-  const player=document.getElementById('vaVoicePreviewAudio');
-  const currentName=document.getElementById('vaCurrentName');
-  const currentDescription=document.getElementById('vaCurrentDescription');
-  const currentAvatar=document.querySelector('.va-current-avatar');
-  const currentButton=document.getElementById('vaVoiceCurrent');
-  const dismiss=document.getElementById('vaVoiceDismiss');
-  if(!options.length||!status)return;
+  'use strict';
+  const byId=id=>document.getElementById(id);
 
-  let activeButton=null;
-  let activeUtterance=null;
-  const sampleText='Hey there! This is a VisionAI example. Imagine it, create it, and bring your ideas to life. Choose this voice for your next creation.';
+  // Your ElevenLabs voices. A voice only appears in the library once it has a voiceId.
+  const VOICES=[
+    {key:'jamal',name:'Jamal',voiceId:'6OzrBCQf8cjERkYgzSg8',gender:'Male',description:'American, raw and gritty. Gives a script weight and edge.',categories:['Storytelling','Narration','YouTube & Content Creation']},
+    {key:'brittney',name:'Brittney',voiceId:'kPzsL2i3teMYv0FxEYQ6',gender:'Female',description:'Bright, upbeat and funny, like a best friend.',categories:['YouTube & Content Creation','Conversational']},
+    {key:'liam',name:'Liam',voiceId:'VCgLBmBjldJmfphyB8sZ',gender:'Male',description:'Warm and easy to listen to.',categories:['Conversational','Narration','Professional']},
+    {key:'zara',name:'Zara',voiceId:'jqcCZkN6Knx8BJ5TBdYR',gender:'Female',description:'Warm, real-world and natural.',categories:['Conversational','Professional']},
+    {key:'siren',name:'Siren',voiceId:'eXpIbVcVbLo8ZJQDlDnl',gender:'Female',description:'Relaxed and natural, never rushed.',categories:['Narration','Storytelling']},
+    {key:'hale',name:'Hale',voiceId:'wWWn96OtTHu1sn8SRGEr',gender:'Male',description:'Deep, expressive and confident.',categories:['Narration','Storytelling','Professional']},
+    {key:'dan',name:'Dan',voiceId:'XA3P1cj7XJexe6Zq0ATX',gender:'Male',description:'Warm, smooth and calm.',categories:['Conversational','Storytelling']},
+    {key:'mike',name:'Mike',voiceId:'zfc8CJQpe8Kqyl0vvCzo',gender:'Male',description:'Energetic, clear and friendly.',categories:['YouTube & Content Creation']},
+    {key:'anika',name:'Anika',voiceId:'ecp3DWciuUyW7BYM7II1',gender:'Female',description:'Soft, gentle and warm.',categories:['Narration','Storytelling']},
+    {key:'jessica',name:'Jessica',voiceId:'r1KmysJdVYZjJCm4mL3b',gender:'Female',description:'Bright, polished and confident.',categories:['Professional','YouTube & Content Creation','Narration']}
+  ].filter(v=>v.voiceId).map(v=>({...v,sample:'/examples/'+v.key+'.mp3'}));
 
-  function setStatus(message){status.textContent=message;}
-  function selectVoice(option){
-    options.forEach(o=>o.classList.toggle('is-selected',o===option));
-    currentName.textContent=option.dataset.voiceName;
-    currentDescription.textContent=option.dataset.voiceDescription;
-    currentAvatar.textContent=option.dataset.voiceName.charAt(0);
-    currentButton.setAttribute('aria-expanded','true');
+  const CATEGORIES=['Professional','Storytelling','YouTube & Content Creation','Conversational','Narration'];
+  const STORE='visionai-voice-choice';
+
+  const scriptInput=byId('vaSpeechText'),count=byId('vaSpeechCharCount'),costLabel=byId('vaSpeechCost'),clearButton=byId('vaSpeechClear');
+  const currentButton=byId('vaVoiceCurrent'),currentPreview=byId('vaCurrentPreview'),currentNote=byId('vaCurrentNote');
+  const modal=byId('vaVoiceModal'),search=byId('vaVoiceSearch'),grid=byId('vaVoiceList'),libraryCount=byId('vaLibraryCount');
+  const generateButton=byId('vaGenerateSpeechBtn'),speechStatus=byId('vaSpeechStatus');
+  const speechPlayer=byId('vaGeneratedSpeechAudio'),downloadLink=byId('vaDownloadSpeech');
+  if(!scriptInput||!modal||!generateButton)return;
+
+  let selected=VOICES[0],generating=false,hasResult=false;
+  let gender='All',category='All';
+  try{selected=VOICES.find(v=>v.key===localStorage.getItem(STORE))||selected;}catch(_){}
+
+  function el(tag,className,text){
+    const node=document.createElement(tag);
+    if(className)node.className=className;
+    if(text!==undefined)node.textContent=text;
+    return node;
   }
-  function resetActiveButton(){
-    if(activeButton)activeButton.textContent='▶';
-    activeButton=null;
-    activeUtterance=null;
+
+  /* ---------- Free voice samples ---------- */
+  const sample=new Audio();
+  sample.preload='none';
+  let previewKey=null,previewState='idle';
+  const failed=new Set();
+
+  function paintPlayButtons(){
+    document.querySelectorAll('#vaVoiceStudio .va-play').forEach(button=>{
+      const voice=VOICES.find(v=>v.key===button.dataset.voice);
+      if(!voice)return;
+      const state=voice.key===previewKey?previewState:'idle';
+      button.classList.toggle('is-loading',state==='loading');
+      button.classList.toggle('is-playing',state==='playing');
+      button.textContent=state==='playing'?'❚❚':'▶';
+      const action=state==='playing'?'Pause ':state==='loading'?'Loading ':'Play ';
+      button.setAttribute('aria-label',action+voice.name+' sample');
+      button.title=failed.has(voice.key)?'Sample unavailable. Tap to try again.':action+'sample';
+    });
+    const note=key=>failed.has(key)?'Sample unavailable right now. You can still use this voice.':'';
+    currentNote.textContent=note(selected.key);
+    grid.querySelectorAll('.va-voice-option').forEach(card=>{card.querySelector('.va-note').textContent=note(card.dataset.voiceKey);});
   }
-  function stopPreview(){
-    if('speechSynthesis' in window)window.speechSynthesis.cancel();
-    if(player){
-      player.pause();
-      try{player.currentTime=0;}catch(_){}
-      player.removeAttribute('src');
-      player.load();
+  function setPreview(state){previewState=state;paintPlayButtons();}
+  function stopPreview(){sample.pause();previewKey=null;setPreview('idle');}
+  function sampleFailed(key){
+    if(key!==previewKey)return;
+    failed.add(key);previewKey=null;setPreview('idle');
+  }
+  function togglePreview(voice){
+    if(previewKey===voice.key&&previewState!=='paused'){sample.pause();setPreview('paused');return;}
+    speechPlayer.pause();
+    if(previewKey!==voice.key||failed.has(voice.key)){
+      sample.pause();
+      previewKey=voice.key;failed.delete(voice.key);
+      sample.src=voice.sample;
     }
-    resetActiveButton();
+    const key=voice.key;
+    setPreview('loading');
+    sample.play().then(()=>{if(previewKey===key&&!sample.paused)setPreview('playing');})
+      .catch(error=>{if(error.name!=='AbortError')sampleFailed(key);});
   }
-  function getBrowserVoice(voiceName){
-    const all=window.speechSynthesis.getVoices();
-    const english=all.filter(v=>/^en([_-]|$)/i.test(v.lang||''));
-    const pool=english.length?english:all;
-    if(!pool.length)return null;
-    const female=/brittney|zara|siren/.test(voiceName.toLowerCase());
-    const femaleTerms=/female|woman|samantha|victoria|ava|jenny|aria|zira|karen|moira|tessa|susan|sara|joanna|kathy/i;
-    const preferred=pool.filter(v=>female?femaleTerms.test(v.name):!femaleTerms.test(v.name));
-    return preferred[0]||pool[0];
+  sample.addEventListener('playing',()=>{if(previewKey)setPreview('playing');});
+  sample.addEventListener('waiting',()=>{if(previewKey)setPreview('loading');});
+  sample.addEventListener('ended',stopPreview);
+  sample.addEventListener('error',()=>sampleFailed(previewKey));
+  speechPlayer.addEventListener('play',stopPreview);
+
+  /* ---------- Selection and library ---------- */
+  function showSelected(){
+    window.vaSelectedVoice={key:selected.key,name:selected.name,voiceId:selected.voiceId};
+    byId('vaSpeechSelectedVoice').textContent=selected.name;
+    byId('vaCurrentDescription').textContent=[selected.gender,selected.categories[0]].filter(Boolean).join(' · ')||'Details coming soon';
+    currentButton.querySelector('.va-current-avatar').textContent=selected.name.charAt(0);
+    currentPreview.dataset.voice=selected.key;
+    paintPlayButtons();
+  }
+  function selectVoice(voice){
+    selected=voice;
+    try{localStorage.setItem(STORE,voice.key);}catch(_){}
+    showSelected();
+    modal.close();
   }
 
-  options.forEach(option=>{
-    option.querySelector('.va-voice-use').addEventListener('click',()=>{
-      selectVoice(option);
-      setStatus(option.dataset.voiceName+' selected. Press ▶ to hear its sample.');
+  function card(voice){
+    const isSelected=voice===selected;
+    const item=el('article','va-voice-option'+(isSelected?' is-selected':''));
+    item.dataset.voiceKey=voice.key;
+    const top=el('div','va-card-top'),names=el('div');
+    names.append(el('strong','',voice.name));
+    if(voice.gender)names.append(el('span','va-gender',voice.gender));
+    top.append(el('span','va-voice-avatar',voice.name.charAt(0)),names);
+    const tags=el('div','va-tags');
+    voice.categories.forEach(c=>tags.append(el('span','',c)));
+    const actions=el('div','va-card-actions');
+    const play=el('button','va-play');play.type='button';play.dataset.voice=voice.key;
+    play.addEventListener('click',()=>togglePreview(voice));
+    const select=el('button','va-select',isSelected?'✓ Selected':'Select Voice');select.type='button';
+    select.setAttribute('aria-pressed',String(isSelected));
+    select.addEventListener('click',()=>selectVoice(voice));
+    actions.append(play,select);
+    item.append(top,el('p','',voice.description||'Description coming soon.'),tags,el('div','va-note'),actions);
+    return item;
+  }
+  function renderLibrary(){
+    const query=search.value.trim().toLowerCase();
+    const matches=VOICES.filter(v=>(gender==='All'||v.gender===gender)&&(category==='All'||v.categories.includes(category))&&v.name.toLowerCase().includes(query));
+    libraryCount.textContent=matches.length+(matches.length===1?' voice':' voices')+' · samples are free';
+    grid.replaceChildren(...matches.map(card));
+    if(!matches.length){
+      const empty=el('div','va-lib-empty');
+      const reset=el('button','va-filter','Show all voices');reset.type='button';
+      reset.addEventListener('click',()=>{search.value='';gender=category='All';paintFilters();renderLibrary();});
+      empty.append(el('strong','','No voices match'),document.createTextNode('Try another name or filter.'),el('br'),reset);
+      grid.append(empty);
+    }
+    paintPlayButtons();
+  }
+  function buildFilters(container,choices,set){
+    choices.forEach(([value,label])=>{
+      const button=el('button','va-filter',label);button.type='button';button.dataset.value=value;
+      button.addEventListener('click',()=>{set(value);paintFilters();renderLibrary();});
+      container.append(button);
     });
-
-    option.querySelector('.va-voice-audition').addEventListener('click',async event=>{
-      const button=event.currentTarget;
-      const voiceName=option.dataset.voiceName||'Voice';
-
-      if(activeButton===button){
-        const audioPlaying=player&&!player.paused&&!player.ended;
-        const speechPlaying=('speechSynthesis' in window)&&window.speechSynthesis.speaking;
-        if(audioPlaying||speechPlaying){
-          stopPreview();
-          setStatus('Preview stopped.');
-          return;
-        }
-      }
-
-      stopPreview();
-      selectVoice(option);
-      activeButton=button;
-      button.textContent='Ⅱ';
-
-      // Use the saved ElevenLabs recording when one is available.
-      const savedAudio=option.dataset.sampleAudio;
-      if(savedAudio&&player){
-        player.src=savedAudio;
-        player.onended=()=>{
-          if(activeButton!==button)return;
-          resetActiveButton();
-          setStatus(voiceName+' ElevenLabs sample finished.');
-        };
-        player.onerror=()=>{
-          if(activeButton!==button)return;
-          resetActiveButton();
-          setStatus('Could not load '+voiceName+"'s sample. Check that "+savedAudio+' exists in public.');
-        };
-        setStatus('Playing '+voiceName+"'s recorded ElevenLabs sample.");
-        try{
-          await player.play();
-        }catch(error){
-          if(activeButton===button){
-            resetActiveButton();
-            setStatus('Could not play '+voiceName+"'s saved sample. Check the MP3 file path.");
-          }
-        }
-        return;
-      }
-
-      // Other voices temporarily use the browser's built-in speech until their MP3s are added.
-      if(!('speechSynthesis' in window)||!('SpeechSynthesisUtterance' in window)){
-        resetActiveButton();
-        setStatus('No saved recording is available for '+voiceName+' yet, and browser speech is unsupported here.');
-        return;
-      }
-      const utterance=new SpeechSynthesisUtterance(sampleText);
-      const browserVoice=getBrowserVoice(voiceName);
-      if(browserVoice)utterance.voice=browserVoice;
-      utterance.lang=browserVoice?.lang||'en-US';
-      const lower=voiceName.toLowerCase();
-      utterance.rate=lower==='tim hook'?1.06:lower==='siren'?0.92:lower==='brittney'?1.04:1.0;
-      utterance.pitch=/brittney|zara/.test(lower)?1.12:/jamal/.test(lower)?0.88:/siren/.test(lower)?0.96:1.0;
-      activeUtterance=utterance;
-      utterance.onend=()=>{
-        if(activeUtterance!==utterance)return;
-        resetActiveButton();
-        setStatus(voiceName+' browser demo finished. This is not the final AI voice.');
-      };
-      utterance.onerror=()=>{
-        if(activeUtterance!==utterance)return;
-        resetActiveButton();
-        setStatus('Your browser could not play the sample. Try Chrome or Edge.');
-      };
-      setStatus('Playing a free browser demo for '+voiceName+'. Its recorded sample will be added when available.');
-      window.speechSynthesis.speak(utterance);
+  }
+  function paintFilters(){
+    [['vaGenderFilters',gender],['vaCategoryFilters',category]].forEach(([id,active])=>{
+      byId(id).querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.value===active)));
     });
-  });
+  }
+  buildFilters(byId('vaGenderFilters'),[['All','All Voices'],['Male','Male Voices'],['Female','Female Voices']],v=>{gender=v;});
+  buildFilters(byId('vaCategoryFilters'),[['All','All styles'],...CATEGORIES.map(c=>[c,c])],v=>{category=v;});
+  paintFilters();
 
   currentButton.addEventListener('click',()=>{
-    const list=document.getElementById('vaVoiceList');
-    list.hidden=!list.hidden;
-    currentButton.setAttribute('aria-expanded',String(!list.hidden));
+    search.value='';gender=category='All';paintFilters();renderLibrary();
+    modal.showModal();
+    grid.scrollTop=0;
   });
-  dismiss.addEventListener('click',()=>{
-    stopPreview();
-    document.body.classList.remove('va-voice-mode');
+  currentPreview.addEventListener('click',()=>togglePreview(selected));
+  search.addEventListener('input',renderLibrary);
+  byId('vaLibraryClose').addEventListener('click',()=>modal.close());
+  modal.addEventListener('click',event=>{if(event.target===modal)modal.close();}); // tap outside
+  modal.addEventListener('close',stopPreview);
+
+  /* ---------- Script, credits and status ---------- */
+  function estimateCredits(chars){return Math.max(5,Math.ceil((0.08*chars*125/1000)/5)*5);}
+  function updateScript(){
+    const chars=scriptInput.value.length;
+    count.textContent=chars.toLocaleString()+' / 5,000 characters';
+    costLabel.textContent='Estimated cost: '+estimateCredits(chars).toLocaleString()+' credits';
+    clearButton.disabled=!chars||generating;
+    generateButton.disabled=generating||!scriptInput.value.trim();
+  }
+  function setStatus(message,type){
+    speechStatus.textContent=message;
+    speechStatus.dataset.type=type||'info';
+  }
+  function showOutput(name){
+    byId('vaOutputEmpty').hidden=name!=='empty';
+    byId('vaOutputBusy').hidden=name!=='busy';
+    byId('vaOutputResult').hidden=name!=='result';
+  }
+  scriptInput.addEventListener('input',updateScript);
+  scriptInput.addEventListener('keydown',event=>{
+    if(event.key==='Enter'&&(event.ctrlKey||event.metaKey)){event.preventDefault();generateButton.click();}
   });
-  window.addEventListener('beforeunload',stopPreview);
+  clearButton.addEventListener('click',()=>{scriptInput.value='';setStatus('');updateScript();scriptInput.focus();});
+
+  /* ---------- Generate ---------- */
+  generateButton.addEventListener('click',async()=>{
+    if(generating)return;
+    const text=scriptInput.value.trim();
+    if(!text){setStatus('Enter your script first.','error');scriptInput.focus();return;}
+    if(text.length>5000){setStatus('ElevenLabs v4 supports up to 5,000 characters per request.','error');return;}
+    const voice=selected;
+    if(typeof window.requireLogin==='function'&&!window.currentUser){
+      setStatus('Please log in to generate speech.','error');
+      window.requireLogin();return;
+    }
+    generating=true;stopPreview();speechPlayer.pause();
+    generateButton.textContent='Generating speech…';
+    currentButton.disabled=true;updateScript();
+    generateButton.setAttribute('aria-busy','true');
+    showOutput('busy');setStatus('');
+    byId('vaBusyTitle').textContent=voice.name+' is reading your script…';
+    const started=Date.now();
+    const tick=()=>{byId('vaBusyTime').textContent=Math.round((Date.now()-started)/1000)+'s · keep this page open';};
+    tick();const timer=setInterval(tick,1000);
+    try{
+      const {data:{session}}=await sb.auth.getSession();
+      if(!session)throw new Error('Please log in to generate speech.');
+      const response=await fetch('/speech',{
+        method:'POST',
+        headers:{'Content-Type':'application/json','Authorization':'Bearer '+session.access_token},
+        body:JSON.stringify({text,voiceId:voice.voiceId,model:'eleven',stability:0.5,similarity:0.75})
+      });
+      const raw=await response.text();
+      let data={};
+      try{data=raw?JSON.parse(raw):{};}
+      catch(_){
+        console.error('Unexpected /speech response',response.status,raw.slice(0,200));
+        throw new Error('The voice service is not responding properly (error '+response.status+'). Please try again later.');
+      }
+      if(!response.ok){
+        const error=new Error(data.error||'Speech generation failed.');
+        error.status=response.status;throw error;
+      }
+      if(!data.audioUrl)throw new Error('The speech service did not return an audio file.');
+      speechPlayer.src=data.audioUrl;speechPlayer.load();
+      downloadLink.href=data.audioUrl;downloadLink.download=voice.key+'-voiceover.mp3';
+      byId('vaResultTitle').textContent='🎙️ '+voice.name+' · '+text.length.toLocaleString()+' characters';
+      hasResult=true;showOutput('result');
+      setStatus('Your voiceover is ready.'+(data.charged!==undefined?' Charged '+Number(data.charged).toLocaleString()+' credits.':''),'success');
+      if(window.currentUser&&typeof loadCredits==='function')loadCredits(window.currentUser);
+      if(document.body.classList.contains('va-voice-mode'))speechPlayer.play().catch(()=>{/* the player controls still work */});
+    }catch(error){
+      showOutput(hasResult?'result':'empty'); // keep the last good voiceover
+      setStatus(error instanceof TypeError?'Could not reach the voice service. Check your connection and try again.':error.message||'Speech generation failed.','error');
+      if(error.status===402){
+        const link=el('a','',' See plans');link.href='pricing.html';speechStatus.append(link);
+      }
+    }finally{
+      clearInterval(timer);generating=false;
+      generateButton.textContent='Generate Speech ✦';
+      generateButton.removeAttribute('aria-busy');
+      currentButton.disabled=false;updateScript();
+    }
+  });
+
+  // A file hosted on another site would just open in the browser, so fetch it and save it.
+  downloadLink.addEventListener('click',async event=>{
+    if(downloadLink.href.startsWith('blob:'))return;
+    event.preventDefault();
+    const url=downloadLink.href,filename=downloadLink.download;
+    downloadLink.textContent='Preparing your MP3…';downloadLink.setAttribute('aria-busy','true');
+    try{
+      const file=await fetch(url);
+      if(!file.ok)throw new Error('download failed');
+      const link=document.createElement('a');
+      link.href=URL.createObjectURL(await file.blob());
+      link.download=filename;link.click();
+      setTimeout(()=>URL.revokeObjectURL(link.href),1000);
+    }catch(_){
+      setStatus('Could not save the file directly, so it was opened in a new tab.','error');
+      window.open(url,'_blank','noopener');
+    }finally{
+      downloadLink.textContent='↓ Download MP3';downloadLink.removeAttribute('aria-busy');
+    }
+  });
+
+  byId('vaVoiceDismiss').addEventListener('click',()=>{
+    document.body.classList.remove('va-voice-mode','va-create-mode');
+    document.body.classList.add('va-home-mode');
+    document.querySelectorAll('[data-va-nav]').forEach(item=>item.classList.toggle('active',item.dataset.vaNav==='home'));
+    window.vaActiveNav='home';window.scrollTo({top:0,behavior:'smooth'});
+  });
+  // Stop all sound when the person moves to another part of the site.
+  new MutationObserver(()=>{
+    const list=document.body.classList;
+    if(!list.contains('va-voice-mode')||list.contains('community-mode')){
+      if(previewKey)stopPreview();
+      if(!speechPlayer.paused)speechPlayer.pause();
+    }
+  }).observe(document.body,{attributes:true,attributeFilter:['class']});
+
+  showSelected();
+  updateScript();
 })();
 </script>
 
