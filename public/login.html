@@ -72,6 +72,11 @@ a{color:#c9b8ff}
 .agree{display:none;align-items:flex-start;gap:10px;padding:13px;margin:0 0 15px;border:1px solid rgba(167,139,250,.24);border-radius:12px;background:rgba(124,58,237,.08);color:#c7c2d9;font-size:12px;line-height:1.6}
 .agree.show{display:flex}
 .agree input{flex:0 0 auto;margin-top:2px}
+.captcha-wrap{display:flex;flex-direction:column;align-items:center;gap:7px;margin:17px 0 18px;min-height:78px}
+.captcha-wrap[hidden]{display:none!important}
+#hcaptchaWidget{max-width:100%;min-height:0}
+.captcha-help{margin:0;color:#8f89a8;font-size:11px;text-align:center;line-height:1.45}
+@media(max-width:480px){.captcha-wrap{transform:scale(.92);transform-origin:top center;margin:12px 0 8px}}
 .agree a{font-weight:700}
 .switch{text-align:center;margin-top:22px;color:#9d98b3;font-size:13px}
 .switch a{color:#d0bdff;text-decoration:none;font-weight:800;cursor:pointer;margin-left:4px}
@@ -157,6 +162,10 @@ a{color:#c9b8ff}
             <input type="checkbox" id="agreeCheck">
             <span>I am 18 or older and agree to the <a href="terms.html" target="_blank" rel="noopener" onclick="event.stopPropagation()">Terms of Service</a> and <a href="privacy.html" target="_blank" rel="noopener" onclick="event.stopPropagation()">Privacy Policy</a>.</span>
           </label>
+          <div class="captcha-wrap" id="captchaWrap" hidden aria-label="Security verification">
+            <div id="hcaptchaWidget"></div>
+            <p class="captcha-help" id="captchaHelp">Complete the security check to continue.</p>
+          </div>
           <button class="primary" id="mainBtn" type="submit">Log in <span aria-hidden="true">→</span></button>
         </form>
 
@@ -198,6 +207,74 @@ const setBusy = (busy, label) => {
 };
 const agreed = () => $('agreeCheck').checked;
 
+// hCaptcha sitekeys are public and belong in the frontend. Keep the hCaptcha
+// secret key only in the Supabase Dashboard (never in this file).
+const HCAPTCHA_SITEKEY = '450420ba-7e1e-4fe0-a80e-d704b832cfe0';
+const HCAPTCHA_CONFIGURED = Boolean(
+  HCAPTCHA_SITEKEY && !HCAPTCHA_SITEKEY.includes('PASTE_YOUR_')
+);
+let hcaptchaWidgetId = null;
+let captchaToken = null;
+
+function onHCaptchaVerified(token){
+  captchaToken = token;
+  $('captchaHelp').textContent = 'Verification complete.';
+  $('captchaHelp').style.color = '#86efac';
+}
+function onHCaptchaExpired(){
+  captchaToken = null;
+  $('captchaHelp').textContent = 'Your verification expired. Please complete it again.';
+  $('captchaHelp').style.color = '#fda4af';
+}
+function onHCaptchaError(){
+  captchaToken = null;
+  $('captchaHelp').textContent = 'The security check could not load. Please refresh and try again.';
+  $('captchaHelp').style.color = '#fda4af';
+}
+function captchaIsReady(){
+  // Until a real sitekey is added, the widget remains inactive. Configure the
+  // sitekey here and the matching secret in Supabase before enabling CAPTCHA.
+  if(!HCAPTCHA_CONFIGURED) return true;
+  if(!captchaToken){
+    msg('Please complete the hCaptcha security check first.');
+    return false;
+  }
+  return true;
+}
+function resetHCaptcha(){
+  captchaToken = null;
+  if(!HCAPTCHA_CONFIGURED) return;
+  $('captchaHelp').textContent = 'Complete the security check to continue.';
+  $('captchaHelp').style.color = '';
+  if(window.hcaptcha && hcaptchaWidgetId !== null){
+    try{ window.hcaptcha.reset(hcaptchaWidgetId); }catch(error){ console.warn('Could not reset hCaptcha:', error); }
+  }
+}
+function loadHCaptcha(){
+  if(!HCAPTCHA_CONFIGURED) return;
+  $('captchaWrap').hidden = false;
+  const script = document.createElement('script');
+  script.src = 'https://js.hcaptcha.com/1/api.js?render=explicit';
+  script.async = true;
+  script.defer = true;
+  script.onload = () => {
+    try{
+      hcaptchaWidgetId = window.hcaptcha.render('hcaptchaWidget', {
+        sitekey: HCAPTCHA_SITEKEY,
+        theme: 'dark',
+        callback: onHCaptchaVerified,
+        'expired-callback': onHCaptchaExpired,
+        'error-callback': onHCaptchaError
+      });
+    }catch(error){
+      console.error('hCaptcha initialization failed:', error);
+      onHCaptchaError();
+    }
+  };
+  script.onerror = onHCaptchaError;
+  document.head.appendChild(script);
+}
+
 function toggleEye(){
   const input = $('password');
   input.type = input.type === 'password' ? 'text' : 'password';
@@ -236,12 +313,14 @@ async function submitAuth(event){
     if(password !== $('confirmPassword').value) return msg('Your passwords do not match.');
     if(!agreed()) return msg('Please accept the Terms and Privacy Policy to continue.');
   }
+  if(!captchaIsReady()) return;
+  const requestCaptchaToken = HCAPTCHA_CONFIGURED ? captchaToken : undefined;
   setBusy(true, mode === 'signup' ? 'Creating your account…' : 'Signing you in…');
   try{
     if(mode === 'signup'){
       const {data,error} = await sb.auth.signUp({
         email,password,
-        options:{data:{agreed_terms_at:new Date().toISOString(),terms_version:'2026-12'}}
+        options:{data:{agreed_terms_at:new Date().toISOString(),terms_version:'2026-12'},captchaToken:requestCaptchaToken}
       });
       if(error){
         if(error.status === 429) msg('Too many confirmation emails were requested. Check your inbox and spam folder, or wait a little before trying again.');
@@ -252,7 +331,7 @@ async function submitAuth(event){
         msg('Account created! Check your email inbox (and spam folder) for the confirmation link.',true);
       }
     }else{
-      const {error} = await sb.auth.signInWithPassword({email,password});
+      const {error} = await sb.auth.signInWithPassword({email,password,options:{captchaToken:requestCaptchaToken}});
       if(error){
         if(/not confirmed/i.test(error.message)) msg('Your email is not confirmed yet. Open the confirmation link we sent to your inbox.');
         else msg(error.message);
@@ -265,6 +344,7 @@ async function submitAuth(event){
     console.error(error);
   }finally{
     setBusy(false);
+    resetHCaptcha();
   }
 }
 async function googleLogin(){
@@ -285,17 +365,28 @@ async function googleLogin(){
     $('googleBtn').innerHTML = '<svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.1H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.9 1.2 8 3l5.7-5.7C34.3 6.1 29.3 4 24 4 13 4 4 13 4 24s9 20 20 20 20-9 20-20c0-1.3-.1-2.6-.4-3.9z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.9 1.2 8 3l5.7-5.7C34.3 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.1H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C36.9 39.2 44 34 44 24c0-1.3-.1-2.6-.4-3.9z"/></svg> Continue with Google';
   }
 }
+
 async function resetPassword(){
   const email = $('email').value.trim();
   if(!email) return msg('Enter your email address first, then choose Forgot password.');
   if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return msg('Please enter a valid email address.');
+  if(!captchaIsReady()) return;
+  const requestCaptchaToken = HCAPTCHA_CONFIGURED ? captchaToken : undefined;
   $('forgotLink').textContent = 'Sending…';
   try{
-    const {error} = await sb.auth.resetPasswordForEmail(email,{redirectTo:location.origin + '/login.html'});
+    const {error} = await sb.auth.resetPasswordForEmail(email,{
+      redirectTo:location.origin + '/login.html',
+      captchaToken:requestCaptchaToken
+    });
     if(error) msg(error.message);
     else msg('Password reset link sent. Check your inbox and spam folder.',true);
-  }catch(error){msg('Could not send the reset email. Please try again.');}
-  finally{$('forgotLink').textContent = 'Forgot password?';}
+  }catch(error){
+    console.error('Password reset error:',error);
+    msg('Could not send the reset email. Please try again.');
+  }finally{
+    $('forgotLink').textContent = 'Forgot password?';
+    resetHCaptcha();
+  }
 }
 async function logout(){
   await sb.auth.signOut();
@@ -316,6 +407,7 @@ async function showUser(){
   $('avatar').src = user.user_metadata.avatar_url || 'https://ui-avatars.com/api/?background=7040db&color=fff&name=' + encodeURIComponent(user.email || 'VisionAI');
 }
 $('authForm').addEventListener('submit',submitAuth);
+loadHCaptcha();
 $('email').addEventListener('input',()=>{$('email').classList.remove('invalid');});
 $('password').addEventListener('input',()=>{$('password').classList.remove('invalid');});
 document.addEventListener('keydown',event=>{
