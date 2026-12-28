@@ -1199,7 +1199,7 @@
       <textarea id="vaSpeechText" maxlength="5000" rows="7" placeholder="Type or paste the words you want your chosen voice to speak…"></textarea>
       <div class="va-tts-meta">
         <span id="vaSpeechCharCount">0 / 5,000 characters</span>
-        <span id="vaSpeechCost">Estimated cost: 5 credits</span>
+        <span id="vaSpeechCost">Rate: 15 credits / 1,000 characters · 15-credit minimum</span>
       </div>
 
       <span class="va-tts-label" id="vaVoiceLabel">VOICE</span>
@@ -3396,11 +3396,17 @@
   modal.addEventListener('close',stopPreview);
 
   /* ---------- Script, credits and status ---------- */
-  function estimateCredits(chars){return Math.max(5,Math.ceil((0.08*chars*125/1000)/5)*5);}
+  // Retail rate: 15 credits per 1,000 characters (100 credits = $1), with a 15-credit minimum.
+  const SPEECH_CREDITS_PER_1000=15;
+  const MIN_SPEECH_CREDITS=15;
+  function estimateCredits(chars){return Math.max(MIN_SPEECH_CREDITS,Math.ceil(SPEECH_CREDITS_PER_1000*chars/1000));}
   function updateScript(){
     const chars=scriptInput.value.length;
+    const billableChars=scriptInput.value.trim().length;
     count.textContent=chars.toLocaleString()+' / 5,000 characters';
-    costLabel.textContent='Estimated cost: '+estimateCredits(chars).toLocaleString()+' credits';
+    costLabel.textContent=billableChars===0
+      ? 'Rate: '+SPEECH_CREDITS_PER_1000+' credits / 1,000 characters · '+MIN_SPEECH_CREDITS+'-credit minimum'
+      : 'Estimated cost: '+estimateCredits(billableChars).toLocaleString()+' credits · Rate: '+SPEECH_CREDITS_PER_1000+' / 1,000 chars';
     clearButton.disabled=!chars||generating;
     generateButton.disabled=generating||!scriptInput.value.trim();
   }

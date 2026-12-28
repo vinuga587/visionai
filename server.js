@@ -11,6 +11,11 @@ fal.config({ credentials: process.env.FAL_KEY });
 
 const DAILY_IMAGE_LIMIT = 10;
 const REFERRAL_CREDITS = 50; // given to the inviter when an invited friend first pays
+// Speech retail pricing: 15 credits per 1,000 billable characters.
+// At 100 credits = $1, users pay $0.15 per 1,000 characters.
+// Based on the supplied $0.08 provider cost, this leaves $0.07 gross contribution before fees/taxes.
+const SPEECH_CREDITS_PER_1000 = 15;
+const MIN_SPEECH_CREDITS = 15;
 const PLANS = {
   pro: { plan: 'pro', credits: 1000 },
   promax: { plan: 'promax', credits: 3000 },
@@ -371,9 +376,9 @@ app.post('/speech', async (req, res) => {
     const stability = Math.max(0, Math.min(1, Number(req.body?.stability ?? 0.5)));
     const similarity = Math.max(0, Math.min(1, Number(req.body?.similarity ?? 0.75)));
 
-    // fal ElevenLabs v4 list price: $0.08 per 1,000 characters.
-    // VisionAI conversion: 125 credits per USD, rounded up to 5-credit steps.
-    creditsToCharge = Math.max(5, Math.ceil((0.08 * text.length * 125 / 1000) / 5) * 5);
+    // Charge at the same retail rate shown in the frontend: 15 credits per 1,000 characters.
+    // Round up to whole credits, with a 15-credit minimum for very short scripts.
+    creditsToCharge = Math.max(MIN_SPEECH_CREDITS, Math.ceil((SPEECH_CREDITS_PER_1000 * text.length) / 1000));
     const remaining = await rpc('spend_credits', {
       p_user: user.id,
       p_amount: creditsToCharge
