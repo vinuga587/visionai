@@ -104,7 +104,7 @@ function buildVideo(body) {
   const clamp = (value, min, max) => Math.min(max, Math.max(min, Math.round(value)));
   const roundUp = (list, value) => list.find(s => s >= value) || list[list.length - 1];
 
-  switch (body.model || 'ltx') {
+  switch (body.model || 'kling45') {
     case 'kling45': {
       const secs = clamp(d, 3, 45);
       const r = requestedResolution === '480p' ? '480p' : '1080p';
@@ -180,22 +180,6 @@ function buildVideo(body) {
         input: { prompt: p, image_url: img, duration: secs, resolution: r, generate_audio_switch: true } };
       return { endpoint: 'pixverse/v7/text-to-video', cost,
         input: { prompt: p, duration: secs, resolution: r, aspect_ratio: ar, generate_audio_switch: true } };
-    }
-    case 'ltx': {
-      // LTX Text-to-Video is deliberately prompt-only, even if another model's
-      // reference image remains attached in the workspace.
-      const secs = clamp(d, 1, 10);
-      const r = requestedResolution === '480p' ? '480p' : '720p';
-      return { endpoint: 'fal-ai/ltx-video-13b-distilled', cost: credits(0.04, secs),
-        input: { prompt: p, resolution: r, aspect_ratio: ar, num_frames: secs * 24 + 1 } };
-    }
-    case 'ltx-image': {
-      // The LTX image endpoint requires a publicly accessible starting image URL.
-      if (!img) throw new Error('LTX Image-to-Video requires a valid uploaded reference image. Click + to add an image.');
-      const secs = clamp(d, 1, 10);
-      const r = requestedResolution === '480p' ? '480p' : '720p';
-      return { endpoint: 'fal-ai/ltx-video-13b-distilled/image-to-video', cost: credits(0.04, secs),
-        input: { prompt: p, image_url: img, resolution: r, aspect_ratio: ar, num_frames: secs * 24 + 1 } };
     }
     default:
       throw new Error('Unsupported video model: ' + String(body.model));
@@ -436,7 +420,7 @@ app.post('/generate', async (req, res) => {
     const remaining = await rpc('spend_credits', { p_user: user.id, p_amount: job.cost });
     if (remaining === null) return res.status(402).json({ error: 'Not enough credits. This video costs ' + job.cost + ' credits.' });
     charged = true;
-    console.log('Video', req.body.model || 'ltx', req.body.duration + 's', req.body.resolution, req.body.image ? 'image-to-video' : 'text-to-video', 'charged', job.cost, 'remaining', remaining, user.email);
+    console.log('Video', req.body.model || 'kling45', req.body.duration + 's', req.body.resolution, req.body.image ? 'image-to-video' : 'text-to-video', 'charged', job.cost, 'remaining', remaining, user.email);
     const result = await fal.subscribe(job.endpoint, { input: job.input });
     const videoUrl = result.data.video?.url || result.data.video_url || result.data.url;
     if (!videoUrl) throw new Error('No video URL returned');
