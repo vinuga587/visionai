@@ -182,12 +182,20 @@ function buildVideo(body) {
         input: { prompt: p, duration: secs, resolution: r, aspect_ratio: ar, generate_audio_switch: true } };
     }
     case 'ltx': {
+      // LTX Text-to-Video is deliberately prompt-only, even if another model's
+      // reference image remains attached in the workspace.
       const secs = clamp(d, 1, 10);
       const r = requestedResolution === '480p' ? '480p' : '720p';
-      if (img) return { endpoint: 'fal-ai/ltx-video-13b-distilled/image-to-video', cost: credits(0.04, secs),
-        input: { prompt: p, image_url: img, resolution: r, aspect_ratio: ar, num_frames: secs * 24 + 1 } };
       return { endpoint: 'fal-ai/ltx-video-13b-distilled', cost: credits(0.04, secs),
         input: { prompt: p, resolution: r, aspect_ratio: ar, num_frames: secs * 24 + 1 } };
+    }
+    case 'ltx-image': {
+      // The LTX image endpoint requires a publicly accessible starting image URL.
+      if (!img) throw new Error('LTX Image-to-Video requires a valid uploaded reference image. Click + to add an image.');
+      const secs = clamp(d, 1, 10);
+      const r = requestedResolution === '480p' ? '480p' : '720p';
+      return { endpoint: 'fal-ai/ltx-video-13b-distilled/image-to-video', cost: credits(0.04, secs),
+        input: { prompt: p, image_url: img, resolution: r, aspect_ratio: ar, num_frames: secs * 24 + 1 } };
     }
     default:
       throw new Error('Unsupported video model: ' + String(body.model));

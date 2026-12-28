@@ -1002,7 +1002,7 @@
       <span class="chip styleChip" onclick="addStyle('videoPrompt','camera orbiting around subject')">🔄 Orbit</span>
       <span class="chip styleChip" onclick="addStyle('videoPrompt','timelapse')">⏩ Timelapse</span>
       <div class="modelPicker" id="modelPicker">
-        <div class="modelPickerLabel">🤖 VIDEO MODEL <span>10 MODELS</span></div>
+        <div class="modelPickerLabel">🤖 VIDEO MODEL <span>10 MODELS · 11 OPTIONS</span></div>
         <button class="modelCurrent" id="modelCurrent" type="button" aria-haspopup="listbox" aria-expanded="false" onclick="toggleModelMenu()">
           <span class="modelAvatar" id="currentModelAvatar">⚡</span>
           <span class="modelCurrentText"><strong id="currentModelName">LTX 13B</strong><small id="currentModelMeta">Budget generation · 480p / 720p</small></span>
@@ -1010,7 +1010,8 @@
         </button>
         <div class="modelDropdown" id="modelDropdown" role="listbox" aria-label="Choose video model">
           <div class="modelOptions" id="modelOptions">
-            <button class="modelOption" type="button" role="option" data-model="ltx" onclick="chooseVideoModel('ltx')"><span class="modelAvatar">⚡</span><span class="modelOptionText"><strong>LTX 13B</strong><small>Budget generation · 480p / 720p</small><em>Fast generation</em></span><span class="modelCheck">✓</span></button>
+            <button class="modelOption" type="button" role="option" data-model="ltx" onclick="chooseVideoModel('ltx')"><span class="modelAvatar">⚡</span><span class="modelOptionText"><strong>LTX 13B · Text to Video</strong><small>Generate a video from your prompt · 480p / 720p</small><em>Text prompt only</em></span><span class="modelCheck">✓</span></button>
+            <button class="modelOption" type="button" role="option" data-model="ltx-image" onclick="chooseVideoModel('ltx-image')"><span class="modelAvatar">🖼️</span><span class="modelOptionText"><strong>LTX 13B · Image to Video</strong><small>Animate an uploaded starting image · 480p / 720p</small><em>Requires a reference image</em></span><span class="modelCheck">✓</span></button>
             <button class="modelOption" type="button" role="option" data-model="kling45" onclick="chooseVideoModel('kling45')"><span class="modelAvatar">🚀</span><span class="modelOptionText"><strong>Kling 4.5 Preview</strong><small>SOTA preview · Best for animation</small><em>480p · 1080p</em></span><span class="modelCheck">✓</span></button>
             <button class="modelOption" type="button" role="option" data-model="kling" onclick="chooseVideoModel('kling')"><span class="modelAvatar">🎥</span><span class="modelOptionText"><strong>Kling 2.5 Turbo</strong><small>Fast cinematic generation</small><em>1080p</em></span><span class="modelCheck">✓</span></button>
             <button class="modelOption" type="button" role="option" data-model="wan" onclick="chooseVideoModel('wan')"><span class="modelAvatar">🌊</span><span class="modelOptionText"><strong>Wan 2.6</strong><small>Detailed motion and scenes</small><em>720p · 1080p</em></span><span class="modelCheck">✓</span></button>
@@ -1387,6 +1388,7 @@
   // Recheck fal.ai pricing before changing these values or launching paid traffic.
   const VIDEO_OPTIONS = {
     ltx:       { min: 1, max: 10, supported: null, resolutions: ['480p','720p'], rate: () => 0.04 },
+    'ltx-image':{ min: 1, max: 10, supported: null, resolutions: ['480p','720p'], rate: () => 0.04 },
     kling:     { min: 1, max: 10, supported: [5,10], resolutions: ['1080p'], rate: () => 0.07 },
     kling45:   { min: 3, max: 45, supported: null, resolutions: ['480p','1080p'], perSec: r => r === '1080p' ? 50 : 15 },
     wan:       { min: 1, max: 15, supported: [5,10,15], resolutions: ['720p','1080p'], rate: r => r === '1080p' ? 0.15 : 0.10 },
@@ -1663,7 +1665,8 @@
     if ($('currentModelDuration')) $('currentModelDuration').textContent = actualVideoSeconds + 's';
   }
   const VIDEO_MODEL_INFO = {
-    ltx: { name:'LTX 13B', icon:'⚡', meta:'Budget generation · 480p / 720p' },
+    ltx: { name:'LTX 13B · Text to Video', icon:'⚡', meta:'Prompt only · 480p / 720p' },
+    'ltx-image': { name:'LTX 13B · Image to Video', icon:'🖼️', meta:'Animate a reference image · 480p / 720p' },
     kling: { name:'Kling 2.5 Turbo', icon:'🎥', meta:'Fast cinematic generation · 1080p' },
     kling45: { name:'Kling 4.5 Preview', icon:'🚀', meta:'SOTA preview · Best for animation' },
     wan: { name:'Wan 2.6', icon:'🌊', meta:'Detailed motion and scenes' },
@@ -1687,6 +1690,13 @@
   function chooseVideoModel(model) {
     setVideoModel(model);
     setModelMenuOpen(false);
+    if (model === 'ltx-image' && !referenceImageUrl) {
+      toast('Choose a starting image for LTX Image-to-Video.');
+      // Open the native file chooser directly from this user click.
+      $('refFile').click();
+    } else if (model === 'ltx' && referenceImageUrl) {
+      toast('LTX Text-to-Video uses your prompt only. Choose LTX Image-to-Video to animate the attached image.');
+    }
   }
   document.addEventListener('click', event => {
     const picker = $('modelPicker');
@@ -1725,6 +1735,11 @@
       }) : Array.from({length: max - min + 1}, (_, i) => '<span>' + (i + min) + '</span>')).join('');
     $('durationTicks').style.cssText = max > 15 ? 'position:relative;height:14px' : '';
     fillSelect('videoResolution', VIDEO_OPTIONS[model].resolutions, '');
+    if (!referenceImageUrl && $('refHint')) {
+      $('refHint').textContent = model === 'ltx-image'
+        ? 'LTX Image-to-Video requires a starting image. Click + to upload one.'
+        : 'Add a reference image to animate it with supported models (optional)';
+    }
     updateVideoCost();
     $('currentModelDuration').textContent = actualVideoSeconds + 's';
   }
@@ -1907,6 +1922,8 @@
   /* ---------- Reference image ---------- */
   function setReference(url) {
     referenceImageUrl = url;
+    // When an image is added while LTX text mode is selected, switch to its image mode.
+    if (selectedVideoModel === 'ltx') setVideoModel('ltx-image');
     $('refThumb').src = url;
     $('refChip').style.display = 'flex';
     $('refHint').style.display = 'none';
@@ -1957,6 +1974,9 @@
     referenceImageUrl = null;
     $('refChip').style.display = 'none';
     $('refHint').style.display = '';
+    $('refHint').textContent = selectedVideoModel === 'ltx-image'
+      ? 'LTX Image-to-Video requires a starting image. Click + to upload one.'
+      : 'Add a reference image to animate it with supported models (optional)';
     $('refFile').value = '';
   }
   async function uploadReference(e) {
@@ -2156,13 +2176,20 @@
     if (requireLogin()) return;
     const prompt = $('videoPrompt').value.trim();
     if (!prompt) return toast('Type a prompt first');
+    if (selectedVideoModel === 'ltx-image' && !referenceImageUrl) {
+      toast('LTX Image-to-Video needs a reference image. Upload one with the + button.');
+      $('refFile').click();
+      return;
+    }
     if (selectedVideoModel === 'kling45' && !KLING45_LIVE) return toast('Kling 4.5 is coming soon');
     if (selectedVideoModel === 'omni' && referenceImageUrl) return toast('Gemini Omni Flash 1.2 currently uses text-to-video. Remove the reference image or choose another model.');
     lastPrompt = prompt;
     saveRecent(prompt);
     const { data: { session } } = await sb.auth.getSession();
     if (!session) return toast('Log in to generate video (' + selectedVideoCost + ' credits)');
-    busy(true, 'Generating ' + actualVideoSeconds + 's video with ' + selectedVideoModel.toUpperCase() + (referenceImageUrl ? ' from your image' : '') + ', this can take a minute...');
+    const modelName = VIDEO_MODEL_INFO[selectedVideoModel]?.name || selectedVideoModel;
+    const usesReferenceImage = selectedVideoModel === 'ltx-image' || (!!referenceImageUrl && selectedVideoModel !== 'ltx');
+    busy(true, 'Generating ' + actualVideoSeconds + 's video with ' + modelName + (usesReferenceImage ? ' from your image' : '') + ', this can take a minute...');
     try {
       const res = await fetch('/generate', {
         method: 'POST',
@@ -2176,7 +2203,7 @@
           duration: actualVideoSeconds,
           resolution: $('videoResolution').value,
           aspect: $('videoAspect').value,
-          image: referenceImageUrl
+          image: selectedVideoModel === 'ltx' ? null : referenceImageUrl
         })
       });
       const data = await res.json();
