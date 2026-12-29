@@ -66,7 +66,7 @@
         <li>✅ Unlimited free AI images</li>
         <li>✅ Unlimited free AI edits</li>
         <li>🎬 Kling, Wan and Veo video</li>
-        <li>✅ Video generation included</li>
+        <li>✅ Video generation with premium AI models</li>
       </ul>
       <a class="subBtn" id="btn-pro" href="#">Subscribe to Pro</a>
     </div>
@@ -81,7 +81,7 @@
         <li>✅ Unlimited free AI images</li>
         <li>✅ Unlimited free AI edits</li>
         <li>🎬 Kling, Wan and Veo video</li>
-        <li>✅ Video generation included</li>
+        <li>✅ Video generation with premium AI models</li>
       </ul>
       <a class="subBtn" id="btn-promax" href="#">Subscribe to Pro Max</a>
     </div>
@@ -95,7 +95,7 @@
         <li>✅ Unlimited free AI images</li>
         <li>✅ Unlimited free AI edits</li>
         <li>🎬 Kling, Wan and Veo video</li>
-        <li>✅ Video generation included</li>
+        <li>✅ Video generation with premium AI models</li>
       </ul>
       <a class="subBtn" id="btn-ultra" href="#">Subscribe to Ultra</a>
     </div>
@@ -112,7 +112,7 @@
         <li>✅ Unlimited free AI images</li>
         <li>✅ Unlimited free AI edits</li>
         <li>🎬 Kling, Wan and Veo video</li>
-        <li id="customVideos">✅ Up to 400 video generations</li>
+        <li id="customVideos">✅ Video generation with premium AI models</li>
       </ul>
       <a class="subBtn" id="btn-custom" href="#">Subscribe to Custom</a>
     </div>
@@ -142,41 +142,37 @@
   function updateCustom() {
     const k = Number(document.getElementById('customSlider').value);
     document.getElementById('customCredits').textContent = '💎 ' + (k * 1000).toLocaleString() + ' credits / month';
-    document.getElementById('customOld').textContent = '$' + (k * 20) + '/month';
+    document.getElementById('customOld').textContent = '';
     document.getElementById('customPrice').innerHTML = '$' + (k * 10) + '<span>/month</span>';
-    document.getElementById('customVideos').textContent = '✅ Video generation included';
+    document.getElementById('customVideos').textContent = '✅ Premium AI video generation';
   }
   updateCustom();
 
   Object.entries(PLAN_BY_BTN).forEach(([id, plan]) => {
     const btn = document.getElementById(id);
-    btn.addEventListener('click', async e => {
+    btn.addEventListener('click', async (e) => {
       e.preventDefault();
+      const { data, error } = await sb.auth.getSession();
+      const session = data?.session;
+      if (error || !session?.access_token) {
+        location.href = '/login.html';
+        return;
+      }
+      const units = plan === 'custom' ? Number(document.getElementById('customSlider').value) : 1;
       const originalText = btn.textContent;
-      btn.textContent = 'Loading checkout...';
+      btn.textContent = 'Opening secure checkout...';
       btn.style.pointerEvents = 'none';
       try {
-        const { data, error } = await sb.auth.getSession();
-        const session = data?.session;
-        if (error || !session?.access_token) {
-          location.href = '/login.html';
-          return;
-        }
-        const payload = { plan };
-        if (plan === 'custom') payload.units = Number(document.getElementById('customSlider').value);
         const response = await fetch('/api/creem/checkout', {
           method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'Authorization': 'Bearer ' + session.access_token
-          },
-          body: JSON.stringify(payload)
+          headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + session.access_token },
+          body: JSON.stringify({ plan, units })
         });
-        const result = await response.json().catch(() => ({}));
-        if (!response.ok || !result.checkout_url) throw new Error(result.error || 'Could not start checkout.');
-        location.href = result.checkout_url;
+        const result = await response.json();
+        if (!response.ok || !result.checkoutUrl) throw new Error(result.error || 'Could not start checkout.');
+        location.href = result.checkoutUrl;
       } catch (err) {
-        alert(err.message || 'Checkout failed. Please try again.');
+        alert(err.message || 'Could not start checkout. Please try again.');
         btn.textContent = originalText;
         btn.style.pointerEvents = '';
       }
