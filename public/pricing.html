@@ -65,10 +65,10 @@
       <ul>
         <li>✅ Unlimited free AI images</li>
         <li>✅ Unlimited free AI edits</li>
-        <li>🎬 LTX, Kling, Wan and Veo video</li>
-        <li>✅ Up to 40 LTX videos</li>
+        <li>🎬 Kling, Wan and Veo video</li>
+        <li>✅ Video generation included</li>
       </ul>
-      <a class="subBtn" id="btn-pro" href="https://test.checkout.dodopayments.com/buy/pdt_0NuqVgzRJmR3q5ry5OsIm?quantity=1">Subscribe to Pro</a>
+      <a class="subBtn" id="btn-pro" href="#">Subscribe to Pro</a>
     </div>
 
     <div class="card popular">
@@ -80,10 +80,10 @@
       <ul>
         <li>✅ Unlimited free AI images</li>
         <li>✅ Unlimited free AI edits</li>
-        <li>🎬 LTX, Kling, Wan and Veo video</li>
-        <li>✅ Up to 120 LTX videos</li>
+        <li>🎬 Kling, Wan and Veo video</li>
+        <li>✅ Video generation included</li>
       </ul>
-      <a class="subBtn" id="btn-promax" href="https://test.checkout.dodopayments.com/buy/pdt_0NuqWIie6rmgbuxmThuCy?quantity=1">Subscribe to Pro Max</a>
+      <a class="subBtn" id="btn-promax" href="#">Subscribe to Pro Max</a>
     </div>
 
     <div class="card">
@@ -94,10 +94,10 @@
       <ul>
         <li>✅ Unlimited free AI images</li>
         <li>✅ Unlimited free AI edits</li>
-        <li>🎬 LTX, Kling, Wan and Veo video</li>
-        <li>✅ Up to 280 LTX videos</li>
+        <li>🎬 Kling, Wan and Veo video</li>
+        <li>✅ Video generation included</li>
       </ul>
-      <a class="subBtn" id="btn-ultra" href="https://test.checkout.dodopayments.com/buy/pdt_0NuqWgIN8LUbZ0DGRBu9X?quantity=1">Subscribe to Ultra</a>
+      <a class="subBtn" id="btn-ultra" href="#">Subscribe to Ultra</a>
     </div>
 
     <div class="card custom">
@@ -111,16 +111,16 @@
       <ul>
         <li>✅ Unlimited free AI images</li>
         <li>✅ Unlimited free AI edits</li>
-        <li>🎬 LTX, Kling, Wan and Veo video</li>
-        <li id="customVideos">✅ Up to 400 LTX videos</li>
+        <li>🎬 Kling, Wan and Veo video</li>
+        <li id="customVideos">✅ Up to 400 video generations</li>
       </ul>
-      <a class="subBtn" id="btn-custom" href="https://test.checkout.dodopayments.com/buy/pdt_0NuuBLyBu9I35ck0rJodq?quantity=10">Subscribe to Custom</a>
+      <a class="subBtn" id="btn-custom" href="#">Subscribe to Custom</a>
     </div>
   </div>
 
   <p class="note">
     Credits renew every month on your billing date and do not roll over.<br>
-    Payments are processed securely by Dodo Payments.<br>
+    Payments are processed securely by Creem.<br>
     Questions? visionaisupport2@gmail.com
   </p>
 </main>
@@ -140,36 +140,46 @@
   const PLAN_BY_BTN = { 'btn-pro': 'pro', 'btn-promax': 'promax', 'btn-ultra': 'ultra', 'btn-custom': 'custom' };
 
   function updateCustom() {
-    const k = Number(document.getElementById('customSlider').value); // thousands of credits
+    const k = Number(document.getElementById('customSlider').value);
     document.getElementById('customCredits').textContent = '💎 ' + (k * 1000).toLocaleString() + ' credits / month';
     document.getElementById('customOld').textContent = '$' + (k * 20) + '/month';
     document.getElementById('customPrice').innerHTML = '$' + (k * 10) + '<span>/month</span>';
-    document.getElementById('customVideos').textContent = '✅ Up to ' + (k * 40) + ' LTX videos';
+    document.getElementById('customVideos').textContent = '✅ Video generation included';
   }
   updateCustom();
 
-  sb.auth.getSession().then(({ data }) => {
-    const user = data.session?.user;
-    Object.keys(PLAN_BY_BTN).forEach(id => {
-      const btn = document.getElementById(id);
-      btn.addEventListener('click', e => {
-        if (!user) {
-          e.preventDefault();
+  Object.entries(PLAN_BY_BTN).forEach(([id, plan]) => {
+    const btn = document.getElementById(id);
+    btn.addEventListener('click', async e => {
+      e.preventDefault();
+      const originalText = btn.textContent;
+      btn.textContent = 'Loading checkout...';
+      btn.style.pointerEvents = 'none';
+      try {
+        const { data, error } = await sb.auth.getSession();
+        const session = data?.session;
+        if (error || !session?.access_token) {
           location.href = '/login.html';
           return;
         }
-        const url = new URL(btn.href);
-        if (id === 'btn-custom') {
-          const k = Number(document.getElementById('customSlider').value);
-          url.searchParams.set('quantity', k);
-          url.searchParams.set('metadata_credits', k * 1000);
-        }
-        url.searchParams.set('email', user.email);
-        url.searchParams.set('metadata_user_id', user.id);
-        url.searchParams.set('metadata_plan', PLAN_BY_BTN[id]);
-        url.searchParams.set('redirect_url', location.origin + '/index.html');
-        btn.href = url.toString();
-      });
+        const payload = { plan };
+        if (plan === 'custom') payload.units = Number(document.getElementById('customSlider').value);
+        const response = await fetch('/api/creem/checkout', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': 'Bearer ' + session.access_token
+          },
+          body: JSON.stringify(payload)
+        });
+        const result = await response.json().catch(() => ({}));
+        if (!response.ok || !result.checkout_url) throw new Error(result.error || 'Could not start checkout.');
+        location.href = result.checkout_url;
+      } catch (err) {
+        alert(err.message || 'Checkout failed. Please try again.');
+        btn.textContent = originalText;
+        btn.style.pointerEvents = '';
+      }
     });
   });
 </script>

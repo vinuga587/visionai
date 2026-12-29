@@ -1,7 +1,7 @@
 import 'dotenv/config';
 import express from 'express';
 import { fal } from '@fal-ai/client';
-import { Webhook } from 'standardwebhooks';
+import crypto from 'crypto';
 import path from 'path';
 import { fileURLToPath } from 'url';
 
@@ -21,7 +21,13 @@ const PLANS = {
   promax: { plan: 'promax', credits: 3000 },
   ultra: { plan: 'ultra', credits: 7000 }
 };
-const PLAN_BY_AMOUNT = { 1000: PLANS.pro, 3000: PLANS.promax, 7000: PLANS.ultra };
+const CREEM_PRODUCTS = {
+  'prod_2rJHzoJP7ezU7u6JvYLnkv': PLANS.pro,
+  'prod_7Yiqs2VGisNEc4mdn8bWHb': PLANS.promax,
+  'prod_2INjNlRS956I8EbXQHqTjg': PLANS.ultra,
+  'prod_6RIWsUHUbBZtA9pQIZjY7n': { plan: 'custom', creditsPerUnit: 1000 }
+};
+const CREEM_API_BASE = process.env.CREEM_API_URL || 'https://api.creem.io';
 
 async function supa(pathname, options = {}) {
   return fetch(process.env.SUPABASE_URL + pathname, {
@@ -35,55 +41,128 @@ async function supa(pathname, options = {}) {
   });
 }
 
-app.post('/webhooks/dodo', express.raw({ type: 'application/json' }), async (req, res) => {
-  let event;
+// Create a Creem checkout only for the authenticated Supabase user.
+app.post('/api/creem/checkout', express.json(), async (req, res) => {
   try {
-    const wh = new Webhook(process.env.DODO_WEBHOOK_SECRET);
-    event = wh.verify(req.body.toString(), {
-      'webhook-id': req.headers['webhook-id'],
-      'webhook-timestamp': req.headers['webhook-timestamp'],
-      'webhook-signature': req.headers['webhook-signature']
+    const user = await getUser(req);
+    if (!user) return res.status(401).json({ error: 'Please log in first.' });
+    const plan = String(req.body?.plan || '').toLowerCase();
+    const productIds = {
+      pro: 'prod_2rJHzoJP7ezU7u6JvYLnkv',
+      promax: 'prod_7Yiqs2VGisNEc4mdn8bWHb',
+      ultra: 'prod_2INjNlRS956I8EbXQHqTjg',
+      custom: 'prod_6RIWsUHUbBZtA9pQIZjY7n'
+    };
+    const productId = productIds[plan];
+    if (!productId) return res.status(400).json({ error: 'Invalid plan.' });
+
+    let units = 1;
+    let credits = plan === 'pro' ? 1000 : plan === 'promax' ? 3000 : plan === 'ultra' ? 7000 : 0;
+    if (plan === 'custom') {
+      units = Number(req.body?.units);
+      if (!Number.isInteger(units) || units < 10 || units > 100) {
+        return res.status(400).json({ error: 'Custom plan must be between $100 and $1,000 in $10 steps.' });
+      }
+      credits = units * 1000;
+    }
+    if (!process.env.CREEM_API_KEY) return res.status(500).json({ error: 'Creem is not configured on the server.' });
+
+    const checkoutResponse = await fetch(CREEM_API_BASE + '/v1/checkouts', {
+      method: 'POST',
+      headers: {
+        'x-api-key': process.env.CREEM_API_KEY,
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({
+        product_id: productId,
+        units,
+        customer: { email: user.email },
+        success_url: 'https://visionai-vert.vercel.app/index.html?payment=success',
+        metadata: { user_id: user.id, plan, credits: String(credits) }
+      })
     });
-  } catch (e) {
-    console.error('Webhook signature failed:', e.message);
-    return res.status(400).send('Invalid signature');
+    const checkout = await checkoutResponse.json().catch(() => ({}));
+    if (!checkoutResponse.ok || !checkout.checkout_url) {
+      console.error('Creem checkout creation failed:', checkout);
+      return res.status(502).json({ error: 'Could not create checkout. Please try again.' });
+    }
+    return res.json({ checkout_url: checkout.checkout_url });
+  } catch (err) {
+    console.error('Creem checkout error:', err.message);
+    return res.status(500).json({ error: 'Checkout could not be started.' });
   }
+});
+
+// Creem sends subscription.paid for the first charge and every monthly renewal.
+// Verify the raw request body before reading or acting on the event.
+app.post('/webhooks/creem', express.raw({ type: 'application/json' }), async (req, res) => {
   try {
-    console.log('Dodo webhook:', event.type);
-    if (event.type !== 'payment.succeeded') return res.status(200).send('ignored');
-    const data = event.data || {};
-    const paymentId = data.payment_id || req.headers['webhook-id'];
-    let planInfo = PLANS[data.metadata?.plan] || PLAN_BY_AMOUNT[data.settlement_amount];
-    if (data.metadata?.plan === 'custom' && data.settlement_amount >= 10000) {
-      planInfo = { plan: 'custom', credits: data.settlement_amount };
+    const secret = process.env.CREEM_WEBHOOK_SECRET;
+    const received = String(req.headers['creem-signature'] || '').trim();
+    if (!secret || !received || !Buffer.isBuffer(req.body)) {
+      return res.status(400).send('Missing webhook signature configuration');
     }
-    // 1 cent paid = 1 credit on every plan. Never grant more than was paid for,
-    // because metadata.plan comes from the checkout link and the buyer can edit it.
-    if (planInfo && !(data.settlement_amount >= planInfo.credits)) {
-      console.error('Plan does not match amount paid', planInfo.plan, data.settlement_amount, paymentId);
-      planInfo = PLAN_BY_AMOUNT[data.settlement_amount];
+    const expected = crypto.createHmac('sha256', secret).update(req.body).digest('hex');
+    const a = Buffer.from(received, 'hex');
+    const b = Buffer.from(expected, 'hex');
+    if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) {
+      return res.status(400).send('Invalid signature');
     }
-    const email = data.customer?.email;
-    let userId = data.metadata?.user_id;
-    console.log('Payment', paymentId, 'plan', planInfo?.plan, 'credits', planInfo?.credits, 'amount', data.settlement_amount, 'email', email, 'user', userId);
-    if (!planInfo) { console.error('Unknown plan, amount', data.settlement_amount); return res.status(500).send('unknown plan'); }
+
+    const event = JSON.parse(req.body.toString('utf8'));
+    console.log('Creem webhook:', event.eventType);
+    if (event.eventType !== 'subscription.paid') return res.status(200).send('ignored');
+
+    const subscription = event.object || {};
+    const productId = typeof subscription.product === 'string'
+      ? subscription.product
+      : subscription.product?.id;
+    const planInfo = CREEM_PRODUCTS[productId];
+    if (!planInfo) {
+      console.error('Unknown Creem product:', productId);
+      return res.status(400).send('Unknown product');
+    }
+
+    const units = Number(subscription.items?.[0]?.units || 1);
+    let credits = planInfo.credits;
+    if (planInfo.plan === 'custom') {
+      if (!Number.isInteger(units) || units < 10 || units > 100) {
+        return res.status(400).send('Invalid custom units');
+      }
+      credits = units * planInfo.creditsPerUnit;
+    }
+
+    const paymentId = subscription.last_transaction_id || subscription.last_transaction?.id;
+    const email = subscription.customer?.email || null;
+    let userId = subscription.metadata?.user_id || subscription.metadata?.userId;
+    if (!paymentId) return res.status(400).send('Missing transaction ID');
     if (!userId && email) {
-      const r = await supa('/rest/v1/profiles?select=id&email=eq.' + encodeURIComponent(email));
-      if (!r.ok) throw new Error('user lookup failed: ' + await r.text());
-      const rows = await r.json();
+      const lookup = await supa('/rest/v1/profiles?select=id&email=eq.' + encodeURIComponent(email));
+      if (!lookup.ok) throw new Error('user lookup failed: ' + await lookup.text());
+      const rows = await lookup.json();
       userId = rows?.[0]?.id;
     }
-    if (!userId) { console.error('No user found for payment', paymentId); return res.status(500).send('no user'); }
-    const granted = await rpc('grant_payment', { p_payment_id: paymentId, p_user: userId, p_email: email || null, p_plan: planInfo.plan, p_credits: planInfo.credits });
-    if (!granted) { console.log('Duplicate payment, skipping', paymentId); return res.status(200).send('duplicate'); }
-    console.log('Granted', planInfo.credits, 'credits, plan', planInfo.plan, 'to', email);
-    // A referral problem must never affect the buyer's purchase.
+    if (!userId) {
+      console.error('No VisionAI user found for Creem transaction', paymentId, email);
+      return res.status(500).send('No matching user');
+    }
+
+    const granted = await rpc('grant_payment', {
+      p_payment_id: paymentId,
+      p_user: userId,
+      p_email: email,
+      p_plan: planInfo.plan,
+      p_credits: credits
+    });
+    if (!granted) return res.status(200).send('duplicate');
+
+    console.log('Granted', credits, 'credits for Creem plan', planInfo.plan, 'to', email);
     try { await rpc('reward_referrer', { p_referred: userId, p_credits: REFERRAL_CREDITS }); }
-    catch (e) { console.error('Referral reward failed', paymentId, e.message); }
-    res.status(200).send('ok');
+    catch (err) { console.error('Referral reward failed:', err.message); }
+    return res.status(200).send('ok');
   } catch (err) {
-    console.error('Webhook error:', err.message);
-    res.status(500).send('error, please retry');
+    console.error('Creem webhook error:', err.message);
+    return res.status(500).send('Webhook processing failed');
   }
 });
 
