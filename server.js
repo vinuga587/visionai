@@ -96,7 +96,7 @@ app.post('/webhooks/creem', express.raw({ type: 'application/json' }), async (re
       userId = rows?.[0]?.id;
     }
     if (!userId) {
-      console.error('No VisionAI user found for Creem payment', transactionId);
+      console.error('No BOSONBAY user found for Creem payment', transactionId);
       return res.status(500).send('No user found');
     }
 
@@ -419,14 +419,14 @@ app.post('/ai-edit', async (req, res) => {
 
 // Voice audition playback is served from static files in public/examples.
 // This endpoint intentionally never calls fal.ai, so previews are free for both
-// VisionAI users and the platform owner.
+// BOSONBAY users and the platform owner.
 app.post('/voice-preview', (req, res) => {
   return res.status(410).json({
     error: 'Voice previews are now served as local MP3 files. No API generation is needed.'
   });
 });
 
-// ElevenLabs v4 text-to-speech generation. Actual speech generation uses VisionAI credits.
+// ElevenLabs v4 text-to-speech generation. Actual speech generation uses BOSONBAY credits.
 app.post('/speech', async (req, res) => {
   let user = null;
   let charged = false;

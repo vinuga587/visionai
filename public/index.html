@@ -3,43 +3,44 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>VisionAI — Imagine it. Create it.</title>
+<title>BOSONBAY — Imagine it. Create it.</title>
 <meta name="theme-color" content="#07070d">
 <meta name="color-scheme" content="dark">
-<meta name="author" content="VisionAI">
+<meta name="author" content="BOSONBAY">
 <meta name="robots" content="index,follow">
 <link rel="preconnect" href="https://cuyqjlikqrvmwckubsov.supabase.co" crossorigin>
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="preload" as="image" href="examples/1.jpg">
 <link rel="canonical" href="https://visionai-vert.vercel.app/">
 <meta property="og:type" content="website">
-<meta property="og:site_name" content="VisionAI">
-<meta property="og:title" content="VisionAI - Imagine it. Create it.">
-<meta property="og:description" content="Create AI images, edit photos, generate videos and share your work with the VisionAI creator community.">
+<meta property="og:site_name" content="BOSONBAY">
+<meta property="og:title" content="BOSONBAY - Imagine it. Create it.">
+<meta property="og:description" content="Create AI images, edit photos, generate videos and share your work with the BOSONBAY creator community.">
 <meta property="og:locale" content="en_US">
-<meta property="og:image:alt" content="VisionAI — AI image, photo editing and video creation platform">
+<meta property="og:image:alt" content="BOSONBAY — AI image, photo editing and video creation platform">
 <meta property="og:url" content="https://visionai-vert.vercel.app/">
 <meta property="og:image" content="https://visionai-vert.vercel.app/og.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="VisionAI - Imagine it. Create it.">
-<meta name="twitter:description" content="Create AI images, edit photos, generate videos and share your work with the VisionAI creator community.">
+<meta name="twitter:title" content="BOSONBAY - Imagine it. Create it.">
+<meta name="twitter:description" content="Create AI images, edit photos, generate videos and share your work with the BOSONBAY creator community.">
 <meta name="twitter:image" content="https://visionai-vert.vercel.app/og.jpg">
-<meta name="description" content="Create AI images, edit photos, generate videos and share your work with the VisionAI creator community. Start with free daily image generations.">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%E2%9C%A8%3C/text%3E%3C/svg%3E">
+<meta name="description" content="Create AI images, edit photos, generate videos and share your work with the BOSONBAY creator community. Start with free daily image generations.">
+<link rel="icon" type="image/png" href="/favicon.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
   "@type": "WebSite",
-  "name": "VisionAI",
+  "name": "BOSONBAY",
   "url": "https://visionai-vert.vercel.app/",
-  "description": "Create AI images, edit photos, generate videos and share creations with the VisionAI community."
+  "description": "Create AI images, edit photos, generate videos and share creations with the BOSONBAY community."
 }
 </script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
-  /* Theme tokens: the original VisionAI palette remains the default. */
+  /* Theme tokens: the original BOSONBAY palette remains the default. */
   :root{
     color-scheme:dark;
     --bg:#07070d;
@@ -327,7 +328,7 @@
 
 
 <style id="va-homepage-styles">
-  /* VisionAI home page: separate landing experience; creator tools remain in their existing workspace. */
+  /* BOSONBAY home page: separate landing experience; creator tools remain in their existing workspace. */
   body.va-home-mode:not(.community-mode) main {
     width:min(100%,1280px);max-width:1280px;margin:0 auto;
     padding:46px clamp(17px,3.3vw,46px) 76px;text-align:left;
@@ -654,7 +655,8 @@
     border-top:1px solid rgba(255,255,255,.09);text-align:left;
   }
   .va-footer-inner {display:flex;align-items:flex-start;justify-content:space-between;gap:24px;flex-wrap:wrap;}
-  .va-footer-brand {font-weight:850;font-size:17px;letter-spacing:-.35px;color:#f4f1ff;}
+  .va-footer-brand {display:flex;align-items:center;gap:8px;font-weight:850;font-size:17px;letter-spacing:-.35px;color:#f4f1ff;}
+  .va-footer-brand img {width:28px;height:28px;object-fit:contain;}
   .va-footer-copy {max-width:390px;margin-top:7px;color:#85869b;font-size:12px;line-height:1.7;}
   .va-footer-links {display:flex;gap:10px 18px;align-items:center;flex-wrap:wrap;}
   .va-footer-links a,.va-footer-contact {color:#a9a9bd;font-size:12px;text-decoration:none;}
@@ -668,7 +670,7 @@
 </style>
 
 <style id="va-navigation-styles">
-  /* A compact creator-platform navigation, using only features VisionAI already has. */
+  /* A compact creator-platform navigation, using only features BOSONBAY already has. */
   header.va-topbar {
     position:sticky;top:0;z-index:80;width:100%;display:grid!important;
     grid-template-columns:auto minmax(0,1fr) auto;align-items:center;
@@ -685,9 +687,9 @@
   .va-brand {display:flex;align-items:center;gap:9px;text-decoration:none;white-space:nowrap;min-width:max-content;}
   .va-brand-icon {
     width:35px;height:35px;display:grid;place-items:center;border-radius:11px;
-    color:#fff;background:var(--grad);font-size:18px;
-    box-shadow:0 5px 18px rgba(124,58,237,.28);
+    color:#fff;background:transparent;font-size:18px;overflow:hidden;
   }
+  .va-brand-icon img {display:block;width:100%;height:100%;object-fit:contain;}
   .va-brand span:last-child {font-size:20px;letter-spacing:-.6px;}
   .va-main-nav {
     min-width:0;display:flex;align-items:center;justify-content:center;gap:3px;
@@ -781,8 +783,8 @@
 <a class="va-skip-link" href="#main-content">Skip to main content</a>
 <div class="orb orb1"></div><div class="orb orb2"></div>
 <header class="va-topbar">
-  <a class="logo va-brand" href="#top" aria-label="VisionAI home">
-    <span class="va-brand-icon">✨</span><span>VisionAI</span>
+  <a class="logo va-brand" href="#top" aria-label="BOSONBAY home">
+    <span class="va-brand-icon"><img src="/examples/bosonbay-icon.png" alt=""></span><span>BOSONBAY</span>
   </a>
 
   <nav class="va-main-nav" aria-label="Main navigation">
@@ -804,7 +806,7 @@
       <div class="va-more-popover">
         <span class="va-more-label">Choose your theme</span>
         <div class="va-theme-options" role="group" aria-label="Website colour themes">
-          <button class="va-theme-choice" type="button" data-theme-choice="default" aria-pressed="true" title="Original VisionAI theme"><span class="va-theme-swatch" aria-hidden="true"></span><span>VisionAI Original</span></button>
+          <button class="va-theme-choice" type="button" data-theme-choice="default" aria-pressed="true" title="Original BOSONBAY theme"><span class="va-theme-swatch" aria-hidden="true"></span><span>BOSONBAY Original</span></button>
           <button class="va-theme-choice" type="button" data-theme-choice="black-orange" aria-pressed="false" title="Matte black and vibrant orange"><span class="va-theme-swatch" aria-hidden="true"></span><span>Black &amp; Orange</span></button>
           <button class="va-theme-choice" type="button" data-theme-choice="midnight-cyan" aria-pressed="false" title="Deep navy and cyan"><span class="va-theme-swatch" aria-hidden="true"></span><span>Midnight &amp; Cyan</span></button>
           <button class="va-theme-choice" type="button" data-theme-choice="white-purple" aria-pressed="false" title="White and purple"><span class="va-theme-swatch" aria-hidden="true"></span><span>White &amp; Purple</span></button>
@@ -835,10 +837,10 @@
           <span><b>✦</b> AI video generation</span>
         </div>
       </div>
-      <div class="va-home-art" aria-label="Examples of creative work made with VisionAI">
+      <div class="va-home-art" aria-label="Examples of creative work made with BOSONBAY">
         <div class="va-home-art-main">
           <img src="examples/1.jpg" alt="AI artwork example" loading="eager" onerror="this.style.display='none'">
-          <div class="va-home-art-caption"><small>Made with VisionAI</small><strong>Turn imagination into something visual.</strong></div>
+          <div class="va-home-art-caption"><small>Made with BOSONBAY</small><strong>Turn imagination into something visual.</strong></div>
         </div>
         <div class="va-home-art-side"><img src="examples/2.jpg" alt="AI artwork example" loading="lazy" onerror="this.style.display='none'"></div>
         <div class="va-home-art-bottom"><img src="examples/3.jpg" alt="AI artwork example" loading="lazy" onerror="this.style.display='none'"></div>
@@ -877,7 +879,7 @@
 
     <section class="va-home-section" id="vaHomeCommunityHighlights" aria-labelledby="vaHomeCommunityHighlightsTitle" hidden>
       <div class="va-home-section-head">
-        <div><h2 id="vaHomeCommunityHighlightsTitle">Fresh from the community</h2><p>Videos recently shared by VisionAI creators.</p></div>
+        <div><h2 id="vaHomeCommunityHighlightsTitle">Fresh from the community</h2><p>Videos recently shared by BOSONBAY creators.</p></div>
         <button class="va-home-text-link" type="button" id="vaHomeSeeAllCommunity">See all videos →</button>
       </div>
       <div class="va-home-community-grid" id="vaHomeCommunityGrid"></div>
@@ -886,7 +888,7 @@
     <section class="va-home-community" aria-labelledby="vaHomeCommunityTitle">
       <div class="va-home-community-copy">
         <small>MADE BY CREATORS, SHARED WITH CREATORS</small>
-        <h2 id="vaHomeCommunityTitle">Explore the VisionAI community.</h2>
+        <h2 id="vaHomeCommunityTitle">Explore the BOSONBAY community.</h2>
         <p>Watch videos shared by other creators, find inspiration, and upload your own work to the public community feed.</p>
       </div>
       <button class="va-home-primary" type="button" id="vaHomeCommunityButton">Explore community <span>→</span></button>
@@ -1051,7 +1053,7 @@
     <video id="resultVideo" class="hidden" controls autoplay loop></video>
     <div class="actions">
       <button id="animateBtn" onclick="animateImage(document.getElementById('resultImg').src)" style="background:linear-gradient(135deg,#2563eb,#06b6d4);color:#fff;font-weight:800">🎬 Animate this</button>
-      <a id="downloadBtn" download="visionai.png">⬇️ Download</a>
+      <a id="downloadBtn" download="bosonbay.png">⬇️ Download</a>
       <button onclick="openEditor(document.getElementById('resultImg').src)">🎨 Edit</button>
       <button onclick="regenerate()">🔁 Regenerate</button>
       <button onclick="copyText(lastPrompt)">📋 Copy prompt</button>
@@ -1073,7 +1075,7 @@
   </div>
 
   <section class="block reveal" id="showcase">
-    <h2>Made with <span>VisionAI</span></h2>
+    <h2>Made with <span>BOSONBAY</span></h2>
     <p>Click any example to try its prompt yourself, then hit Enhance to make it your own.</p>
     <div class="showGrid" id="showGrid"></div>
   </section>
@@ -1101,7 +1103,7 @@
   <section class="block reveal">
     <h2>Frequently asked <span>questions</span></h2>
     <p>Everything you need to know.</p>
-    <div class="faqItem"><button class="faqQ" onclick="toggleFaq(this)">Is VisionAI really free?<span>＋</span></button>
+    <div class="faqItem"><button class="faqQ" onclick="toggleFaq(this)">Is BOSONBAY really free?<span>＋</span></button>
       <div class="faqA">Yes. You get 10 free AI images and AI edits every day with a free account. Videos use credits, and paid plans also unlock unlimited images.</div></div>
     <div class="faqItem"><button class="faqQ" onclick="toggleFaq(this)">How do video credits work?<span>＋</span></button>
       <div class="faqA">Each model has a per-second rate. The Generate button always shows the exact credit cost for your chosen length and quality before you spend anything. If a video fails, your credits are refunded automatically.</div></div>
@@ -1116,9 +1118,9 @@
   <section id="vaCommunityView" aria-labelledby="vaCommunityTitle">
     <div class="va-community-heading">
       <div class="va-community-heading-copy">
-        <div class="va-community-eyebrow"><span></span> THE VISIONAI CREATOR COMMUNITY</div>
+        <div class="va-community-eyebrow"><span></span> THE BOSONBAY CREATOR COMMUNITY</div>
         <h2 id="vaCommunityTitle">COMMUNITY <span>TRENDS</span></h2>
-        <p>Real videos made by the VisionAI community. Watch, get inspired, and share what you create.</p>
+        <p>Real videos made by the BOSONBAY community. Watch, get inspired, and share what you create.</p>
       </div>
       <button id="vaOpenUpload" class="va-upload-cta" type="button"><span>＋</span> Upload a video</button>
     </div>
@@ -1181,7 +1183,7 @@
     <div class="panel va-tts-card">
       <div class="va-tts-head">
         <div>
-          <div class="va-tts-eyebrow">VISIONAI AUDIO WORKSPACE</div>
+          <div class="va-tts-eyebrow">BOSONBAY AUDIO WORKSPACE</div>
           <h2 id="vaSpeechTitle">AI Voice Studio</h2>
           <p>Turn your script into a natural voiceover. Pick a voice, hear it free, then generate.</p>
         </div>
@@ -1233,7 +1235,7 @@
         </div>
       </div>
       <div id="vaSpeechStatus" class="va-tts-status" role="status" aria-live="polite"></div>
-      <p class="va-tts-footnote">Voice samples are free. Generating speech uses VisionAI credits based on script length.</p>
+      <p class="va-tts-footnote">Voice samples are free. Generating speech uses BOSONBAY credits based on script length.</p>
     </div>
 
     <dialog class="va-voice-modal" id="vaVoiceModal" aria-labelledby="vaLibraryTitle">
@@ -1254,7 +1256,7 @@
 <footer class="va-footer">
   <div class="va-footer-inner">
     <div>
-      <div class="va-footer-brand">✨ VisionAI</div>
+      <div class="va-footer-brand"><img src="/examples/bosonbay-icon.png" alt=""> BOSONBAY</div>
       <p class="va-footer-copy">Create AI images, transform photos, generate videos and share your work with a community of creators.</p>
     </div>
     <nav class="va-footer-links" aria-label="Footer navigation">
@@ -1266,7 +1268,7 @@
     </nav>
   </div>
   <div class="va-footer-bottom">
-    <span>© <span id="vaCopyrightYear">2026</span> VisionAI. All rights reserved.</span>
+    <span>© <span id="vaCopyrightYear">2026</span> BOSONBAY. All rights reserved.</span>
     <span>Imagine it. Create it.</span>
   </div>
 </footer>
@@ -1381,7 +1383,7 @@
     'A robot walking through a futuristic market, camera following'
   ];
   const KLING45_LIVE = true;
-  // Rates are fal.ai public USD/second estimates converted using the existing VisionAI credit formula.
+  // Rates are fal.ai public USD/second estimates converted using the existing BOSONBAY credit formula.
   // Recheck fal.ai pricing before changing these values or launching paid traffic.
   const VIDEO_OPTIONS = {
     kling:     { min: 1, max: 10, supported: [5,10], resolutions: ['1080p'], rate: () => 0.07 },
@@ -1410,7 +1412,7 @@
     const allowedThemes = ['default','black-orange','midnight-cyan','white-purple','green-lime','charcoal-pink'];
     if (!allowedThemes.includes(name)) name = 'default';
     document.body.dataset.theme = name;
-    try { localStorage.setItem('visionai-theme', name); } catch (error) { console.warn('Could not save VisionAI theme preference:', error); }
+    try { localStorage.setItem('visionai-theme', name); } catch (error) { console.warn('Could not save BOSONBAY theme preference:', error); }
     document.querySelectorAll('[data-theme-choice]').forEach(button => {
       button.setAttribute('aria-pressed', String(button.dataset.themeChoice === name));
     });
@@ -1632,7 +1634,7 @@
     loadLibrary();
   }).catch(error => {
     // A temporary auth/network error must never leave the entire page invisible.
-    console.error('VisionAI session check failed:', error);
+    console.error('BOSONBAY session check failed:', error);
     document.body.style.opacity = '1';
     const btn = $('accountBtn');
     if (btn) {
@@ -1768,7 +1770,7 @@
     $('resultImg').src = url;
     $('resultImg').classList.remove('hidden');
     $('downloadBtn').href = url;
-    $('downloadBtn').download = 'visionai.png';
+    $('downloadBtn').download = 'bosonbay.png';
     if (save) addHistory(url, 'image', lastPrompt);
     $('result').scrollIntoView({ behavior:'smooth' });
   }
@@ -1778,7 +1780,7 @@
   async function shareResult() {
     const url = lastResultKind === 'video' ? $('resultVideo').src : $('resultImg').src;
     if (navigator.share && url.startsWith('https://')) {
-      try { await navigator.share({ title: 'Made with VisionAI', text: lastPrompt, url }); return; } catch {}
+      try { await navigator.share({ title: 'Made with BOSONBAY', text: lastPrompt, url }); return; } catch {}
     }
     copyText(url.startsWith('https://') ? url : location.href);
   }
@@ -1889,7 +1891,7 @@
     if (kind === 'video') $('lightboxVideo').src = url; else $('lightboxImg').src = url;
     $('lightboxPrompt').textContent = prompt || '';
     $('lightboxDownload').href = url;
-    $('lightboxDownload').download = kind === 'video' ? 'visionai.mp4' : 'visionai.png';
+    $('lightboxDownload').download = kind === 'video' ? 'bosonbay.mp4' : 'bosonbay.png';
     $('lightboxEdit').style.display = kind === 'video' ? 'none' : '';
     $('lightboxEdit').onclick = () => { closeLightbox(); openEditor(url); };
     $('lightboxAnimate').style.display = kind === 'video' ? 'none' : '';
@@ -2041,7 +2043,7 @@
     const blob = await editedBlob();
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
-    a.download = 'visionai-edited.png';
+    a.download = 'bosonbay-edited.png';
     a.click();
     $('editorStatus').textContent = 'Downloaded ⬇️';
   }
@@ -2190,7 +2192,7 @@
       $('resultVideo').src = data.videoUrl;
       $('resultVideo').classList.remove('hidden');
       $('downloadBtn').href = data.videoUrl;
-      $('downloadBtn').download = 'visionai.mp4';
+      $('downloadBtn').download = 'bosonbay.mp4';
       busy(false, 'Done 🎬 ' + (data.credits !== undefined ? data.credits.toLocaleString() + ' credits left' : ''));
       toast('Video ready 🎬');
       $('result').scrollIntoView({ behavior:'smooth' });
@@ -2201,7 +2203,7 @@
 </script>
 <script defer src="/_vercel/insights/script.js"></script>
 <script>
-/* VisionAI visual upgrade. Decoration only: it does not touch login, credits, generation or the library.
+/* BOSONBAY visual upgrade. Decoration only: it does not touch login, credits, generation or the library.
    To undo, delete this whole script block. */
 (function () {
   'use strict';
@@ -2539,7 +2541,7 @@
     toggle.textContent = enabled ? '← Back' : 'Community';
     document.querySelectorAll('[data-va-nav]').forEach(item => item.classList.toggle('active', enabled ? item.dataset.vaNav === 'community' : item.dataset.vaNav === (window.vaActiveNav || 'home')));
     toggle.setAttribute('aria-expanded', String(enabled));
-    document.title = enabled ? 'VisionAI Community — Creator Videos' : (window.vaActiveNav === 'home' ? 'VisionAI — Imagine it. Create it.' : 'VisionAI — Create anything');
+    document.title = enabled ? 'BOSONBAY Community — Creator Videos' : (window.vaActiveNav === 'home' ? 'BOSONBAY — Imagine it. Create it.' : 'BOSONBAY — Create anything');
     if (enabled) {
       window.scrollTo({ top: 0, behavior: 'smooth' });
       if (!feedLoaded) loadCommunityFeed();
@@ -2603,7 +2605,7 @@
     title.textContent = item.title || 'Untitled video';
     title.title = item.title || 'Untitled video';
     const creator = document.createElement('p');
-    creator.textContent = 'by ' + (item.creator_name || 'VisionAI Creator');
+    creator.textContent = 'by ' + (item.creator_name || 'BOSONBAY Creator');
     creator.title = creator.textContent;
     copy.append(title, creator);
     info.appendChild(copy);
@@ -2653,7 +2655,7 @@
       const title = document.createElement('strong');
       title.textContent = item.title || 'Untitled creation';
       const creator = document.createElement('span');
-      creator.textContent = 'By ' + (item.creator_name || 'VisionAI Creator');
+      creator.textContent = 'By ' + (item.creator_name || 'BOSONBAY Creator');
       copy.append(title, creator);
       card.append(video, copy);
       host.appendChild(card);
@@ -2702,7 +2704,7 @@
       empty.querySelector('h3').textContent = 'Community is almost ready.';
       empty.querySelector('p').textContent = 'The community database or video storage needs to be configured in Supabase.';
       $c('vaEmptyUpload').hidden = true;
-      console.error('VisionAI community feed error:', error);
+      console.error('BOSONBAY community feed error:', error);
       feedLoaded = false;
     } finally {
       loadingFeed = false;
@@ -2792,7 +2794,7 @@
 
       const { data: publicData } = sb.storage.from('community-videos').getPublicUrl(uploadedPath);
       const metadataName = user.user_metadata && (user.user_metadata.full_name || user.user_metadata.name);
-      const creatorName = (enteredCreator || metadataName || 'VisionAI Creator').slice(0, 32);
+      const creatorName = (enteredCreator || metadataName || 'BOSONBAY Creator').slice(0, 32);
       const { data: inserted, error: insertError } = await sb.from('community_videos').insert({
         user_id: user.id,
         creator_name: creatorName,
@@ -2820,7 +2822,7 @@
         try { await sb.storage.from('community-videos').remove([uploadedPath]); } catch (_) {}
       }
       message.textContent = error.message || 'Upload failed. Please try again.';
-      console.error('VisionAI community upload error:', error);
+      console.error('BOSONBAY community upload error:', error);
     } finally {
       submit.disabled = false;
       submit.innerHTML = 'Publish video <span>→</span>';
@@ -2868,7 +2870,7 @@
     document.body.classList.remove('va-create-mode', 'va-voice-mode');
     window.vaActiveNav = 'home';
     setActive('home');
-    document.title = 'VisionAI — Imagine it. Create it.';
+    document.title = 'BOSONBAY — Imagine it. Create it.';
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
@@ -2879,7 +2881,7 @@
     document.body.classList.toggle('va-voice-mode', name === 'voice');
     window.vaActiveNav = name;
     setActive(name);
-    document.title = 'VisionAI — Create anything';
+    document.title = 'BOSONBAY — Create anything';
 
     if (name === 'voice') { window.scrollTo({ top: 0, behavior: 'smooth' }); return; }
 
@@ -2943,7 +2945,7 @@
 })();
 </script>
 
-<!-- VisionAI studio design for Image, AI Edit, Video, Library and Community. The home page is not affected.
+<!-- BOSONBAY studio design for Image, AI Edit, Video, Library and Community. The home page is not affected.
      Delete from here to the closing script tag to undo. -->
 <style id="va-studio-styles">
   body.va-create-mode:not(.community-mode) main{max-width:1240px;padding-top:30px}
@@ -3047,7 +3049,7 @@
   update();
 })();
 </script>
-<!-- VisionAI style toggles: tapping a style or camera move highlights it instead of typing words into the box.
+<!-- BOSONBAY style toggles: tapping a style or camera move highlights it instead of typing words into the box.
      The chosen styles are still sent when you generate. Delete from here to the closing script tag to undo. -->
 <style id="va-toggle-styles">
   .chip.va-on,.chip.va-on:hover{color:#fff;border-color:#f9a8d4;background:linear-gradient(135deg,#7c3aed,#db2777);box-shadow:0 0 22px rgba(219,39,119,.55)}
