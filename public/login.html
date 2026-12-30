@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#080711">
-<title>Sign in — VisionAI</title>
+<title>Sign in — BosonBay</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%E2%9C%A8%3C/text%3E%3C/svg%3E">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
@@ -103,8 +103,8 @@ a{color:#c9b8ff}
 <div class="ambient" aria-hidden="true"><div class="orb one"></div><div class="orb two"></div><div class="orb three"></div><div class="grid"></div></div>
 
 <main class="shell">
-  <section class="story" aria-label="VisionAI introduction">
-    <a class="brand" href="/"><span class="brand-mark">✦</span><span>VisionAI</span></a>
+  <section class="story" aria-label="BosonBay introduction">
+    <a class="brand" href="/"><span class="brand-mark">✦</span><span>BosonBay</span></a>
     <div class="eyebrow"><span class="pulse"></span> YOUR CREATIVE UNIVERSE</div>
     <h1>Your ideas.<br><span class="gradient">Without limits.</span></h1>
     <p class="lead">Step into a new way to create. Turn a simple thought into stunning visuals, transform your photos, and bring stories to life with AI.</p>
@@ -113,11 +113,11 @@ a{color:#c9b8ff}
       <div class="feature"><span class="feature-icon">◈</span> Transform photos with AI-powered editing</div>
       <div class="feature"><span class="feature-icon">▷</span> Bring your ideas to life with video</div>
     </div>
-    <div class="story-foot">IMAGINE IT. CREATE IT. &nbsp;·&nbsp; VISIONAI</div>
+    <div class="story-foot">IMAGINE IT. CREATE IT. &nbsp;·&nbsp; BOSONBAY</div>
   </section>
 
   <section class="auth-side">
-    <div class="mobile-brand"><a class="brand" href="/"><span class="brand-mark">✦</span><span>VisionAI</span></a></div>
+    <div class="mobile-brand"><a class="brand" href="/"><span class="brand-mark">✦</span><span>BosonBay</span></a></div>
     <div class="card">
       <div id="authBox">
         <div class="card-head">
@@ -169,7 +169,7 @@ a{color:#c9b8ff}
           <button class="primary" id="mainBtn" type="submit">Log in <span aria-hidden="true">→</span></button>
         </form>
 
-        <div class="switch"><span id="switchText">New to VisionAI?</span><a onclick="toggleMode()" id="switchLink">Create an account</a></div>
+        <div class="switch"><span id="switchText">New to BosonBay?</span><a onclick="toggleMode()" id="switchLink">Create an account</a></div>
       </div>
 
       <div id="userBox">
@@ -183,7 +183,7 @@ a{color:#c9b8ff}
       <div id="msg" role="status" aria-live="polite"></div>
     </div>
     <div class="security-note">♢ &nbsp; Your account is protected with secure authentication</div>
-    <div class="back"><a href="/">← Back to VisionAI home</a></div>
+    <div class="back"><a href="/">← Back to BosonBay home</a></div>
   </section>
 </main>
 
@@ -288,9 +288,9 @@ function toggleMode(){
   mode = mode === 'login' ? 'signup' : 'login';
   const signup = mode === 'signup';
   $('heading').textContent = signup ? 'Create your account' : 'Welcome back';
-  $('subtitle').textContent = signup ? 'Your next big idea starts here. Join VisionAI for free.' : 'Log in to pick up where your imagination left off.';
+  $('subtitle').textContent = signup ? 'Your next big idea starts here. Join BosonBay for free.' : 'Log in to pick up where your imagination left off.';
   $('mainBtn').innerHTML = signup ? 'Create account <span aria-hidden="true">→</span>' : 'Log in <span aria-hidden="true">→</span>';
-  $('switchText').textContent = signup ? 'Already have an account?' : 'New to VisionAI?';
+  $('switchText').textContent = signup ? 'Already have an account?' : 'New to BosonBay?';
   $('switchLink').textContent = signup ? 'Log in' : 'Create an account';
   $('agreeBox').classList.toggle('show', signup);
   $('confirmField').style.display = signup ? 'block' : 'none';
@@ -404,7 +404,7 @@ async function showUser(){
   $('userBox').style.display = 'block';
   $('userEmail').textContent = user.email || '';
   $('userName').textContent = user.user_metadata.full_name || user.user_metadata.name || 'Welcome!';
-  $('avatar').src = user.user_metadata.avatar_url || 'https://ui-avatars.com/api/?background=7040db&color=fff&name=' + encodeURIComponent(user.email || 'VisionAI');
+  $('avatar').src = user.user_metadata.avatar_url || 'https://ui-avatars.com/api/?background=7040db&color=fff&name=' + encodeURIComponent(user.email || 'BosonBay');
 }
 $('authForm').addEventListener('submit',submitAuth);
 loadHCaptcha();
