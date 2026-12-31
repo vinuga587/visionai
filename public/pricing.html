@@ -51,9 +51,9 @@
   <a class="backBtn" href="index.html">← Back to app</a>
 </header>
 <main>
-  <div class="badge">🎄 50% OFF HOLIDAY OFFER</div>
+  <div class="badge">🚀 LAUNCH PRICE</div>
   <h1>Pick your <span>power.</span></h1>
-  <p class="sub">Free AI images and edits. Credits are for AI video, renewed every month. Cancel anytime.</p>
+  <p class="sub">Credits for AI images, edits, video and speech, renewed every month. Cancel anytime.</p>
 
   <div style="display:inline-block;margin:-24px 0 40px;padding:12px 24px;border-radius:99px;border:1px solid rgba(196,181,253,.4);background:rgba(124,58,237,.18);font-size:18px;font-weight:800">💎 $1 = 100 credits</div>
 
@@ -61,11 +61,10 @@
     <div class="card">
       <div class="plan">Pro</div>
       <div class="credits">💎 1,000 credits / month</div>
-      <div class="old">$20/month</div>
-      <div class="price">$10<span>/month</span></div>
+      <div class="price" style="margin-top:22px">$10<span>/month</span></div>
       <ul>
-        <li>✅ Unlimited free AI images</li>
-        <li>✅ Unlimited free AI edits</li>
+        <li>✅ AI images from 1 credit</li>
+        <li>✅ AI edits, 5 credits each</li>
         <li>🎬 LTX, Kling, Wan and Veo video</li>
         <li>✅ Up to 40 LTX videos</li>
       </ul>
@@ -76,11 +75,10 @@
       <div class="tag">🔥 MOST POPULAR</div>
       <div class="plan">Pro Max</div>
       <div class="credits">💎 3,000 credits / month</div>
-      <div class="old">$60/month</div>
-      <div class="price">$30<span>/month</span></div>
+      <div class="price" style="margin-top:22px">$30<span>/month</span></div>
       <ul>
-        <li>✅ Unlimited free AI images</li>
-        <li>✅ Unlimited free AI edits</li>
+        <li>✅ AI images from 1 credit</li>
+        <li>✅ AI edits, 5 credits each</li>
         <li>🎬 LTX, Kling, Wan and Veo video</li>
         <li>✅ Up to 120 LTX videos</li>
       </ul>
@@ -90,11 +88,10 @@
     <div class="card">
       <div class="plan">Ultra</div>
       <div class="credits">💎 7,000 credits / month</div>
-      <div class="old">$140/month</div>
-      <div class="price">$70<span>/month</span></div>
+      <div class="price" style="margin-top:22px">$70<span>/month</span></div>
       <ul>
-        <li>✅ Unlimited free AI images</li>
-        <li>✅ Unlimited free AI edits</li>
+        <li>✅ AI images from 1 credit</li>
+        <li>✅ AI edits, 5 credits each</li>
         <li>🎬 LTX, Kling, Wan and Veo video</li>
         <li>✅ Up to 280 LTX videos</li>
       </ul>
@@ -105,13 +102,12 @@
       <div class="tag">🎚️ YOU CHOOSE</div>
       <div class="plan">Custom</div>
       <div class="credits" id="customCredits">💎 10,000 credits / month</div>
-      <div class="old" id="customOld">$200/month</div>
-      <div class="price" id="customPrice">$100<span>/month</span></div>
+      <div class="price" style="margin-top:22px" id="customPrice">$100<span>/month</span></div>
       <input type="range" id="customSlider" min="10" max="100" step="1" value="10" oninput="updateCustom()">
       <div class="sliderLabels"><span>10k</span><span>100k</span></div>
       <ul>
-        <li>✅ Unlimited free AI images</li>
-        <li>✅ Unlimited free AI edits</li>
+        <li>✅ AI images from 1 credit</li>
+        <li>✅ AI edits, 5 credits each</li>
         <li>🎬 LTX, Kling, Wan and Veo video</li>
         <li id="customVideos">✅ Up to 400 LTX videos</li>
       </ul>
@@ -143,7 +139,6 @@
   function updateCustom() {
     const k = Number(document.getElementById('customSlider').value); // thousands of credits
     document.getElementById('customCredits').textContent = '💎 ' + (k * 1000).toLocaleString() + ' credits / month';
-    document.getElementById('customOld').textContent = '$' + (k * 20) + '/month';
     document.getElementById('customPrice').innerHTML = '$' + (k * 10) + '<span>/month</span>';
     document.getElementById('customVideos').textContent = '✅ Up to ' + (k * 40) + ' LTX videos';
   }

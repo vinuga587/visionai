@@ -26,7 +26,7 @@
 <meta name="twitter:title" content="BOSONBAY - Imagine it. Create it.">
 <meta name="twitter:description" content="Create AI images, edit photos, generate videos and share your work with the BOSONBAY creator community.">
 <meta name="twitter:image" content="https://www.bosonbay.site/og.jpg">
-<meta name="description" content="Create AI images, edit photos, generate videos and share your work with the BOSONBAY creator community. Start with free daily image generations.">
+<meta name="description" content="Create AI images, edit photos, generate videos and share your work with the BOSONBAY creator community. AI images from 1 credit.">
 <link rel="icon" type="image/png" href="/favicon.png">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <script type="application/ld+json">
@@ -798,7 +798,7 @@
   </nav>
 
   <div class="headRight va-nav-actions">
-    <div class="creditsPill hidden" id="imagesPill">🖼️ … / 10 today</div>
+    
     <div class="creditsPill hidden" id="creditsPill">💎 … credits</div>
     <button class="pricingBtn hidden" id="inviteBtn" style="border:none;cursor:pointer" title="Get 50 credits when a friend you invite subscribes">🎁 Invite</button>
     <details class="va-more-menu">
@@ -832,7 +832,7 @@
           <button class="va-home-secondary" type="button" id="vaHomeExploreCommunity">Explore community</button>
         </div>
         <div class="va-home-trust">
-          <span><b>✦</b> 10 free images every day</span>
+          <span><b>✦</b> AI images from 1 credit</span>
           <span><b>✦</b> AI image editing</span>
           <span><b>✦</b> AI video generation</span>
         </div>
@@ -893,14 +893,14 @@
       </div>
       <button class="va-home-primary" type="button" id="vaHomeCommunityButton">Explore community <span>→</span></button>
     </section>
-    <p class="va-home-note">Start with a free daily image. Video generation uses credits, with the cost shown before you generate.</p>
+    <p class="va-home-note">Images and videos use credits, with the cost shown before you generate.</p>
   </section>
 
   <div class="badge">⚡ 10 FREE IMAGES EVERY DAY · NO CARD NEEDED</div>
   <h1>Imagine it.<br><span>Create it.</span></h1>
   <p class="sub">AI images, edits and video from a single sentence. Describe anything, enhance it with AI, generate in seconds.</p>
   <div class="stats">
-    <div class="stat"><b data-count="10">0</b><span>Free images / day</span></div>
+    <div class="stat"><b data-count="5">0</b><span>Image models</span></div>
     <div class="stat"><b data-count="10">0</b><span>Video models</span></div>
     <div class="stat"><b data-count="45">0</b><span>Max video seconds</span></div>
     <div class="stat"><b data-count="3">0</b><span>Aspect ratios</span></div>
@@ -947,7 +947,14 @@
         <button class="sizeBtn" onclick="setSize('1024x576',this)">▬ Wide<span>16:9</span></button>
         <button class="sizeBtn" onclick="setSize('576x1024',this)">▮ Tall<span>9:16</span></button>
       </div>
-      <button class="gen" id="genBtn" onclick="generateImage()">Generate ✨ Free</button>
+      <select id="imageModel" aria-label="Image model" onchange="updateImageCost()" style="padding:12px 14px;border-radius:12px;background:#151522;color:#fff;border:1px solid #34344e">
+        <option value="zimage" data-cost="1">Z-Image · 1 credit</option>
+        <option value="flux" data-cost="2">FLUX Schnell · 2 credits</option>
+        <option value="seedream" data-cost="6">Seedream 4 · 6 credits</option>
+        <option value="nano3" data-cost="8">Nano Banana 3 · 8 credits</option>
+        <option value="nano2" data-cost="15">Nano Banana 2 · 15 credits</option>
+      </select>
+      <button class="gen" id="genBtn" onclick="generateImage()">Generate ✨ 1 credit</button>
     </div>
   </div>
 
@@ -974,7 +981,7 @@
       <span class="chip" onclick="setPrompt('editPrompt','Turn it into a watercolor painting')">💧 Watercolor</span>
       <span class="chip" onclick="setPrompt('editPrompt','Add fireworks in the sky')">🎆 Fireworks</span>
     </div>
-    <div class="row"><button class="gen" id="editBtn" onclick="editImage()">AI Edit 🪄 Free</button></div>
+    <div class="row"><button class="gen" id="editBtn" onclick="editImage()">AI Edit 🪄 5 credits</button></div>
   </div>
 
   <div class="panel hidden" id="panel-video">
@@ -1086,13 +1093,13 @@
     <div class="steps">
       <div class="step"><b>1</b><h3>✍️ Describe it</h3><p>Type a sentence, tap an idea chip, or roll 🎲 Surprise me for a random prompt.</p></div>
       <div class="step"><b>2</b><h3>✨ Enhance it</h3><p>One click turns a short idea into a detailed, vivid prompt with lighting and style.</p></div>
-      <div class="step"><b>3</b><h3>🚀 Generate</h3><p>Images are free every day. Videos use credits, priced clearly before you generate.</p></div>
+      <div class="step"><b>3</b><h3>🚀 Generate</h3><p>Images and videos use credits, priced clearly before you generate.</p></div>
       <div class="step"><b>4</b><h3>🎨 Edit & animate</h3><p>Fine-tune with filters, AI edit it, or turn your image into a video.</p></div>
     </div>
   </section>
 
   <section class="features reveal">
-    <div class="feature"><div class="icon">🖼️</div><h3>Free AI images</h3><p>10 free images every day, square, wide or tall. No card needed.</p></div>
+    <div class="feature"><div class="icon">🖼️</div><h3>AI images</h3><p>Five models, from 1 credit per image, square, wide or tall.</p></div>
     <div class="feature"><div class="icon">🎬</div><h3>AI video</h3><p>Choose from 10 fal.ai video models, including Kling 3.0, Veo 3.1, Wan 3.0, Gemini Omni and PixVerse V7. Animate your own photos too.</p></div>
     <div class="feature"><div class="icon">🪄</div><h3>AI editing</h3><p>Upload a photo and describe the change, or fine-tune with filters.</p></div>
     <div class="feature"><div class="icon">✨</div><h3>Prompt enhancer</h3><p>Short idea in, rich detailed prompt out. Undo anytime.</p></div>
@@ -1103,8 +1110,8 @@
   <section class="block reveal">
     <h2>Frequently asked <span>questions</span></h2>
     <p>Everything you need to know.</p>
-    <div class="faqItem"><button class="faqQ" onclick="toggleFaq(this)">Is BOSONBAY really free?<span>＋</span></button>
-      <div class="faqA">Yes. You get 10 free AI images and AI edits every day with a free account. Videos use credits, and paid plans also unlock unlimited images.</div></div>
+    <div class="faqItem"><button class="faqQ" onclick="toggleFaq(this)">Is BOSONBAY free?<span>＋</span></button>
+      <div class="faqA">Creating an account is free. Images, edits, videos and speech use credits: images start at 1 credit and an AI edit costs 5.</div></div>
     <div class="faqItem"><button class="faqQ" onclick="toggleFaq(this)">How do video credits work?<span>＋</span></button>
       <div class="faqA">Each model has a per-second rate. The Generate button always shows the exact credit cost for your chosen length and quality before you spend anything. If a video fails, your credits are refunded automatically.</div></div>
     <div class="faqItem"><button class="faqQ" onclick="toggleFaq(this)">Can I animate my own photo?<span>＋</span></button>
@@ -1333,7 +1340,7 @@
           <button class="toolBtn undoBtn" id="undo-editorAiPrompt" onclick="undoEnhance('editorAiPrompt',this)">↩ Undo</button>
         </div>
         <div class="editorBtns">
-          <button class="primary" id="editorAiBtn" onclick="aiEditFromEditor()">AI Edit ✨ Free</button>
+          <button class="primary" id="editorAiBtn" onclick="aiEditFromEditor()">AI Edit ✨ 5 credits</button>
         </div>
         <div id="editorStatus"></div>
       </div>
@@ -1346,7 +1353,6 @@
     'https://cuyqjlikqrvmwckubsov.supabase.co',
     'sb_publishable_ncRj-50NpJTcouCKF-HJXw_467YncJl'
   );
-  const DAILY_LIMIT = 10;
   const $ = id => document.getElementById(id);
   let referenceImageUrl = null;
   let uploadedImage = null, lastPrompt = '', lastResultKind = 'image', editorUrl = null, selectedSize = '1024x1024';
@@ -1585,10 +1591,14 @@
     setTimeout(() => location.href = '/login.html', 700);
     return true;
   }
-  function showImagesLeft(left) {
-    const pill = $('imagesPill');
+  function showCreditsLeft(left) {
     if (left === null || left === undefined) return;
-    pill.textContent = Number(left) >= 999 ? '🖼️ Unlimited images' : '🖼️ ' + left + ' / ' + DAILY_LIMIT + ' left today';
+    window.myCredits = Number(left);
+    $('creditsPill').textContent = '💎 ' + Number(left).toLocaleString() + ' credits';
+  }
+  function updateImageCost() {
+    const cost = Number($('imageModel').selectedOptions[0].dataset.cost);
+    $('genBtn').textContent = 'Generate ✨ ' + cost + (cost === 1 ? ' credit' : ' credits');
   }
   async function authHeaders(extra) {
     const { data: { session } } = await sb.auth.getSession();
@@ -1609,12 +1619,6 @@
     window.myPlan = data.plan;
     pill.textContent = '💎 ' + data.credits.toLocaleString() + ' credits';
     pill.title = 'Plan: ' + data.plan;
-    if (data.plan !== 'free') showImagesLeft(999);
-    else {
-      const today = new Date().toISOString().slice(0, 10);
-      const used = data.images_date === today ? data.images_today : 0;
-      showImagesLeft(Math.max(DAILY_LIMIT - used, 0));
-    }
   }
   buildShowcase();
   sb.auth.getSession().then(({ data }) => {
@@ -1626,7 +1630,6 @@
       return;
     }
     window.currentUser = data.session.user;
-    $('imagesPill').classList.remove('hidden');
     $('creditsPill').classList.remove('hidden');
     btn.textContent = '👤 ' + data.session.user.email + ' · Log out';
     btn.onclick = async () => { await sb.auth.signOut(); location.reload(); };
@@ -2066,7 +2069,7 @@
         body: JSON.stringify({ image: dataUrl, prompt, originalPrompt: lastPrompt })
       });
       if (!res.ok) throw new Error(await res.text());
-      showImagesLeft(res.headers.get('X-Images-Left'));
+      showCreditsLeft(res.headers.get('X-Credits-Left'));
       const outBlob = await res.blob();
       const url = URL.createObjectURL(outBlob);
       editorUrl = url;
@@ -2093,10 +2096,10 @@
     const [w, h] = selectedSize.split('x');
     busy(true, 'Creating your image...');
     try {
-      const res = await fetch('/nano?prompt=' + encodeURIComponent(prompt) + '&width=' + w + '&height=' + h,
+      const res = await fetch('/nano?prompt=' + encodeURIComponent(prompt) + '&width=' + w + '&height=' + h + '&model=' + $('imageModel').value,
         { headers: await authHeaders() });
       if (!res.ok) throw new Error(await res.text());
-      showImagesLeft(res.headers.get('X-Images-Left'));
+      showCreditsLeft(res.headers.get('X-Credits-Left'));
       const blob = await res.blob();
       showImage(URL.createObjectURL(blob), false);
       busy(false, 'Done ✨ Click the image to edit it');
@@ -2144,7 +2147,7 @@
         body: JSON.stringify({ image: uploadedImage, prompt, originalPrompt: lastPrompt })
       });
       if (!res.ok) throw new Error(await res.text());
-      showImagesLeft(res.headers.get('X-Images-Left'));
+      showCreditsLeft(res.headers.get('X-Credits-Left'));
       const blob = await res.blob();
       showImage(URL.createObjectURL(blob), false);
       busy(false, 'Done ✨');

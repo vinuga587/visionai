@@ -9,7 +9,15 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const app = express();
 fal.config({ credentials: process.env.FAL_KEY });
 
-const DAILY_IMAGE_LIMIT = 10;
+// Image prices in credits (100 credits = $1). Change them here AND in index.html.
+const IMAGE_MODELS = {
+  zimage:   { cost: 1 }, // Pollinations, about $0.004
+  flux:     { cost: 2, endpoint: 'fal-ai/flux/schnell' }, // about $0.003 per megapixel
+  seedream: { cost: 6, endpoint: 'fal-ai/bytedance/seedream/v4/text-to-image' }, // about $0.03
+  nano3:    { cost: 8, endpoint: 'google/nano-banana-3' }, // about $0.04 to $0.07
+  nano2:    { cost: 15, endpoint: 'fal-ai/nano-banana-2' } // about $0.08
+};
+const EDIT_COST = 5;
 const REFERRAL_CREDITS = 50; // given to the inviter when an invited friend first pays
 // Speech retail pricing: 15 credits per 1,000 billable characters.
 // At 100 credits = $1, users pay $0.15 per 1,000 characters.
@@ -21,12 +29,14 @@ const PLANS = {
   promax: { plan: 'promax', credits: 3000 },
   ultra: { plan: 'ultra', credits: 7000 }
 };
-const CREEM_PRODUCTS = {
-  'prod_2rJHzoJP7ezU7u6JvYLnkv': { plan: 'pro', credits: 1000, units: 1 },
-  'prod_7Yiqs2VGisNEc4mdn8bWHb': { plan: 'promax', credits: 3000, units: 1 },
-  'prod_2INjNlRS956I8EbXQHqTjg': { plan: 'ultra', credits: 7000, units: 1 },
-  'prod_6RIWsUHUbBZtA9pQIZjY7n': { plan: 'custom', creditsPerUnit: 1000, minUnits: 10, maxUnits: 100 }
-};
+function creemProducts() {
+  return {
+    pro: process.env.CREEM_PRODUCT_PRO,
+    promax: process.env.CREEM_PRODUCT_PROMAX,
+    ultra: process.env.CREEM_PRODUCT_ULTRA,
+    custom: process.env.CREEM_PRODUCT_CUSTOM
+  };
+}
 
 async function supa(pathname, options = {}) {
   return fetch(process.env.SUPABASE_URL + pathname, {
@@ -40,133 +50,63 @@ async function supa(pathname, options = {}) {
   });
 }
 
-function verifyCreemSignature(rawBody, signature, secret) {
-  if (!signature || !secret || !/^[a-f0-9]{64}$/i.test(signature)) return false;
-  const expected = crypto.createHmac('sha256', secret).update(rawBody).digest();
-  const received = Buffer.from(signature, 'hex');
-  return received.length === expected.length && crypto.timingSafeEqual(expected, received);
-}
-
-// Creem sends raw JSON and an HMAC-SHA256 signature in creem-signature.
+// Creem calls this after every successful subscription payment (first one and renewals).
 app.post('/webhooks/creem', express.raw({ type: 'application/json' }), async (req, res) => {
-  const rawBody = req.body || Buffer.alloc(0);
-  if (!verifyCreemSignature(rawBody, req.headers['creem-signature'], process.env.CREEM_WEBHOOK_SECRET)) {
-    console.error('Creem webhook signature verification failed');
+  let event;
+  try {
+    const expected = crypto.createHmac('sha256', process.env.CREEM_WEBHOOK_SECRET).update(req.body).digest('hex');
+    const received = String(req.headers['creem-signature'] || '');
+    if (received.length !== expected.length || !crypto.timingSafeEqual(Buffer.from(received), Buffer.from(expected))) {
+      throw new Error('signature does not match');
+    }
+    event = JSON.parse(req.body.toString());
+  } catch (e) {
+    console.error('Webhook signature failed:', e.message);
     return res.status(400).send('Invalid signature');
   }
-
   try {
-    const event = JSON.parse(rawBody.toString('utf8'));
     console.log('Creem webhook:', event.eventType);
-    // subscription.paid fires for the first successful payment and each renewal.
     if (event.eventType !== 'subscription.paid') return res.status(200).send('ignored');
-
     const sub = event.object || {};
-    const productId = sub.product?.id || sub.items?.[0]?.product_id;
-    const product = CREEM_PRODUCTS[productId];
-    if (!product) {
-      console.error('Unknown Creem product:', productId);
-      return res.status(400).send('Unknown product');
+    const tx = sub.last_transaction || {};
+    const paymentId = sub.last_transaction_id || tx.id;
+    const productId = typeof sub.product === 'string' ? sub.product : sub.product?.id;
+
+    // Credits come from the product that was paid for, never from anything the browser sent.
+    const plan = Object.keys(creemProducts()).find(name => productId && creemProducts()[name] === productId);
+    let credits = PLANS[plan]?.credits;
+    if (plan === 'custom') {
+      const units = Number(sub.items?.[0]?.units);
+      if (Number.isInteger(units) && units >= 10 && units <= 100) credits = units * 1000;
+    }
+    // 1 cent = 1 credit on every plan, so never grant more than the price.
+    if (!paymentId || !credits || !(tx.amount >= credits)) {
+      console.error('Cannot match payment', paymentId, 'product', productId, 'amount', tx.amount);
+      return res.status(500).send('unknown payment');
     }
 
-    let credits = product.credits;
-    if (product.plan === 'custom') {
-      const item = (sub.items || []).find(x => x.product_id === productId);
-      const units = Number(item?.units);
-      if (!Number.isInteger(units) || units < product.minUnits || units > product.maxUnits) {
-        console.error('Invalid Custom plan units:', units);
-        return res.status(400).send('Invalid units');
-      }
-      credits = units * product.creditsPerUnit;
-    }
-
-    const transactionId = sub.last_transaction?.id || sub.last_transaction_id;
-    if (!transactionId) {
-      console.error('Creem subscription.paid event missing transaction ID', sub.id);
-      return res.status(400).send('Missing transaction ID');
-    }
-    const email = sub.customer?.email || null;
-    let userId = sub.metadata?.user_id || sub.metadata?.userId || null;
-    console.log('Creem payment', transactionId, 'plan', product.plan, 'credits', credits, 'email', email, 'user', userId);
-
+    const email = sub.customer?.email;
+    let userId = sub.metadata?.user_id;
     if (!userId && email) {
       const r = await supa('/rest/v1/profiles?select=id&email=eq.' + encodeURIComponent(email));
       if (!r.ok) throw new Error('user lookup failed: ' + await r.text());
-      const rows = await r.json();
-      userId = rows?.[0]?.id;
+      userId = (await r.json())?.[0]?.id;
     }
-    if (!userId) {
-      console.error('No BOSONBAY user found for Creem payment', transactionId);
-      return res.status(500).send('No user found');
-    }
-
-    const granted = await rpc('grant_payment', {
-      p_payment_id: transactionId,
-      p_user: userId,
-      p_email: email,
-      p_plan: product.plan,
-      p_credits: credits
-    });
-    if (!granted) {
-      console.log('Duplicate Creem payment, skipping', transactionId);
-      return res.status(200).send('duplicate');
-    }
-    console.log('Granted', credits, 'credits, plan', product.plan, 'to', email);
+    if (!userId) { console.error('No user found for payment', paymentId); return res.status(500).send('no user'); }
+    const granted = await rpc('grant_payment', { p_payment_id: paymentId, p_user: userId, p_email: email || null, p_plan: plan, p_credits: credits });
+    if (!granted) { console.log('Duplicate payment, skipping', paymentId); return res.status(200).send('duplicate'); }
+    console.log('Granted', credits, 'credits, plan', plan, 'to', email);
+    // A referral problem must never affect the buyer's purchase.
     try { await rpc('reward_referrer', { p_referred: userId, p_credits: REFERRAL_CREDITS }); }
-    catch (e) { console.error('Referral reward failed', transactionId, e.message); }
-    return res.status(200).send('ok');
+    catch (e) { console.error('Referral reward failed', paymentId, e.message); }
+    res.status(200).send('ok');
   } catch (err) {
-    console.error('Creem webhook error:', err.message);
-    return res.status(500).send('error, please retry');
+    console.error('Webhook error:', err.message);
+    res.status(500).send('error, please retry');
   }
 });
 
 app.use(express.json({ limit: '25mb' }));
-
-app.post('/api/creem/checkout', async (req, res) => {
-  try {
-    const user = await getUser(req);
-    if (!user) return res.status(401).json({ error: 'Please log in before subscribing.' });
-    if (!process.env.CREEM_API_KEY) return res.status(500).json({ error: 'Creem is not configured on the server.' });
-
-    const plan = String(req.body?.plan || '').toLowerCase();
-    const units = plan === 'custom' ? Number(req.body?.units) : 1;
-    const productIds = {
-      pro: 'prod_2rJHzoJP7ezU7u6JvYLnkv',
-      promax: 'prod_7Yiqs2VGisNEc4mdn8bWHb',
-      ultra: 'prod_2INjNlRS956I8EbXQHqTjg',
-      custom: 'prod_6RIWsUHUbBZtA9pQIZjY7n'
-    };
-    if (!productIds[plan]) return res.status(400).json({ error: 'Invalid subscription plan.' });
-    if (plan === 'custom' && (!Number.isInteger(units) || units < 10 || units > 100)) {
-      return res.status(400).json({ error: 'Custom subscriptions must be between $100 and $1,000.' });
-    }
-
-    const apiBase = process.env.CREEM_API_BASE_URL ||
-      (process.env.CREEM_API_KEY.startsWith('creem_test_') ? 'https://test-api.creem.io' : 'https://api.creem.io');
-    const checkoutBody = {
-      product_id: productIds[plan],
-      units,
-      customer: { email: user.email },
-      success_url: (process.env.APP_URL || 'https://visionai-vert.vercel.app') + '/index.html?payment=success',
-      metadata: { user_id: user.id, plan }
-    };
-    const response = await fetch(apiBase + '/v1/checkouts', {
-      method: 'POST',
-      headers: { 'x-api-key': process.env.CREEM_API_KEY, 'Content-Type': 'application/json' },
-      body: JSON.stringify(checkoutBody)
-    });
-    const data = await response.json().catch(() => ({}));
-    if (!response.ok || !data.checkout_url) {
-      console.error('Creem checkout creation failed:', response.status, data);
-      return res.status(502).json({ error: data.message || data.error || 'Could not create Creem checkout.' });
-    }
-    return res.json({ checkoutUrl: data.checkout_url });
-  } catch (err) {
-    console.error('Creem checkout error:', err.message);
-    return res.status(500).json({ error: 'Could not start checkout. Please try again.' });
-  }
-});
 app.use(express.static(path.join(__dirname, 'public')));
 app.get('/', (req, res) => res.sendFile(path.join(__dirname, 'public', 'index.html')));
 
@@ -290,22 +230,61 @@ async function rpc(name, body) {
   return text ? JSON.parse(text) : null;
 }
 
-async function checkImageLimit(req, res) {
+// Takes credits before generating. Returns { user, cost } or null (after replying).
+async function chargeImage(req, res, cost) {
   const user = await getUser(req);
   if (!user) { res.status(401).send('Please log in'); return null; }
-  const left = await rpc('use_daily_image', { p_user: user.id, p_limit: DAILY_IMAGE_LIMIT });
-  if (left === null) {
-    res.status(429).send('Daily limit reached: ' + DAILY_IMAGE_LIMIT + ' free images per day. Resets tomorrow, or upgrade for unlimited.');
-    return null;
-  }
-  res.set('X-Images-Left', String(left));
-  return user;
+  const left = await rpc('spend_credits', { p_user: user.id, p_amount: cost });
+  if (left === null) { res.status(402).send('Not enough credits. This costs ' + cost + (cost === 1 ? ' credit.' : ' credits.')); return null; }
+  res.set('X-Credits-Left', String(left));
+  return { user, cost };
 }
 
-async function refundImage(user) {
-  try { await rpc('refund_daily_image', { p_user: user.id }); }
-  catch (e) { console.error('Image refund failed', e.message); }
+async function refundCharge(charge) {
+  try { await rpc('add_credits', { p_user: charge.user.id, p_amount: charge.cost }); }
+  catch (e) { console.error('Image refund failed', charge.user.id, charge.cost, e.message); }
 }
+
+// Creates a Creem checkout for the logged-in user. Called by pricing.html.
+app.post('/api/checkout', async (req, res) => {
+  try {
+    const user = await getUser(req);
+    if (!user) return res.status(401).json({ error: 'Please log in' });
+
+    const { plan, units } = req.body || {};
+    const products = creemProducts();
+    const productId = Object.hasOwn(products, plan) ? products[plan] : null;
+    if (!productId) return res.status(400).json({ error: 'Unknown plan' });
+
+    const body = {
+      product_id: productId,
+      customer: { email: user.email },
+      success_url: 'https://' + req.get('host') + '/index.html',
+      metadata: { user_id: user.id, plan }
+    };
+    if (plan === 'custom') {
+      if (!Number.isInteger(units) || units < 10 || units > 100) return res.status(400).json({ error: 'Invalid amount' });
+      body.units = units;
+    }
+
+    const key = process.env.CREEM_API_KEY || '';
+    const base = key.startsWith('creem_test_') ? 'https://test-api.creem.io' : 'https://api.creem.io';
+    const r = await fetch(base + '/v1/checkouts', {
+      method: 'POST',
+      headers: { 'x-api-key': key, 'Content-Type': 'application/json' },
+      body: JSON.stringify(body)
+    });
+    const checkout = await r.json();
+    if (!r.ok || !checkout.checkout_url) {
+      console.error('Creem error', r.status, checkout);
+      return res.status(502).json({ error: 'Checkout failed' });
+    }
+    res.json({ url: checkout.checkout_url });
+  } catch (err) {
+    console.error('Checkout error:', err.message);
+    res.status(500).json({ error: 'Server error' });
+  }
+});
 
 // Remembers who invited a new user. The reward is paid later, by the payment webhook.
 app.post('/referral', async (req, res) => {
@@ -330,103 +309,95 @@ app.post('/referral', async (req, res) => {
   }
 });
 
+async function makeImage(modelName, prompt, width, height) {
+  const model = IMAGE_MODELS[modelName];
+  if (modelName === 'zimage') {
+    const url = 'https://gen.pollinations.ai/image/' + encodeURIComponent(prompt) + '?model=zimage&width=' + width +
+      '&height=' + height + '&seed=' + Math.floor(Math.random() * 1000000) + '&nologo=true';
+    return fetch(url, { headers: { Authorization: 'Bearer ' + process.env.POLLINATIONS_KEY } });
+  }
+  const shape = width > height ? 'wide' : width < height ? 'tall' : 'square';
+  const input = modelName.startsWith('nano')
+    ? { prompt, aspect_ratio: { wide: '16:9', tall: '9:16', square: '1:1' }[shape], resolution: '1K', output_format: 'jpeg', safety_tolerance: '1' }
+    : { prompt, image_size: { wide: 'landscape_16_9', tall: 'portrait_16_9', square: 'square_hd' }[shape], enable_safety_checker: true };
+  const result = await fal.subscribe(model.endpoint, { input });
+  if (result.data?.has_nsfw_concepts?.[0]) throw new Error('That prompt was blocked by the safety filter.');
+  const imageUrl = result.data?.images?.[0]?.url;
+  if (!imageUrl) throw new Error('No image was returned');
+  return fetch(imageUrl);
+}
+
 app.get('/nano', async (req, res) => {
-  let user = null;
+  let charge = null;
   try {
-    user = await checkImageLimit(req, res);
-    if (!user) return;
-    const prompt = req.query.prompt;
-    const width = req.query.width || 1024;
-    const height = req.query.height || 1024;
-    const seed = Math.floor(Math.random() * 1000000);
-    const url = 'https://gen.pollinations.ai/image/' + encodeURIComponent(prompt) +
-      '?model=zimage&width=' + width + '&height=' + height + '&seed=' + seed + '&nologo=true';
-    console.log('Z-Image:', width + 'x' + height, prompt, user.email);
-    const response = await fetch(url, { headers: { Authorization: 'Bearer ' + process.env.POLLINATIONS_KEY } });
-    if (!response.ok) {
-      const text = await response.text();
-      console.error(response.status, text);
-      await refundImage(user);
-      return res.status(response.status).send(text);
-    }
+    const modelName = String(req.query.model || 'zimage');
+    if (!Object.hasOwn(IMAGE_MODELS, modelName)) return res.status(400).send('Unknown image model');
+    const prompt = String(req.query.prompt || '').trim();
+    if (!prompt || prompt.length > 4000) return res.status(400).send('Please enter a shorter prompt');
+    // Fixed sizes only, so nobody can ask for a huge (expensive) picture
+    const size = req.query.width + 'x' + req.query.height;
+    const [width, height] = (['1024x1024', '1024x576', '576x1024'].includes(size) ? size : '1024x1024').split('x').map(Number);
+    charge = await chargeImage(req, res, IMAGE_MODELS[modelName].cost);
+    if (!charge) return;
+    console.log('Image', modelName, size, 'charged', charge.cost, charge.user.email);
+    const response = await makeImage(modelName, prompt, width, height);
+    if (!response.ok) throw new Error('Image service error ' + response.status);
     const buffer = Buffer.from(await response.arrayBuffer());
     res.set('Content-Type', response.headers.get('content-type') || 'image/jpeg');
     res.send(buffer);
   } catch (err) {
-    console.error(err);
-    if (user) await refundImage(user);
-    if (!res.headersSent) res.status(500).send(err.message);
+    console.error('Image error:', err.message, err.body || '');
+    if (charge) { await refundCharge(charge); res.removeHeader('X-Credits-Left'); }
+    if (!res.headersSent) res.status(500).send('Image failed, your credits were returned. ' + err.message);
   }
 });
 
 app.post('/ai-edit', async (req, res) => {
-  let user = null;
+  let charge = null;
   try {
-    user = await checkImageLimit(req, res);
-    if (!user) return;
-    const { image, prompt, originalPrompt } = req.body;
-    console.log('AI Edit:', prompt, user.email);
-    try {
-      const buffer = Buffer.from(image.split(',')[1], 'base64');
-      const form = new FormData();
-      form.append('image', new Blob([buffer], { type: 'image/jpeg' }), 'image.jpg');
-      form.append('prompt', prompt);
-      form.append('model', 'kontext');
-      form.append('size', '1024x1024');
-      const response = await fetch('https://gen.pollinations.ai/v1/images/edits', {
-        method: 'POST',
-        headers: { Authorization: 'Bearer ' + process.env.POLLINATIONS_KEY },
-        body: form
-      });
-      if (response.ok) {
-        const type = response.headers.get('content-type') || '';
-        if (type.includes('image')) {
-          res.set('Content-Type', type);
-          return res.send(Buffer.from(await response.arrayBuffer()));
-        }
-        const data = await response.json();
-        const item = data.data?.[0];
-        if (item?.b64_json) { res.set('Content-Type', 'image/png'); return res.send(Buffer.from(item.b64_json, 'base64')); }
-        if (item?.url) {
-          const imgRes = await fetch(item.url);
-          res.set('Content-Type', imgRes.headers.get('content-type') || 'image/jpeg');
-          return res.send(Buffer.from(await imgRes.arrayBuffer()));
-        }
-      } else {
-        console.log('Kontext failed, using free remix:', response.status, await response.text());
-      }
-    } catch (e) { console.log('Kontext error, using free remix:', e.message); }
-    const remixPrompt = (originalPrompt || '') + ', ' + prompt + ', highly detailed, cinematic lighting, sharp focus';
-    const seed = Math.floor(Math.random() * 1000000);
-    const url = 'https://gen.pollinations.ai/image/' + encodeURIComponent(remixPrompt) +
-      '?model=zimage&width=1024&height=1024&seed=' + seed + '&nologo=true';
-    const response = await fetch(url, { headers: { Authorization: 'Bearer ' + process.env.POLLINATIONS_KEY } });
-    if (!response.ok) {
-      const text = await response.text();
-      console.error(response.status, text);
-      await refundImage(user);
-      return res.status(response.status).send(text);
-    }
-    res.set('Content-Type', response.headers.get('content-type') || 'image/jpeg');
-    res.send(Buffer.from(await response.arrayBuffer()));
+    const { image, prompt } = req.body || {};
+    if (typeof image !== 'string' || !image.includes(',') || !String(prompt || '').trim()) return res.status(400).send('Add an image and describe the edit');
+    charge = await chargeImage(req, res, EDIT_COST);
+    if (!charge) return;
+    console.log('AI Edit, charged', charge.cost, charge.user.email);
+    const form = new FormData();
+    form.append('image', new Blob([Buffer.from(image.split(',')[1], 'base64')], { type: 'image/jpeg' }), 'image.jpg');
+    form.append('prompt', prompt);
+    form.append('model', 'kontext');
+    form.append('size', '1024x1024');
+    const response = await fetch('https://gen.pollinations.ai/v1/images/edits', {
+      method: 'POST',
+      headers: { Authorization: 'Bearer ' + process.env.POLLINATIONS_KEY },
+      body: form
+    });
+    if (!response.ok) throw new Error('Edit service error ' + response.status);
+    const type = response.headers.get('content-type') || '';
+    if (type.includes('image')) { res.set('Content-Type', type); return res.send(Buffer.from(await response.arrayBuffer())); }
+    const item = (await response.json()).data?.[0];
+    if (item?.b64_json) { res.set('Content-Type', 'image/png'); return res.send(Buffer.from(item.b64_json, 'base64')); }
+    if (!item?.url) throw new Error('No image was returned');
+    const out = await fetch(item.url);
+    if (!out.ok) throw new Error('Could not download the edit');
+    res.set('Content-Type', out.headers.get('content-type') || 'image/jpeg');
+    res.send(Buffer.from(await out.arrayBuffer()));
   } catch (err) {
-    console.error(err);
-    if (user) await refundImage(user);
-    if (!res.headersSent) res.status(500).send(err.message);
+    console.error('Edit error:', err.message);
+    if (charge) { await refundCharge(charge); res.removeHeader('X-Credits-Left'); }
+    if (!res.headersSent) res.status(500).send('Edit failed, your credits were returned.');
   }
 });
 
 
 // Voice audition playback is served from static files in public/examples.
 // This endpoint intentionally never calls fal.ai, so previews are free for both
-// BOSONBAY users and the platform owner.
+// BosonBay users and the platform owner.
 app.post('/voice-preview', (req, res) => {
   return res.status(410).json({
     error: 'Voice previews are now served as local MP3 files. No API generation is needed.'
   });
 });
 
-// ElevenLabs v4 text-to-speech generation. Actual speech generation uses BOSONBAY credits.
+// ElevenLabs v4 text-to-speech generation. Actual speech generation uses BosonBay credits.
 app.post('/speech', async (req, res) => {
   let user = null;
   let charged = false;
