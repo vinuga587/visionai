@@ -949,6 +949,12 @@
         <button class="sizeBtn" onclick="setSize('1024x576',this)">▬ Wide<span>16:9</span></button>
         <button class="sizeBtn" onclick="setSize('576x1024',this)">▮ Tall<span>9:16</span></button>
       </div>
+      <div class="imageQualityControl" style="display:flex;flex-direction:column;gap:5px;min-width:120px">
+        <label for="imageQuality" style="font-size:11px;font-weight:800;letter-spacing:.08em;color:var(--muted)">✨ QUALITY</label>
+        <select id="imageQuality" onchange="updateImageCost()" style="min-height:44px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--text);padding:0 12px;font:inherit;font-weight:700">
+          <option value="standard">Standard</option>
+        </select>
+      </div>
       <div class="modelPicker imageModelPicker" id="imageModelPicker">
         <div class="modelPickerLabel">🖼️ IMAGE MODEL <span>5 MODELS · PICK YOUR STYLE</span></div>
         <button class="modelCurrent" id="imageModelCurrent" type="button" aria-haspopup="listbox" aria-expanded="false" onclick="toggleImageModelMenu()">
@@ -1622,6 +1628,41 @@
     nano3:{name:'Nano Banana 3',icon:'🍌',meta:'Advanced image generation'},
     nano2:{name:'Nano Banana 2',icon:'🍌',meta:'Powerful image generation'}
   };
+  // Quality choices and credit prices are mirrored and validated by server.js.
+  const IMAGE_QUALITY_OPTIONS = {
+    zimage: [{value:'standard',label:'Standard',cost:1}],
+    flux: [{value:'standard',label:'Standard',cost:2}],
+    seedream: [
+      {value:'standard',label:'Standard · 2K',cost:6},
+      {value:'4K',label:'4K',cost:6}
+    ],
+    nano2: [
+      {value:'0.5K',label:'0.5K',cost:7},
+      {value:'1K',label:'1K · Standard',cost:8},
+      {value:'2K',label:'2K',cost:12},
+      {value:'4K',label:'4K',cost:16}
+    ],
+    nano3: [
+      {value:'1K',label:'1K · Standard',cost:15},
+      {value:'2K',label:'2K',cost:23},
+      {value:'4K',label:'4K',cost:45},
+      {value:'8K',label:'8K · Ultra',cost:100}
+    ]
+  };
+  function updateImageQualityOptions() {
+    const model = $('imageModel').value;
+    const select = $('imageQuality');
+    const options = IMAGE_QUALITY_OPTIONS[model] || IMAGE_QUALITY_OPTIONS.zimage;
+    const previous = select.value;
+    select.innerHTML = options.map(o => `<option value="${o.value}">${o.label} · ${o.cost} ${o.cost===1?'credit':'credits'}</option>`).join('');
+    select.value = options.some(o => o.value === previous) ? previous : options[0].value;
+  }
+  function selectedImageQuality() {
+    const model = $('imageModel').value;
+    const quality = $('imageQuality').value;
+    return (IMAGE_QUALITY_OPTIONS[model] || IMAGE_QUALITY_OPTIONS.zimage).find(o => o.value === quality)
+      || (IMAGE_QUALITY_OPTIONS[model] || IMAGE_QUALITY_OPTIONS.zimage)[0];
+  }
   function setImageModelMenuOpen(open) {
     $('imageModelPicker').classList.toggle('open',open);
     $('panel-image').classList.toggle('imageModelPickerLayer',open);
@@ -1632,12 +1673,13 @@
   }
   function chooseImageModel(model) {
     $('imageModel').value=model;
+    updateImageQualityOptions();
     updateImageCost();
     setImageModelMenuOpen(false);
   }
   function updateImageCost() {
     const select=$('imageModel');
-    const cost=Number(select.selectedOptions[0].dataset.cost);
+    const cost=selectedImageQuality().cost;
     const info=IMAGE_MODEL_INFO[select.value];
     if(info){
       $('imageModelName').textContent=info.name;
@@ -1652,6 +1694,8 @@
       b.setAttribute('aria-selected',active?'true':'false');
     });
   }
+  updateImageQualityOptions();
+  updateImageCost();
   document.addEventListener('click',event=>{
     const picker=$('imageModelPicker');
     if(picker&&!picker.contains(event.target)&&picker.classList.contains('open'))setImageModelMenuOpen(false);
@@ -2157,7 +2201,7 @@
     const [w, h] = selectedSize.split('x');
     busy(true, 'Creating your image...');
     try {
-      const res = await fetch('/nano?prompt=' + encodeURIComponent(prompt) + '&width=' + w + '&height=' + h + '&model=' + $('imageModel').value,
+      const res = await fetch('/nano?prompt=' + encodeURIComponent(prompt) + '&width=' + w + '&height=' + h + '&model=' + $('imageModel').value + '&quality=' + encodeURIComponent($('imageQuality').value),
         { headers: await authHeaders() });
       if (!res.ok) throw new Error(await res.text());
       showCreditsLeft(res.headers.get('X-Credits-Left'));
@@ -3752,6 +3796,4 @@
 
 </body>
 </html>
-
-
 

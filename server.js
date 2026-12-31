@@ -309,7 +309,15 @@ app.post('/referral', async (req, res) => {
   }
 });
 
-async function makeImage(modelName, prompt, width, height) {
+const IMAGE_QUALITY_COSTS = {
+  zimage: { standard: 1 },
+  flux: { standard: 2 },
+  seedream: { standard: 6, '4K': 6 },
+  nano2: { '0.5K': 7, '1K': 8, '2K': 12, '4K': 16 },
+  nano3: { '1K': 15, '2K': 23, '4K': 45, '8K': 100 }
+};
+
+async function makeImage(modelName, prompt, width, height, quality) {
   const model = IMAGE_MODELS[modelName];
   if (modelName === 'zimage') {
     const url = 'https://gen.pollinations.ai/image/' + encodeURIComponent(prompt) + '?model=zimage&width=' + width +
@@ -317,9 +325,28 @@ async function makeImage(modelName, prompt, width, height) {
     return fetch(url, { headers: { Authorization: 'Bearer ' + process.env.POLLINATIONS_KEY } });
   }
   const shape = width > height ? 'wide' : width < height ? 'tall' : 'square';
-  const input = modelName.startsWith('nano')
-    ? { prompt, aspect_ratio: { wide: '16:9', tall: '9:16', square: '1:1' }[shape], resolution: '1K', output_format: 'jpeg', safety_tolerance: '1' }
-    : { prompt, image_size: { wide: 'landscape_16_9', tall: 'portrait_16_9', square: 'square_hd' }[shape], enable_safety_checker: true };
+  let input;
+  if (modelName.startsWith('nano')) {
+    input = {
+      prompt,
+      aspect_ratio: { wide: '16:9', tall: '9:16', square: '1:1' }[shape],
+      resolution: quality,
+      output_format: 'jpeg',
+      safety_tolerance: '1'
+    };
+  } else if (modelName === 'seedream') {
+    input = {
+      prompt,
+      image_size: quality === '4K' ? 'auto_4K' : 'auto_2K',
+      enable_safety_checker: true
+    };
+  } else {
+    input = {
+      prompt,
+      image_size: { wide: 'landscape_16_9', tall: 'portrait_16_9', square: 'square_hd' }[shape],
+      enable_safety_checker: true
+    };
+  }
   const result = await fal.subscribe(model.endpoint, { input });
   if (result.data?.has_nsfw_concepts?.[0]) throw new Error('That prompt was blocked by the safety filter.');
   const imageUrl = result.data?.images?.[0]?.url;
@@ -334,13 +361,16 @@ app.get('/nano', async (req, res) => {
     if (!Object.hasOwn(IMAGE_MODELS, modelName)) return res.status(400).send('Unknown image model');
     const prompt = String(req.query.prompt || '').trim();
     if (!prompt || prompt.length > 4000) return res.status(400).send('Please enter a shorter prompt');
-    // Fixed sizes only, so nobody can ask for a huge (expensive) picture
+    const quality = String(req.query.quality || (modelName.startsWith('nano') ? '1K' : 'standard'));
+    const qualityCost = IMAGE_QUALITY_COSTS[modelName]?.[quality];
+    if (qualityCost === undefined) return res.status(400).send('That quality is not supported by this image model');
+    // Fixed aspect ratios and provider-supported quality tiers only.
     const size = req.query.width + 'x' + req.query.height;
     const [width, height] = (['1024x1024', '1024x576', '576x1024'].includes(size) ? size : '1024x1024').split('x').map(Number);
-    charge = await chargeImage(req, res, IMAGE_MODELS[modelName].cost);
+    charge = await chargeImage(req, res, qualityCost);
     if (!charge) return;
-    console.log('Image', modelName, size, 'charged', charge.cost, charge.user.email);
-    const response = await makeImage(modelName, prompt, width, height);
+    console.log('Image', modelName, quality, size, 'charged', charge.cost, charge.user.email);
+    const response = await makeImage(modelName, prompt, width, height, quality);
     if (!response.ok) throw new Error('Image service error ' + response.status);
     const buffer = Buffer.from(await response.arrayBuffer());
     res.set('Content-Type', response.headers.get('content-type') || 'image/jpeg');
