@@ -14,8 +14,8 @@ const IMAGE_MODELS = {
   zimage:   { cost: 1 }, // Pollinations, about $0.004
   flux:     { cost: 2, endpoint: 'fal-ai/flux/schnell' }, // about $0.003 per megapixel
   seedream: { cost: 6, endpoint: 'fal-ai/bytedance/seedream/v4/text-to-image' }, // about $0.03
-  nano3:    { cost: 8, endpoint: 'google/nano-banana-3' }, // about $0.04 to $0.07
-  nano2:    { cost: 15, endpoint: 'fal-ai/nano-banana-2' } // about $0.08
+  nano3:    { cost: 15, endpoint: 'google/nano-banana-3' }, // about $0.04 to $0.07
+  nano2:    { cost: 8, endpoint: 'fal-ai/nano-banana-2' } // about $0.08
 };
 const EDIT_COST = 5;
 const REFERRAL_CREDITS = 50; // given to the inviter when an invited friend first pays

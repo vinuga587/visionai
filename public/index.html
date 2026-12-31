@@ -301,6 +301,8 @@
      A child's z-index cannot escape a lower-painted parent stacking context. */
   #panel-video.modelPickerLayer{position:relative;z-index:120;overflow:visible}
   .modelPicker{position:relative;width:100%;margin-top:16px;z-index:130}
+  .imageModelPicker{flex:1;width:auto;min-width:235px;margin-top:0;z-index:140}
+  #panel-image.imageModelPickerLayer{position:relative;z-index:120;overflow:visible}
   .modelPickerLabel{display:flex;justify-content:space-between;align-items:center;margin-bottom:9px;color:var(--dim);font-size:11px;font-weight:850;letter-spacing:1px}
   .modelPickerLabel span{font-size:10px;color:#c4b5fd;background:rgba(124,58,237,.15);border:1px solid rgba(167,139,250,.2);padding:4px 8px;border-radius:99px}
   .modelCurrent{width:100%;display:flex;align-items:center;gap:12px;text-align:left;padding:11px 14px;border:1px solid rgba(167,139,250,.35);border-radius:15px;background:linear-gradient(110deg,rgba(35,31,54,.96),rgba(18,18,30,.96));color:#fff;cursor:pointer;transition:.2s;box-shadow:0 8px 24px rgba(0,0,0,.18)}
@@ -947,12 +949,29 @@
         <button class="sizeBtn" onclick="setSize('1024x576',this)">▬ Wide<span>16:9</span></button>
         <button class="sizeBtn" onclick="setSize('576x1024',this)">▮ Tall<span>9:16</span></button>
       </div>
-      <select id="imageModel" aria-label="Image model" onchange="updateImageCost()" style="padding:12px 14px;border-radius:12px;background:#151522;color:#fff;border:1px solid #34344e">
+      <div class="modelPicker imageModelPicker" id="imageModelPicker">
+        <div class="modelPickerLabel">🖼️ IMAGE MODEL <span>5 MODELS · PICK YOUR STYLE</span></div>
+        <button class="modelCurrent" id="imageModelCurrent" type="button" aria-haspopup="listbox" aria-expanded="false" onclick="toggleImageModelMenu()">
+          <span class="modelAvatar" id="imageModelAvatar">⚡</span>
+          <span class="modelCurrentText"><strong id="imageModelName">Z-Image</strong><small id="imageModelMeta">Fast generation · Great value</small></span>
+          <span class="modelCurrentRight"><b id="imageModelCost">1 credit</b><span id="imageModelChevron">⌄</span></span>
+        </button>
+        <div class="modelDropdown" id="imageModelDropdown" role="listbox" aria-label="Choose image model">
+          <div class="modelOptions">
+            <button class="modelOption selected" type="button" role="option" data-model="zimage" onclick="chooseImageModel('zimage')"><span class="modelAvatar">⚡</span><span class="modelOptionText"><strong>Z-Image</strong><small>Fast generation · Great value</small><em>1 credit</em></span><span class="modelCheck">✓</span></button>
+            <button class="modelOption" type="button" role="option" data-model="flux" onclick="chooseImageModel('flux')"><span class="modelAvatar">🌪️</span><span class="modelOptionText"><strong>FLUX Schnell</strong><small>Quick, versatile image creation</small><em>2 credits</em></span><span class="modelCheck">✓</span></button>
+            <button class="modelOption" type="button" role="option" data-model="seedream" onclick="chooseImageModel('seedream')"><span class="modelAvatar">🌈</span><span class="modelOptionText"><strong>Seedream 4</strong><small>Detailed visuals and rich styles</small><em>6 credits</em></span><span class="modelCheck">✓</span></button>
+            <button class="modelOption" type="button" role="option" data-model="nano2" onclick="chooseImageModel('nano2')"><span class="modelAvatar">🍌</span><span class="modelOptionText"><strong>Nano Banana 2</strong><small>Powerful image generation</small><em>8 credits</em></span><span class="modelCheck">✓</span></button>
+            <button class="modelOption" type="button" role="option" data-model="nano3" onclick="chooseImageModel('nano3')"><span class="modelAvatar">🍌</span><span class="modelOptionText"><strong>Nano Banana 3</strong><small>Advanced image generation</small><em>15 credits</em></span><span class="modelCheck">✓</span></button>
+          </div>
+        </div>
+      </div>
+      <select id="imageModel" class="hidden" aria-label="Selected image model">
         <option value="zimage" data-cost="1">Z-Image · 1 credit</option>
         <option value="flux" data-cost="2">FLUX Schnell · 2 credits</option>
         <option value="seedream" data-cost="6">Seedream 4 · 6 credits</option>
-        <option value="nano3" data-cost="8">Nano Banana 3 · 8 credits</option>
-        <option value="nano2" data-cost="15">Nano Banana 2 · 15 credits</option>
+        <option value="nano2" data-cost="8">Nano Banana 2 · 8 credits</option>
+        <option value="nano3" data-cost="15">Nano Banana 3 · 15 credits</option>
       </select>
       <button class="gen" id="genBtn" onclick="generateImage()">Generate ✨ 1 credit</button>
     </div>
@@ -1596,10 +1615,52 @@
     window.myCredits = Number(left);
     $('creditsPill').textContent = '💎 ' + Number(left).toLocaleString() + ' credits';
   }
-  function updateImageCost() {
-    const cost = Number($('imageModel').selectedOptions[0].dataset.cost);
-    $('genBtn').textContent = 'Generate ✨ ' + cost + (cost === 1 ? ' credit' : ' credits');
+  const IMAGE_MODEL_INFO = {
+    zimage:{name:'Z-Image',icon:'⚡',meta:'Fast generation · Great value'},
+    flux:{name:'FLUX Schnell',icon:'🌪️',meta:'Quick, versatile image creation'},
+    seedream:{name:'Seedream 4',icon:'🌈',meta:'Detailed visuals and rich styles'},
+    nano3:{name:'Nano Banana 3',icon:'🍌',meta:'Advanced image generation'},
+    nano2:{name:'Nano Banana 2',icon:'🍌',meta:'Powerful image generation'}
+  };
+  function setImageModelMenuOpen(open) {
+    $('imageModelPicker').classList.toggle('open',open);
+    $('panel-image').classList.toggle('imageModelPickerLayer',open);
+    $('imageModelCurrent').setAttribute('aria-expanded',open?'true':'false');
   }
+  function toggleImageModelMenu() {
+    setImageModelMenuOpen(!$('imageModelPicker').classList.contains('open'));
+  }
+  function chooseImageModel(model) {
+    $('imageModel').value=model;
+    updateImageCost();
+    setImageModelMenuOpen(false);
+  }
+  function updateImageCost() {
+    const select=$('imageModel');
+    const cost=Number(select.selectedOptions[0].dataset.cost);
+    const info=IMAGE_MODEL_INFO[select.value];
+    if(info){
+      $('imageModelName').textContent=info.name;
+      $('imageModelMeta').textContent=info.meta;
+      $('imageModelAvatar').textContent=info.icon;
+    }
+    $('imageModelCost').textContent=cost+(cost===1?' credit':' credits');
+    $('genBtn').textContent='Generate ✨ '+cost+(cost===1?' credit':' credits');
+    document.querySelectorAll('#imageModelPicker .modelOption').forEach(b=>{
+      const active=b.dataset.model===select.value;
+      b.classList.toggle('selected',active);
+      b.setAttribute('aria-selected',active?'true':'false');
+    });
+  }
+  document.addEventListener('click',event=>{
+    const picker=$('imageModelPicker');
+    if(picker&&!picker.contains(event.target)&&picker.classList.contains('open'))setImageModelMenuOpen(false);
+  });
+  document.addEventListener('keydown',event=>{
+    if(event.key==='Escape'&&$('imageModelPicker')?.classList.contains('open')){
+      setImageModelMenuOpen(false);$('imageModelCurrent').focus();
+    }
+  });
   async function authHeaders(extra) {
     const { data: { session } } = await sb.auth.getSession();
     return { ...(extra || {}), 'Authorization': 'Bearer ' + (session ? session.access_token : '') };
@@ -3691,3 +3752,6 @@
 
 </body>
 </html>
+
+
+
