@@ -1148,7 +1148,7 @@
           <div><div class="va-community-eyebrow"><span></span> SHARE YOUR WORK</div><h3 id="vaUploadTitle">Upload to the community</h3></div>
           <button id="vaCloseUpload" class="va-modal-close" type="button" aria-label="Close upload dialog">×</button>
         </div>
-        <p class="va-upload-intro">Show everyone what you've been creating. Your video will appear in the public community feed.</p>
+        <p class="va-upload-intro">Show everyone what you've been creating. Your video will appear in the public community feed after we review it.</p>
         <form id="vaCommunityUploadForm">
           <label class="va-field-label" for="vaVideoTitle">Video title</label>
           <input id="vaVideoTitle" class="va-form-input" type="text" maxlength="80" placeholder="Give your video a name" required>
@@ -1170,7 +1170,7 @@
           <div id="vaUploadMessage" class="va-upload-message" role="status" aria-live="polite"></div>
           <div class="va-upload-dialog-actions">
             <button id="vaCancelUpload" class="va-cancel-btn" type="button">Cancel</button>
-            <button id="vaSubmitUpload" class="va-upload-cta va-submit-upload" type="submit">Publish video <span>→</span></button>
+            <button id="vaSubmitUpload" class="va-upload-cta va-submit-upload" type="submit">Submit for review <span>→</span></button>
           </div>
           <p class="va-upload-disclaimer">Only upload videos you own or have permission to share. Published videos are visible to everyone.</p>
         </form>
@@ -2691,9 +2691,20 @@
     try {
       const { data, error } = await sb.from('community_videos')
         .select('id,user_id,creator_name,title,description,video_url,storage_path,created_at')
+        .eq('approved', true)
         .order('created_at', { ascending: false }).limit(100);
       if (error) throw error;
-      communityRows = data || [];
+      // The bucket is private: ask Supabase for temporary links to approved videos only.
+      let rows = data || [];
+      if (rows.length) {
+        const { data: links, error: linkError } = await sb.storage.from('community-videos')
+          .createSignedUrls(rows.map(row => row.storage_path), 3600);
+        if (linkError) throw linkError;
+        const byPath = new Map(links.filter(l => l.signedUrl).map(l => [l.path, l.signedUrl]));
+        rows = rows.filter(row => byPath.has(row.storage_path))
+          .map(row => ({ ...row, video_url: byPath.get(row.storage_path) }));
+      }
+      communityRows = rows;
       feedLoaded = true;
       status.textContent = communityRows.length ? 'Fresh creations from the community.' : 'No videos have been shared yet.';
       renderCommunityFeed();
@@ -2795,28 +2806,25 @@
       const { data: publicData } = sb.storage.from('community-videos').getPublicUrl(uploadedPath);
       const metadataName = user.user_metadata && (user.user_metadata.full_name || user.user_metadata.name);
       const creatorName = (enteredCreator || metadataName || 'BOSONBAY Creator').slice(0, 32);
-      const { data: inserted, error: insertError } = await sb.from('community_videos').insert({
+      const { error: insertError } = await sb.from('community_videos').insert({
         user_id: user.id,
         creator_name: creatorName,
         title: title.slice(0, 80),
         description: description.slice(0, 240),
         video_url: publicData.publicUrl,
         storage_path: uploadedPath
-      }).select('id,user_id,creator_name,title,description,video_url,storage_path,created_at').single();
+      });
       if (insertError) throw insertError;
 
       progress.style.width = '100%';
-      communityRows.unshift(inserted);
-      feedLoaded = true;
-      renderCommunityFeed();
       uploadForm.reset();
       $c('vaCommunityFileName').textContent = 'Choose a video to upload';
       dropArea.classList.remove('has-file');
       closeUploadModal();
       message.textContent = '';
       progressWrap.hidden = true;
-      notify('Your video is now live in the community!');
-      status.textContent = 'Your video was published. Welcome to the community.';
+      notify('Thanks! Your video will appear after we review it.');
+      status.textContent = 'Your video was sent for review.';
     } catch (error) {
       if (uploadedPath) {
         try { await sb.storage.from('community-videos').remove([uploadedPath]); } catch (_) {}
@@ -2825,7 +2833,7 @@
       console.error('BOSONBAY community upload error:', error);
     } finally {
       submit.disabled = false;
-      submit.innerHTML = 'Publish video <span>→</span>';
+      submit.innerHTML = 'Submit for review <span>→</span>';
       if (!modal.classList.contains('open')) {
         progressWrap.hidden = true;
       }
