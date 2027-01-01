@@ -1289,12 +1289,13 @@
   <div class="va-footer-inner">
     <div>
       <div class="va-footer-brand"><img src="/examples/bosonbay-icon.png" alt=""> BOSONBAY</div>
-      <p class="va-footer-copy">Create AI images, transform photos, generate videos and share your work with a community of creators.</p>
+      <p class="va-footer-copy">Create AI images, transform photos, generate videos and share your work with a community of creators. BOSONBAY is an independent platform and is not affiliated with or endorsed by third-party AI model providers.</p>
     </div>
     <nav class="va-footer-links" aria-label="Footer navigation">
       <a href="pricing.html">Pricing</a>
       <a href="terms.html">Terms of Service</a>
       <a href="privacy.html">Privacy Policy</a>
+      <a href="acceptable-use.html">Acceptable Use</a>
       <a href="refund.html">Refund Policy</a>
       <a class="va-footer-contact" href="mailto:bosonbay@gmail.com">Contact support</a>
     </nav>
@@ -1711,19 +1712,23 @@
   }
   async function loadCredits(user) {
     const pill = $('creditsPill');
-    let { data, error } = await sb.from('profiles')
-      .select('credits, plan, images_today, images_date').eq('id', user.id).maybeSingle();
-    if (!data && !error) {
-      const ins = await sb.from('profiles')
-        .insert({ id: user.id, email: user.email })
-        .select('credits, plan, images_today, images_date').single();
-      data = ins.data; error = ins.error;
+    if (!user) return;
+    try {
+      // The CREEM wallet is the source of truth. Never display the old Supabase credits column.
+      const response = await fetch('/api/credits', { headers: await authHeaders() });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.error || 'Could not load your credit balance.');
+      const credits = Number(data.credits);
+      if (!Number.isFinite(credits) || credits < 0) throw new Error('CREEM returned an invalid balance.');
+      window.myCredits = credits;
+      window.myPlan = data.plan || 'free';
+      pill.textContent = '💎 ' + credits.toLocaleString() + ' credits';
+      pill.title = 'Plan: ' + window.myPlan + ' · Balance provided by CREEM';
+    } catch (error) {
+      console.error('Could not load CREEM credits:', error);
+      pill.textContent = '💎 Balance unavailable';
+      pill.title = 'Could not reach your CREEM wallet. Refresh to try again.';
     }
-    if (error || !data) { pill.textContent = '💎 0 credits'; return; }
-    window.myCredits = data.credits;
-    window.myPlan = data.plan;
-    pill.textContent = '💎 ' + data.credits.toLocaleString() + ' credits';
-    pill.title = 'Plan: ' + data.plan;
   }
   buildShowcase();
   sb.auth.getSession().then(({ data }) => {
@@ -2187,6 +2192,7 @@
       toast('AI edit done ✨');
     } catch (e) {
       $('editorStatus').textContent = e.message;
+      if (window.currentUser) loadCredits(window.currentUser);
     }
     $('editorAiBtn').disabled = false;
   }
@@ -2211,7 +2217,7 @@
       toast('Image ready 🖼️');
       const saved = await saveBlobToLibrary(blob, 'image', prompt);
       if (saved) addHistory(saved, 'image', prompt);
-    } catch (e) { busy(false, e.message); toast(e.message); }
+    } catch (e) { busy(false, e.message); toast(e.message); if (window.currentUser) loadCredits(window.currentUser); }
   }
   function readImageFile(file) {
     if (!file || !file.type.startsWith('image/')) return toast('That is not an image');
@@ -2259,7 +2265,7 @@
       toast('Edit ready 🪄');
       const saved = await saveBlobToLibrary(blob, 'image', prompt);
       if (saved) addHistory(saved, 'image', prompt);
-    } catch (e) { busy(false, e.message); toast(e.message); }
+    } catch (e) { busy(false, e.message); toast(e.message); if (window.currentUser) loadCredits(window.currentUser); }
   }
   async function generateVideo() {
     if (requireLogin()) return;
@@ -3596,6 +3602,7 @@
       if(error.status===402){
         const link=el('a','',' See plans');link.href='pricing.html';speechStatus.append(link);
       }
+      if(window.currentUser&&typeof loadCredits==='function')loadCredits(window.currentUser);
     }finally{
       clearInterval(timer);generating=false;
       generateButton.textContent='Generate Speech ✦';
