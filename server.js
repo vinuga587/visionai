@@ -24,7 +24,8 @@ const MIN_SPEECH_CREDITS = 15;
 const PLANS = {
   pro: { plan: 'pro', credits: 1000 },
   promax: { plan: 'promax', credits: 3000 },
-  ultra: { plan: 'ultra', credits: 7000 }
+  ultra: { plan: 'ultra', credits: 7000 },
+  custom: { plan: 'custom', credits: 0 }
 };
 
 function creemProducts() {
@@ -396,6 +397,14 @@ app.post('/webhooks/creem', express.raw({ type: 'application/json' }), async (re
   } catch (error) {
     console.error('CREEM webhook signature failed:', error.message);
     return res.status(400).send('Invalid signature');
+  }
+
+  // Test Mode uses the same Supabase project for login during Preview testing.
+  // A sandbox purchase must never alter live profile plans, paid-customer records,
+  // or referral records. Product Delivery credits the TEST Creem wallet directly.
+  if ((process.env.CREEM_API_KEY || '').startsWith('creem_test_')) {
+    console.log('CREEM Test Mode webhook acknowledged:', event.eventType, '(no Supabase billing records changed)');
+    return res.status(200).send('test event acknowledged');
   }
 
   try {
