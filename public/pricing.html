@@ -7,49 +7,51 @@
 <link rel="icon" type="image/png" href="/favicon.png">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
-    * { margin:0; padding:0; box-sizing:border-box; font-family:system-ui,sans-serif; }
-  body { background:#07070d; color:#fff; min-height:100vh; overflow-x:hidden; }
-  .orb { position:fixed; border-radius:50%; filter:blur(100px); opacity:.45; pointer-events:none; }
-  .orb1 { width:500px; height:500px; background:#7c3aed; top:-200px; left:-150px; }
-  .orb2 { width:450px; height:450px; background:#db2777; bottom:-220px; right:-120px; }
-  header { position:relative; z-index:5; display:flex; justify-content:space-between; align-items:center; padding:18px 26px; }
-  .logo { font-size:26px; font-weight:800; text-decoration:none; background:linear-gradient(90deg,#c4b5fd,#f9a8d4); -webkit-background-clip:text; background-clip:text; color:transparent; }
-  .backBtn { padding:10px 18px; border-radius:99px; border:1px solid rgba(255,255,255,.2); background:rgba(20,20,32,.85); color:#fff; font-size:13px; font-weight:600; text-decoration:none; }
-  main { position:relative; z-index:2; max-width:1180px; margin:0 auto; padding:30px 20px 60px; text-align:center; }
-  .badge { display:inline-block; padding:8px 18px; border-radius:99px; background:linear-gradient(135deg,#7c3aed,#db2777); font-size:13px; font-weight:800; margin-bottom:20px; box-shadow:0 10px 30px rgba(190,40,160,.4); }
-  h1 { font-size:clamp(36px,7vw,56px); letter-spacing:-1px; line-height:1.05; }
-  h1 span { background:linear-gradient(90deg,#a78bfa,#ec4899,#60a5fa); -webkit-background-clip:text; background-clip:text; color:transparent; }
-  .sub { color:#a5a5c0; margin:16px 0 40px; font-size:16px; }
-  .plans { display:grid; grid-template-columns:repeat(auto-fit,minmax(250px,1fr)); gap:20px; text-align:left; }
-  .card { position:relative; background:rgba(20,20,32,.72); backdrop-filter:blur(20px); border:1px solid rgba(255,255,255,.09); border-radius:26px; padding:30px; }
-  .card.popular { border:1px solid #db2777; box-shadow:0 0 60px rgba(219,39,119,.25); }
-  .card.custom { border:1px solid #7c3aed; box-shadow:0 0 60px rgba(124,58,237,.25); }
-  .tag { position:absolute; top:-14px; right:22px; padding:6px 14px; border-radius:99px; background:linear-gradient(135deg,#7c3aed,#db2777); font-size:12px; font-weight:800; }
-  .plan { font-size:20px; font-weight:800; }
-  .credits { color:#c4b5fd; font-size:14px; font-weight:700; margin-top:4px; }
-  .old { color:#8b8bb0; text-decoration:line-through; font-size:16px; margin-top:22px; }
-  .price { font-size:46px; font-weight:900; letter-spacing:-1px; }
-  .price span { font-size:15px; color:#a5a5c0; font-weight:600; }
-  ul { list-style:none; margin:22px 0 28px; color:#c9c9e0; font-size:14px; line-height:2.1; }
-  .subBtn { display:block; text-align:center; padding:15px; border-radius:16px; background:rgba(255,255,255,.06); border:1px solid #34344e; color:#fff; font-size:15px; font-weight:800; text-decoration:none; transition:.2s; cursor:pointer; }
-  .subBtn:hover { transform:translateY(-2px); border-color:#a78bfa; }
-  .popular .subBtn, .custom .subBtn { background:linear-gradient(135deg,#7c3aed,#db2777); border:none; box-shadow:0 12px 32px rgba(190,40,160,.35); }
-  .note { color:#8b8bb0; font-size:13px; margin-top:34px; line-height:1.9; }
-  footer { position:relative; z-index:2; text-align:center; padding:10px 20px 50px; color:#8b8bb0; font-size:13px; line-height:2; }
-  footer a { color:#8b8bb0; text-decoration:none; }
-  footer a:hover { color:#fff; }
-  input[type=range] { -webkit-appearance:none; appearance:none; width:100%; height:6px; border-radius:99px; background:linear-gradient(90deg,#7c3aed,#db2777); outline:none; cursor:pointer; margin:18px 0 6px; }
-  input[type=range]::-webkit-slider-thumb { -webkit-appearance:none; width:22px; height:22px; border-radius:50%; background:#fff; border:3px solid #db2777; box-shadow:0 4px 16px rgba(219,39,119,.55); cursor:grab; }
-  input[type=range]::-moz-range-thumb { width:16px; height:16px; border-radius:50%; background:#fff; border:3px solid #db2777; cursor:grab; }
-  .sliderLabels { display:flex; justify-content:space-between; font-size:11px; color:#8b8bb0; font-weight:700; }
+* { margin:0; padding:0; box-sizing:border-box; font-family:system-ui,sans-serif; }
+body { background:#07070d; color:#fff; min-height:100vh; overflow-x:hidden; }
+.orb { position:fixed; border-radius:50%; filter:blur(100px); opacity:.45; pointer-events:none; }
+.orb1 { width:500px; height:500px; background:#7c3aed; top:-200px; left:-150px; }
+.orb2 { width:450px; height:450px; background:#db2777; bottom:-220px; right:-120px; }
+header { position:relative; z-index:5; display:flex; justify-content:space-between; align-items:center; padding:18px 26px; }
+.logo { font-size:26px; font-weight:800; text-decoration:none; background:linear-gradient(90deg,#c4b5fd,#f9a8d4); -webkit-background-clip:text; background-clip:text; color:transparent; }
+.backBtn { padding:10px 18px; border-radius:99px; border:1px solid rgba(255,255,255,.2); background:rgba(20,20,32,.85); color:#fff; font-size:13px; font-weight:600; text-decoration:none; }
+main { position:relative; z-index:2; max-width:1180px; margin:0 auto; padding:30px 20px 60px; text-align:center; }
+.badge { display:inline-block; padding:8px 18px; border-radius:99px; background:linear-gradient(135deg,#7c3aed,#db2777); font-size:13px; font-weight:800; margin-bottom:20px; box-shadow:0 10px 30px rgba(190,40,160,.4); }
+h1 { font-size:clamp(36px,7vw,56px); letter-spacing:-1px; line-height:1.05; }
+h1 span { background:linear-gradient(90deg,#a78bfa,#ec4899,#60a5fa); -webkit-background-clip:text; background-clip:text; color:transparent; }
+.sub { color:#a5a5c0; margin:16px 0 40px; font-size:16px; }
+.plans { display:grid; grid-template-columns:repeat(auto-fit,minmax(250px,1fr)); gap:20px; text-align:left; }
+.card { position:relative; background:rgba(20,20,32,.72); backdrop-filter:blur(20px); border:1px solid rgba(255,255,255,.09); border-radius:26px; padding:30px; }
+.card.popular { border:1px solid #db2777; box-shadow:0 0 60px rgba(219,39,119,.25); }
+.card.custom { border:1px solid #7c3aed; box-shadow:0 0 60px rgba(124,58,237,.25); }
+.tag { position:absolute; top:-14px; right:22px; padding:6px 14px; border-radius:99px; background:linear-gradient(135deg,#7c3aed,#db2777); font-size:12px; font-weight:800; }
+.plan { font-size:20px; font-weight:800; }
+.credits { color:#c4b5fd; font-size:14px; font-weight:700; margin-top:4px; }
+.old { color:#8b8bb0; text-decoration:line-through; font-size:16px; margin-top:22px; }
+.price { font-size:46px; font-weight:900; letter-spacing:-1px; }
+.price span { font-size:15px; color:#a5a5c0; font-weight:600; }
+ul { list-style:none; margin:22px 0 28px; color:#c9c9e0; font-size:14px; line-height:2.1; }
+.subBtn { display:block; text-align:center; padding:15px; border-radius:16px; background:rgba(255,255,255,.06); border:1px solid #34344e; color:#fff; font-size:15px; font-weight:800; text-decoration:none; transition:.2s; cursor:pointer; }
+.subBtn:hover { transform:translateY(-2px); border-color:#a78bfa; }
+.popular .subBtn, .custom .subBtn { background:linear-gradient(135deg,#7c3aed,#db2777); border:none; box-shadow:0 12px 32px rgba(190,40,160,.35); }
+.note { color:#8b8bb0; font-size:13px; margin-top:34px; line-height:1.9; }
+footer { position:relative; z-index:2; text-align:center; padding:10px 20px 50px; color:#8b8bb0; font-size:13px; line-height:2; }
+footer a { color:#8b8bb0; text-decoration:none; }
+footer a:hover { color:#fff; }
+input[type=range] { -webkit-appearance:none; appearance:none; width:100%; height:6px; border-radius:99px; background:linear-gradient(90deg,#7c3aed,#db2777); outline:none; cursor:pointer; margin:18px 0 6px; }
+input[type=range]::-webkit-slider-thumb { -webkit-appearance:none; width:22px; height:22px; border-radius:50%; background:#fff; border:3px solid #db2777; box-shadow:0 4px 16px rgba(219,39,119,.55); cursor:grab; }
+input[type=range]::-moz-range-thumb { width:16px; height:16px; border-radius:50%; background:#fff; border:3px solid #db2777; cursor:grab; }
+.sliderLabels { display:flex; justify-content:space-between; font-size:11px; color:#8b8bb0; font-weight:700; }
 </style>
 </head>
 <body>
 <div class="orb orb1"></div><div class="orb orb2"></div>
+
 <header>
   <a class="logo" href="index.html">✨ BosonBay</a>
   <a class="backBtn" href="index.html">← Back to app</a>
 </header>
+
 <main>
   <div class="badge">🚀 LAUNCH PRICE</div>
   <h1>Pick your <span>power.</span></h1>
@@ -121,6 +123,7 @@
     Questions? bosonbay@gmail.com
   </p>
 </main>
+
 <footer>
   <a href="pricing.html">Pricing</a> ·
   <a href="terms.html">Terms of Service</a> ·
@@ -128,16 +131,22 @@
   <a href="refund.html">Refund Policy</a><br>
   Contact: bosonbay@gmail.com
 </footer>
+
 <script>
   const sb = window.supabase.createClient(
     'https://cuyqjlikqrvmwckubsov.supabase.co',
     'sb_publishable_ncRj-50NpJTcouCKF-HJXw_467YncJl'
   );
 
-  const PLAN_BY_BTN = { 'btn-pro': 'pro', 'btn-promax': 'promax', 'btn-ultra': 'ultra', 'btn-custom': 'custom' };
+  const PLAN_BY_BTN = {
+    'btn-pro': 'pro',
+    'btn-promax': 'promax',
+    'btn-ultra': 'ultra',
+    'btn-custom': 'custom'
+  };
 
   function updateCustom() {
-    const k = Number(document.getElementById('customSlider').value); // thousands of credits
+    const k = Number(document.getElementById('customSlider').value);
     document.getElementById('customCredits').textContent = '💎 ' + (k * 1000).toLocaleString() + ' credits / month';
     document.getElementById('customPrice').innerHTML = '$' + (k * 10) + '<span>/month</span>';
     document.getElementById('customVideos').textContent = '✅ Up to ' + (k * 40) + ' LTX videos';
@@ -148,18 +157,35 @@
 
   Object.keys(PLAN_BY_BTN).forEach(id => {
     const btn = document.getElementById(id);
+
     btn.addEventListener('click', async e => {
       e.preventDefault();
+
       if (busy) return;
+
       busy = true;
       const label = btn.textContent;
-      btn.textContent = 'Opening checkout...';
+      btn.textContent = 'Updating plan or opening checkout...';
+      btn.setAttribute('aria-busy', 'true');
 
       try {
-        const { data } = await sb.auth.getSession();
-        if (!data.session) {
+        const { data, error: sessionError } = await sb.auth.getSession();
+
+        if (sessionError) {
+          throw new Error('Could not verify your login. Please sign in again.');
+        }
+
+        if (!data?.session?.access_token) {
           location.href = '/login.html';
           return;
+        }
+
+        const requestBody = {
+          plan: PLAN_BY_BTN[id]
+        };
+
+        if (PLAN_BY_BTN[id] === 'custom') {
+          requestBody.units = Number(document.getElementById('customSlider').value);
         }
 
         const res = await fetch('/api/checkout', {
@@ -168,30 +194,70 @@
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + data.session.access_token
           },
-          body: JSON.stringify({
-            plan: PLAN_BY_BTN[id],
-            units: Number(document.getElementById('customSlider').value)
-          })
+          body: JSON.stringify(requestBody)
         });
-        const out = await res.json();
-        if (!res.ok || !out.url) throw new Error(out.error || 'Checkout failed');
-        location.href = out.url;
+
+        let out;
+
+        try {
+          out = await res.json();
+        } catch {
+          throw new Error('The server returned an unreadable response. Please try again.');
+        }
+
+        if (!res.ok) {
+          throw new Error(out.error || `Request failed (${res.status}).`);
+        }
+
+        // No existing subscription: open the normal Creem checkout.
+        if (out.url) {
+          location.href = out.url;
+          return;
+        }
+
+        // Existing subscription: the server updated the same subscription.
+        if (out.updated) {
+          alert(out.message || 'Your subscription has been updated.');
+          location.href = '/index.html?subscription_updated=1';
+          return;
+        }
+
+        // The user selected the plan they already have.
+        if (out.unchanged) {
+          alert(out.message || 'You are already on this plan.');
+          return;
+        }
+
+        throw new Error('Unexpected checkout response. Please try again.');
+
       } catch (err) {
-        alert('Could not open checkout. Please try again.');
-        console.error(err);
+        console.error('Checkout error:', err);
+        alert(err?.message || 'Could not open checkout. Please try again.');
+
+      } finally {
         btn.textContent = label;
+        btn.removeAttribute('aria-busy');
         busy = false;
       }
     });
   });
 
-  // Reset the buttons if the user comes back from checkout with the Back button
-  addEventListener('pageshow', e => { if (e.persisted) location.reload(); });
+  addEventListener('pageshow', e => {
+    if (e.persisted) location.reload();
+  });
 </script>
-<!-- BosonBay visual upgrade: decoration only. Delete from here to the closing script tag to undo. -->
+
+<!-- BosonBay visual upgrade -->
 <script>
 (function () {
-  const accent = (() => { try { return localStorage.getItem('visionai-accent') || ''; } catch (e) { return ''; } })();
+  const accent = (() => {
+    try {
+      return localStorage.getItem('visionai-accent') || '';
+    } catch (e) {
+      return '';
+    }
+  })();
+
   if (accent) document.body.dataset.accent = accent;
 
   const css = `
@@ -227,6 +293,7 @@
   .price{background:var(--gradText);-webkit-background-clip:text;background-clip:text;color:transparent;font-size:52px}
   .price span{color:#a5a5c0}
   .subBtn{position:relative;overflow:hidden}
+  .subBtn[aria-busy="true"]{opacity:.65;pointer-events:none;cursor:wait}
   .popular .subBtn,.custom .subBtn{background:var(--grad)}
   .popular .subBtn::after,.custom .subBtn::after{content:'';position:absolute;top:0;bottom:0;width:40%;left:-60%;transform:skewX(-20deg);
     background:linear-gradient(90deg,transparent,rgba(255,255,255,.35),transparent);animation:vuSweep 3.8s ease-in-out infinite}
@@ -237,6 +304,7 @@
   .note{margin-top:56px}
   footer{border-top:1px solid rgba(255,255,255,.07);padding-top:30px}
   @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}#vuStars{display:none}}`;
+
   const style = document.createElement('style');
   style.textContent = css;
   document.head.appendChild(style);
@@ -254,26 +322,46 @@
   const canvas = document.createElement('canvas');
   canvas.id = 'vuStars';
   document.body.appendChild(canvas);
+
   const ctx = canvas.getContext('2d');
   let w, h, stars;
+
   function resize() {
     w = canvas.width = innerWidth;
     h = canvas.height = innerHeight;
-    stars = Array.from({ length: Math.min(110, Math.floor(w / 12)) }, () => ({
-      x: Math.random() * w, y: Math.random() * h, r: Math.random() * 1.4 + 0.3,
-      v: Math.random() * 0.18 + 0.04, p: Math.random() * 6.28 }));
+
+    stars = Array.from(
+      { length: Math.min(110, Math.floor(w / 12)) },
+      () => ({
+        x: Math.random() * w,
+        y: Math.random() * h,
+        r: Math.random() * 1.4 + 0.3,
+        v: Math.random() * 0.18 + 0.04,
+        p: Math.random() * 6.28
+      })
+    );
   }
+
   function draw(t) {
     ctx.clearRect(0, 0, w, h);
     ctx.fillStyle = '#fff';
+
     stars.forEach(s => {
       s.y -= s.v;
-      if (s.y < 0) { s.y = h; s.x = Math.random() * w; }
+      if (s.y < 0) {
+        s.y = h;
+        s.x = Math.random() * w;
+      }
+
       ctx.globalAlpha = 0.25 + 0.35 * Math.abs(Math.sin(t / 1400 + s.p));
-      ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, 6.3); ctx.fill();
+      ctx.beginPath();
+      ctx.arc(s.x, s.y, s.r, 0, 6.3);
+      ctx.fill();
     });
+
     requestAnimationFrame(draw);
   }
+
   addEventListener('resize', resize);
   resize();
   requestAnimationFrame(draw);

@@ -109,7 +109,7 @@ async function supa(pathname, options = {}) {
 }
 
 async function getProfile(userId) {
-  const query = `/rest/v1/profiles?select=id,email,credits,plan,creem_customer_id,creem_credit_account_id,creem_customer_id_test,creem_credit_account_id_test&id=eq.${encodeURIComponent(userId)}&limit=1`;
+  const query = `/rest/v1/profiles?select=id,email,credits,plan,plan_test,creem_subscription_id,creem_subscription_id_test,creem_customer_id,creem_credit_account_id,creem_customer_id_test,creem_credit_account_id_test&id=eq.${encodeURIComponent(userId)}&limit=1`;
   const response = await supa(query);
   if (!response.ok) throw new Error('Could not read the Supabase profile: ' + await response.text());
   const rows = await response.json();
@@ -125,7 +125,7 @@ async function ensureProfile(user) {
   const insert = await supa('/rest/v1/profiles', {
     method: 'POST',
     headers: { Prefer: 'resolution=ignore-duplicates,return=minimal' },
-    body: JSON.stringify({ id: user.id, email: user.email, credits: 0, plan: 'free' })
+    body: JSON.stringify({ id: user.id, email: user.email, credits: 0, plan: 'free', plan_test: 'free' })
   });
   if (!insert.ok && insert.status !== 409) throw new Error('Could not create the Supabase profile: ' + await insert.text());
   profile = await getProfile(user.id);
@@ -218,7 +218,7 @@ async function ensureCreemWallet(user) {
     body: JSON.stringify(profileUpdate)
   });
   if (!update.ok) throw new Error('CREEM wallet was created, but the Supabase profile could not be linked: ' + await update.text());
-  return { customerId, accountId, plan: profile.plan || 'free' };
+  return { customerId, accountId, plan: isTest ? (profile.plan_test || 'free') : (profile.plan || 'free') };
 }
 
 async function readCreemBalance(accountId) {
@@ -372,6 +372,85 @@ async function rewardCreemReferrer(referredUserId, paymentId) {
   if (!record.ok && record.status !== 409) throw new Error('Could not record referral reward: ' + await record.text());
 }
 
+const CREEM_PLAN_MONTHLY_CENTS = { pro: 1000, promax: 3000, ultra: 7000 };
+const CREEM_RUNNING_SUBSCRIPTION_STATUSES = new Set(['active', 'trialing', 'past_due', 'scheduled_cancel', 'paused', 'unpaid']);
+
+function getProductId(value) {
+  return typeof value === 'string' ? value : value?.id || null;
+}
+
+function getSubscriptionPlanId(subscription) {
+  const productId = getProductId(subscription?.product);
+  if (productId) return productId;
+  const firstPlanItem = (subscription?.items || []).find(item =>
+    Object.values(creemProducts()).filter(Boolean).includes(item.product_id)
+  );
+  return firstPlanItem?.product_id || null;
+}
+
+function planPriceCents(plan, units = 1) {
+  if (plan === 'custom') return 1000 * units;
+  return CREEM_PLAN_MONTHLY_CENTS[plan] || 0;
+}
+
+async function listCustomerPlanSubscriptions(customerId) {
+  const results = [];
+  for (let page = 1; page <= 5; page += 1) {
+    const params = new URLSearchParams({
+      customer_id: customerId,
+      page_number: String(page),
+      page_size: '100'
+    });
+    const result = await creemRequest('/v1/subscriptions/search?' + params.toString());
+    results.push(...(Array.isArray(result.items) ? result.items : []));
+    const totalPages = Number(result.pagination?.total_pages || 1);
+    if (page >= totalPages || !result.items?.length) break;
+  }
+
+  const validProducts = new Set(Object.values(creemProducts()).filter(Boolean));
+  return results.filter(subscription => {
+    const subscriptionCustomerId = getProductId(subscription.customer);
+    const topProductId = getProductId(subscription.product);
+    const itemProductIds = (subscription.items || []).map(item => item.product_id);
+    const belongsToThisCustomer = !subscriptionCustomerId || subscriptionCustomerId === customerId;
+    const belongsToBosonBay = validProducts.has(topProductId) || itemProductIds.some(id => validProducts.has(id));
+    return belongsToThisCustomer && belongsToBosonBay;
+  });
+}
+
+async function resolveSubscriptionUserId(subscription) {
+  const metadata = subscription?.metadata || {};
+  let userId = metadata.user_id || metadata.userId || metadata.referenceId || null;
+  const customer = subscription?.customer;
+  if (!userId && customer && typeof customer === 'object' && customer.external_id) {
+    userId = customer.external_id;
+  }
+  const customerId = getProductId(customer);
+  if (!userId && customerId) {
+    const foundCustomer = await creemRequest('/v1/customers?customer_id=' + encodeURIComponent(customerId));
+    userId = foundCustomer?.external_id || null;
+  }
+  if (!userId && customer && typeof customer === 'object' && customer.email) {
+    const lookup = await supa('/rest/v1/profiles?select=id&email=eq.' + encodeURIComponent(customer.email) + '&limit=1');
+    if (!lookup.ok) throw new Error('Could not look up subscription customer: ' + await lookup.text());
+    userId = (await lookup.json())[0]?.id || null;
+  }
+  return userId;
+}
+
+async function syncCreemSubscriptionProfile(userId, plan, subscriptionId) {
+  const isTest = (process.env.CREEM_API_KEY || '').startsWith('creem_test_');
+  const updateBody = isTest
+    ? { plan_test: plan, creem_subscription_id_test: subscriptionId }
+    : { plan, creem_subscription_id: subscriptionId };
+  const response = await supa(`/rest/v1/profiles?id=eq.${encodeURIComponent(userId)}`, {
+    method: 'PATCH',
+    headers: { Prefer: 'return=minimal' },
+    body: JSON.stringify(updateBody)
+  });
+  if (!response.ok) throw new Error('Could not sync subscription details to profile: ' + await response.text());
+}
+
 async function getUser(req) {
   const auth = req.headers.authorization || '';
   if (!auth.startsWith('Bearer ')) return null;
@@ -399,64 +478,60 @@ app.post('/webhooks/creem', express.raw({ type: 'application/json' }), async (re
     return res.status(400).send('Invalid signature');
   }
 
-  // Test Mode uses the same Supabase project for login during Preview testing.
-  // A sandbox purchase must never alter live profile plans, paid-customer records,
-  // or referral records. Product Delivery credits the TEST Creem wallet directly.
-  if ((process.env.CREEM_API_KEY || '').startsWith('creem_test_')) {
-    console.log('CREEM Test Mode webhook acknowledged:', event.eventType, '(no Supabase billing records changed)');
-    return res.status(200).send('test event acknowledged');
-  }
-
   try {
     console.log('CREEM webhook:', event.eventType);
+    const isTest = (process.env.CREEM_API_KEY || '').startsWith('creem_test_');
     const isSubscriptionPaid = event.eventType === 'subscription.paid';
+    const isSubscriptionUpdate = event.eventType === 'subscription.update';
     const isCheckoutCompleted = event.eventType === 'checkout.completed';
-    if (!isSubscriptionPaid && !isCheckoutCompleted) return res.status(200).send('ignored');
 
-    const payload = event.object || {};
-    const subscription = isSubscriptionPaid ? payload : null;
-    const checkout = isCheckoutCompleted ? payload : null;
-    if (checkout && checkout.status !== 'completed') return res.status(200).send('ignored');
+    if (isSubscriptionPaid || isSubscriptionUpdate) {
+      const subscription = event.object || {};
+      const productId = getSubscriptionPlanId(subscription);
+      const plan = Object.keys(creemProducts()).find(name => productId && creemProducts()[name] === productId);
+      const userId = await resolveSubscriptionUserId(subscription);
+      if (!userId) throw new Error('Could not match subscription event to a BOSONBAY user.');
+      if (plan) await syncCreemSubscriptionProfile(userId, plan, subscription.id);
+
+      // Test Mode only updates isolated test-plan fields. It never touches live plans,
+      // live payment records, or referral rewards in the shared Supabase project.
+      if (isTest) return res.status(200).send('test subscription synced');
+      if (isSubscriptionUpdate) return res.status(200).send('subscription update synced');
+
+      const paymentId = subscription.last_transaction_id || subscription.last_transaction?.id || event.id;
+      if (paymentId) await recordCreemPaidCustomer(userId, paymentId);
+      if (paymentId) {
+        try { await rewardCreemReferrer(userId, paymentId); }
+        catch (error) { console.error('Referral reward could not be completed; webhook retry may retry it:', error.message); }
+      }
+      return res.status(200).send('ok');
+    }
+
+    if (isTest) {
+      console.log('CREEM Test Mode event acknowledged without live billing side effects:', event.eventType);
+      return res.status(200).send('test event acknowledged');
+    }
+
+    if (!isCheckoutCompleted) return res.status(200).send('ignored');
+    const checkout = event.object || {};
+    if (checkout.status !== 'completed') return res.status(200).send('ignored');
     if (checkout?.order?.status && checkout.order.status !== 'paid') return res.status(200).send('ignored');
-    const product = isSubscriptionPaid ? subscription.product : checkout.product;
-    const productId = typeof product === 'string' ? product : product?.id;
-    const plan = Object.keys(PLANS).find(name => productId && creemProducts()[name] === productId);
-    const order = checkout?.order || {};
-    const paymentId = isSubscriptionPaid
-      ? (subscription.last_transaction_id || subscription.last_transaction?.id || event.id)
-      : (order.transaction || order.id || checkout.id || event.id);
-    const customer = isSubscriptionPaid ? subscription.customer : checkout.customer;
-
-    let userId = (isSubscriptionPaid ? subscription.metadata : checkout.metadata)?.user_id
-      || (isSubscriptionPaid ? subscription.metadata : checkout.metadata)?.userId;
-    if (!userId && customer?.external_id) userId = customer.external_id;
-    if (!userId && customer?.id) {
-      // Customers created by this server carry the Supabase user UUID as external_id.
-      const customerLookup = await creemRequest('/v1/customers?customer_id=' + encodeURIComponent(customer.id));
-      userId = customerLookup?.external_id || null;
+    const productId = getProductId(checkout.product);
+    const plan = Object.keys(creemProducts()).find(name => productId && creemProducts()[name] === productId);
+    const customer = checkout.customer;
+    let userId = checkout.metadata?.user_id || checkout.metadata?.userId || customer?.external_id || null;
+    if (!userId && getProductId(customer)) {
+      const foundCustomer = await creemRequest('/v1/customers?customer_id=' + encodeURIComponent(getProductId(customer)));
+      userId = foundCustomer?.external_id || null;
     }
     if (!userId && customer?.email) {
       const lookup = await supa('/rest/v1/profiles?select=id&email=eq.' + encodeURIComponent(customer.email) + '&limit=1');
-      if (!lookup.ok) throw new Error('Could not look up the customer: ' + await lookup.text());
-      userId = (await lookup.json())[0]?.id;
+      if (!lookup.ok) throw new Error('Could not look up checkout customer: ' + await lookup.text());
+      userId = (await lookup.json())[0]?.id || null;
     }
-    if (!userId) throw new Error('Could not match the paid checkout to a Supabase user.');
-
-    // Only sync subscription tier here. CREEM Product Delivery already granted credits.
-    if (isSubscriptionPaid && plan) {
-      const update = await supa(`/rest/v1/profiles?id=eq.${encodeURIComponent(userId)}`, {
-        method: 'PATCH',
-        headers: { Prefer: 'return=minimal' },
-        body: JSON.stringify({ plan: PLANS[plan].plan })
-      });
-      if (!update.ok) throw new Error('Plan sync failed: ' + await update.text());
-    }
-
-    // Record the paid customer so an already-paying account cannot claim a referral later.
+    if (!userId) throw new Error('Could not match checkout to a Supabase user.');
+    const paymentId = checkout.order?.transaction || checkout.order?.id || checkout.id || event.id;
     if (paymentId) await recordCreemPaidCustomer(userId, paymentId);
-
-    // Referral reward is once per referred account; this covers one-time checkouts
-    // as well as subscriptions. CREEM credits are never duplicated in this webhook.
     if (paymentId) {
       try { await rewardCreemReferrer(userId, paymentId); }
       catch (error) { console.error('Referral reward could not be completed; webhook retry may retry it:', error.message); }
@@ -586,12 +661,89 @@ app.post('/api/checkout', async (req, res) => {
   try {
     const user = await getUser(req);
     if (!user) return res.status(401).json({ error: 'Please log in' });
+
     const { plan, units } = req.body || {};
     const products = creemProducts();
     const productId = Object.hasOwn(products, plan) ? products[plan] : null;
     if (!productId) return res.status(400).json({ error: 'Unknown plan' });
+    if (plan === 'custom' && (!Number.isInteger(units) || units < 10 || units > 100)) {
+      return res.status(400).json({ error: 'Custom plans must be between 10 and 100 units.' });
+    }
 
+    const targetUnits = plan === 'custom' ? units : 1;
     const wallet = await ensureCreemWallet(user);
+    const subscriptions = await listCustomerPlanSubscriptions(wallet.customerId);
+    const runningSubscriptions = subscriptions.filter(subscription =>
+      CREEM_RUNNING_SUBSCRIPTION_STATUSES.has(subscription.status)
+    );
+    const incompleteSubscriptions = subscriptions.filter(subscription => subscription.status === 'incomplete');
+
+    if (runningSubscriptions.length > 1) {
+      return res.status(409).json({
+        error: 'This account has more than one active BOSONBAY subscription. Cancel the duplicate subscriptions in Creem first; no new subscription was created.'
+      });
+    }
+    if (incompleteSubscriptions.length) {
+      return res.status(409).json({
+        error: 'A BOSONBAY checkout is already pending for this account. Complete or abandon that checkout before starting another one.'
+      });
+    }
+
+    if (runningSubscriptions.length === 1) {
+      const current = runningSubscriptions[0];
+      if (!['active', 'trialing'].includes(current.status)) {
+        return res.status(409).json({
+          error: `Your existing subscription is ${current.status}. Resolve it in your Creem customer portal before changing plans.`
+        });
+      }
+
+      // Retrieve the authoritative subscription object and update its existing item.
+      const subscription = await creemRequest('/v1/subscriptions?subscription_id=' + encodeURIComponent(current.id));
+      const validProductIds = new Set(Object.values(products).filter(Boolean));
+      const planItems = (subscription.items || []).filter(item => validProductIds.has(item.product_id));
+      if (planItems.length !== 1) {
+        return res.status(409).json({
+          error: 'We could not safely identify exactly one BOSONBAY plan item on your subscription. Contact support; no new subscription was created.'
+        });
+      }
+
+      const item = planItems[0];
+      const currentPlan = Object.keys(products).find(name => products[name] === item.product_id);
+      const currentUnits = currentPlan === 'custom' ? Math.max(1, Number(item.units) || 1) : 1;
+      const currentMonthlyCents = planPriceCents(currentPlan, currentUnits);
+      const targetMonthlyCents = planPriceCents(plan, targetUnits);
+
+      if (item.product_id === productId && currentUnits === targetUnits) {
+        return res.json({
+          updated: false,
+          unchanged: true,
+          message: `Your account is already subscribed to ${plan === 'promax' ? 'Pro Max' : plan[0].toUpperCase() + plan.slice(1)}.`
+        });
+      }
+
+      // Higher-priced changes charge the prorated difference now. Downgrades and
+      // equal-price changes do not create an immediate prorated charge.
+      const updateBehavior = targetMonthlyCents > currentMonthlyCents
+        ? 'proration-charge-immediately'
+        : 'proration-none';
+      const updatedSubscription = await creemRequest(`/v1/subscriptions/${encodeURIComponent(subscription.id)}`, {
+        method: 'POST',
+        body: JSON.stringify({
+          items: [{ id: item.id, product_id: productId, units: targetUnits }],
+          update_behavior: updateBehavior
+        })
+      });
+
+      await syncCreemSubscriptionProfile(user.id, plan, updatedSubscription.id || subscription.id);
+      return res.json({
+        updated: true,
+        message: `Your existing subscription has been changed to ${plan === 'promax' ? 'Pro Max' : plan[0].toUpperCase() + plan.slice(1)}.`,
+        plan,
+        updateBehavior
+      });
+    }
+
+    // No current BOSONBAY subscription: create the first checkout.
     const body = {
       product_id: productId,
       customer: { id: wallet.customerId },
@@ -599,10 +751,7 @@ app.post('/api/checkout', async (req, res) => {
       request_id: `bosonbay_${user.id}_${crypto.randomUUID()}`,
       metadata: { user_id: user.id, plan }
     };
-    if (plan === 'custom') {
-      if (!Number.isInteger(units) || units < 10 || units > 100) return res.status(400).json({ error: 'Invalid amount' });
-      body.units = units;
-    }
+    if (plan === 'custom') body.units = targetUnits;
 
     const checkout = await creemRequest('/v1/checkouts', {
       method: 'POST',
@@ -612,10 +761,11 @@ app.post('/api/checkout', async (req, res) => {
       console.error('CREEM checkout response missing checkout_url:', checkout);
       return res.status(502).json({ error: 'Checkout failed' });
     }
-    res.json({ url: checkout.checkout_url });
+    return res.json({ url: checkout.checkout_url, created: true });
   } catch (error) {
-    console.error('Checkout error:', error.message);
-    res.status(500).json({ error: 'Could not start checkout. Please try again.' });
+    console.error('Checkout/subscription change error:', error.message);
+    const status = error instanceof CreemApiError && error.status >= 400 && error.status < 500 ? 502 : 500;
+    res.status(status).json({ error: 'Could not start or update your subscription. Please try again.' });
   }
 });
 
