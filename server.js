@@ -669,8 +669,16 @@ app.post('/api/checkout', async (req, res) => {
     if (plan === 'custom' && (!Number.isInteger(units) || units < 10 || units > 100)) {
       return res.status(400).json({ error: 'Custom plans must be between 10 and 100 units.' });
     }
+    // Custom's quantity-based Customer Credits delivery has not been configured
+    // and verified yet. Block it rather than sell a subscription that may not
+    // deliver the correct number of credits.
+    if (plan === 'custom') {
+      return res.status(409).json({
+        error: 'Custom subscriptions are temporarily unavailable while quantity-based credit delivery is being configured. Please choose Pro, Pro Max, or Ultra.'
+      });
+    }
 
-    const targetUnits = plan === 'custom' ? units : 1;
+    const targetUnits = 1;
     const wallet = await ensureCreemWallet(user);
     const subscriptions = await listCustomerPlanSubscriptions(wallet.customerId);
     const runningSubscriptions = subscriptions.filter(subscription =>
@@ -709,6 +717,11 @@ app.post('/api/checkout', async (req, res) => {
 
       const item = planItems[0];
       const currentPlan = Object.keys(products).find(name => products[name] === item.product_id);
+      if (!currentPlan) {
+        return res.status(409).json({
+          error: 'Your current BOSONBAY plan could not be identified safely. No subscription changes were made.'
+        });
+      }
       const currentUnits = currentPlan === 'custom' ? Math.max(1, Number(item.units) || 1) : 1;
       const currentMonthlyCents = planPriceCents(currentPlan, currentUnits);
       const targetMonthlyCents = planPriceCents(plan, targetUnits);
@@ -721,15 +734,17 @@ app.post('/api/checkout', async (req, res) => {
         });
       }
 
-      // Higher-priced changes charge the prorated difference now. Downgrades and
-      // equal-price changes do not create an immediate prorated charge.
+      // CREEM has a dedicated endpoint for changing the subscription's product.
+      // POST /v1/subscriptions/{id} with an items[].product_id field is the
+      // quantity/item-update API and is not the product-upgrade API.
+      // Use /upgrade for Pro <-> Pro Max <-> Ultra and for leaving Custom.
       const updateBehavior = targetMonthlyCents > currentMonthlyCents
         ? 'proration-charge-immediately'
         : 'proration-none';
-      const updatedSubscription = await creemRequest(`/v1/subscriptions/${encodeURIComponent(subscription.id)}`, {
+      const updatedSubscription = await creemRequest(`/v1/subscriptions/${encodeURIComponent(subscription.id)}/upgrade`, {
         method: 'POST',
         body: JSON.stringify({
-          items: [{ id: item.id, product_id: productId, units: targetUnits }],
+          product_id: productId,
           update_behavior: updateBehavior
         })
       });
@@ -765,7 +780,13 @@ app.post('/api/checkout', async (req, res) => {
   } catch (error) {
     console.error('Checkout/subscription change error:', error.message);
     const status = error instanceof CreemApiError && error.status >= 400 && error.status < 500 ? 502 : 500;
-    res.status(status).json({ error: 'Could not start or update your subscription. Please try again.' });
+    const isTestMode = (process.env.CREEM_API_KEY || '').startsWith('creem_test_');
+    // Give useful Creem error details to the authenticated tester in Preview.
+    // Keep Production responses generic so provider internals are not exposed.
+    const message = isTestMode
+      ? `Test checkout/subscription error: ${error.message}`
+      : 'Could not start or update your subscription. Please try again.';
+    res.status(status).json({ error: message });
   }
 });
 
