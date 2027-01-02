@@ -395,8 +395,9 @@ function getSubscriptionPlanId(subscription) {
 }
 
 function isCreemSubscriptionEnded(subscription) {
-  return ['canceled', 'cancelled', 'expired'].includes(String(subscription?.status || '').toLowerCase())
-    || Boolean(subscription?.canceled_at);
+  // A scheduled cancellation may have canceled_at populated while the subscription
+  // remains active until period end. Only terminal statuses count as ended here.
+  return ['canceled', 'cancelled', 'expired'].includes(String(subscription?.status || '').toLowerCase());
 }
 
 function planPriceCents(plan, units = 1) {
@@ -701,6 +702,7 @@ app.post('/webhooks/creem', express.raw({ type: 'application/json' }), async (re
     console.log('CREEM webhook:', event.eventType);
     const isTest = (process.env.CREEM_API_KEY || '').startsWith('creem_test_');
     const isSubscriptionPaid = event.eventType === 'subscription.paid';
+    const isSubscriptionActive = event.eventType === 'subscription.active';
     const isSubscriptionUpdate = event.eventType === 'subscription.update';
     const isCheckoutCompleted = event.eventType === 'checkout.completed';
     const isCreditsGranted = event.eventType === 'credits.granted';
@@ -719,7 +721,11 @@ app.post('/webhooks/creem', express.raw({ type: 'application/json' }), async (re
       return res.status(200).send('subscription update acknowledged; active plan remains until paid renewal');
     }
 
-    if (isSubscriptionPaid) {
+    // subscription.active is also emitted after the first payment is collected.
+    // Handle it as a second trigger for replacement finalization in case the
+    // subscription.paid webhook is delayed or not selected in the Creem webhook.
+    // Referral/payment bookkeeping remains exclusive to subscription.paid below.
+    if (isSubscriptionPaid || isSubscriptionActive) {
       const subscription = event.object || {};
       const productId = getSubscriptionPlanId(subscription);
       const plan = Object.keys(creemProducts()).find(name => productId && creemProducts()[name] === productId);
@@ -743,7 +749,10 @@ app.post('/webhooks/creem', express.raw({ type: 'application/json' }), async (re
 
       // Test Mode only updates isolated test-plan fields. It never touches live plans,
       // live payment records, or referral rewards in the shared Supabase project.
-      if (isTest) return res.status(200).send(isReplacementPayment ? 'test plan replacement processed' : 'test subscription paid and synced');
+      if (isTest) return res.status(200).send(isReplacementPayment ? 'test plan replacement processed' : 'test subscription synced');
+      if (isSubscriptionActive && !isSubscriptionPaid) {
+        return res.status(200).send(isReplacementPayment ? 'plan replacement processed from subscription.active' : 'subscription active acknowledged');
+      }
 
       const paymentId = subscription.last_transaction_id || subscription.last_transaction?.id || event.id;
       if (paymentId) await recordCreemPaidCustomer(userId, paymentId);
@@ -812,8 +821,9 @@ app.get('/api/credits', async (req, res) => {
     try {
       let subscriptions = await listCustomerPlanSubscriptions(wallet.customerId);
 
-      // Finish a paid replacement from Creem's live subscription records if a webhook
-      // was delayed or missed. This avoids leaving two plans active indefinitely.
+      // Automatically finish a paid replacement from Creem's live subscription records
+      // when the signed-in customer opens/refreshes BOSONBAY, even if a webhook was missed.
+      // This does not create a checkout or charge the customer again.
       try {
         const reconciled = await reconcilePendingReplacementFromCreem(user.id, wallet.customerId, subscriptions);
         if (reconciled) {
