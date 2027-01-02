@@ -1,0 +1,281 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#080811">
+  <title>BOSONBAY — Account & Billing</title>
+  <link rel="preconnect" href="https://cuyqjlikqrvmwckubsov.supabase.co" crossorigin>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    :root{color-scheme:dark;--bg:#080811;--panel:#131321;--panel2:#19192b;--line:rgba(255,255,255,.1);--muted:#9999b2;--text:#f8f7ff;--purple:#8b5cf6;--pink:#db2777;--good:#86efac;--warn:#fcd34d;--bad:#fda4af}
+    *{box-sizing:border-box}body{margin:0;background:radial-gradient(900px 500px at 8% -5%,rgba(124,58,237,.19),transparent 70%),radial-gradient(700px 400px at 100% 10%,rgba(219,39,119,.12),transparent 70%),var(--bg);color:var(--text);font-family:system-ui,-apple-system,Segoe UI,sans-serif;min-height:100vh}
+    a{color:inherit;text-decoration:none}button{font:inherit;cursor:pointer}button:disabled{opacity:.55;cursor:wait}
+    .top{height:72px;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:0 clamp(16px,4vw,54px);border-bottom:1px solid var(--line);background:rgba(8,8,17,.83);backdrop-filter:blur(18px);position:sticky;top:0;z-index:10}
+    .brand{font-size:23px;font-weight:950;letter-spacing:-.7px;background:linear-gradient(90deg,#c4b5fd,#f9a8d4,#93c5fd);-webkit-background-clip:text;background-clip:text;color:transparent}
+    .top-actions{display:flex;gap:9px;align-items:center}.top-link,.top button{padding:10px 14px;border:1px solid var(--line);border-radius:11px;background:rgba(255,255,255,.045);color:#eeecff;font-size:12px;font-weight:800}
+    main{width:min(1120px,calc(100% - 32px));margin:0 auto;padding:38px 0 80px}.eyebrow{font-size:10px;font-weight:900;letter-spacing:1.6px;text-transform:uppercase;color:#b9a6ff}.page-title{font-size:clamp(32px,5vw,48px);line-height:1.05;letter-spacing:-1.8px;margin:10px 0}.lead{color:var(--muted);font-size:14px;line-height:1.7;margin:0 0 28px;max-width:700px}
+    .notice{display:none;margin:0 0 18px;padding:14px 16px;border:1px solid rgba(134,239,172,.25);background:rgba(34,197,94,.08);border-radius:14px;color:#dcfce7;font-size:13px;line-height:1.55}.notice.show{display:block}
+    .grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:13px}.card{min-width:0;background:linear-gradient(150deg,rgba(25,25,43,.95),rgba(15,15,27,.95));border:1px solid var(--line);border-radius:18px;padding:19px;box-shadow:0 18px 45px rgba(0,0,0,.16)}.card-label{font-size:10px;color:var(--muted);font-weight:850;letter-spacing:1px;text-transform:uppercase}.card-value{font-size:24px;font-weight:900;letter-spacing:-.7px;margin-top:9px;overflow-wrap:anywhere}.card-sub{color:var(--muted);font-size:11px;line-height:1.5;margin-top:6px}
+    .section{margin-top:28px}.section-head{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;margin-bottom:13px}.section h2{font-size:21px;letter-spacing:-.55px;margin:0}.section-head p{color:var(--muted);font-size:12px;margin:6px 0 0;line-height:1.55}
+    .subscription{display:grid;grid-template-columns:1fr auto;gap:18px;align-items:center}.plan-name{font-size:25px;font-weight:900}.status{display:inline-flex;align-items:center;gap:7px;padding:6px 10px;border:1px solid rgba(134,239,172,.2);background:rgba(34,197,94,.09);color:#bbf7d0;border-radius:99px;font-size:10px;font-weight:900;text-transform:uppercase;letter-spacing:.7px}.status.scheduled{border-color:rgba(252,211,77,.25);background:rgba(245,158,11,.08);color:#fde68a}.subscription-meta{display:flex;gap:20px;flex-wrap:wrap;margin-top:13px;color:var(--muted);font-size:12px}.subscription-meta b{color:#f2efff}.actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:18px}.primary,.secondary,.danger{border:0;border-radius:11px;padding:11px 15px;font-size:12px;font-weight:850}.primary{color:#fff;background:linear-gradient(120deg,#7c3aed,#c026d3);box-shadow:0 8px 24px rgba(124,58,237,.24)}.secondary{color:#e7e2ff;background:rgba(255,255,255,.06);border:1px solid var(--line)}.danger{color:#fecdd3;background:rgba(225,29,72,.1);border:1px solid rgba(251,113,133,.25)}.helper{color:var(--muted);font-size:11px;line-height:1.6;margin-top:12px}
+    .packs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:13px}.pack{position:relative}.pack h3{font-size:17px;margin:11px 0 3px}.pack .amount{font-size:26px;font-weight:950;letter-spacing:-.8px}.pack .price{font-size:13px;color:#c4b5fd;font-weight:850;margin-top:8px}.pack .description{min-height:35px;color:var(--muted);font-size:11px;line-height:1.5;margin:8px 0 13px}.pack button{width:100%}.pack-tag{display:inline-flex;border:1px solid rgba(196,181,253,.25);background:rgba(124,58,237,.13);color:#ddd6fe;border-radius:99px;padding:5px 8px;font-size:9px;font-weight:900;text-transform:uppercase;letter-spacing:.8px}
+    .table-wrap{overflow:auto;border:1px solid var(--line);border-radius:16px;background:rgba(17,17,29,.76)}table{border-collapse:collapse;width:100%;min-width:650px}th,td{text-align:left;padding:13px 15px;border-bottom:1px solid rgba(255,255,255,.065);font-size:12px}th{color:#a8a4c2;font-size:10px;text-transform:uppercase;letter-spacing:.8px;background:rgba(255,255,255,.025)}td{color:#e8e6f4}tr:last-child td{border-bottom:0}.muted{color:var(--muted)}.credit-plus{color:#86efac;font-weight:900}.credit-minus{color:#fda4af;font-weight:900}.pill{display:inline-flex;padding:4px 8px;border-radius:99px;background:rgba(255,255,255,.06);border:1px solid var(--line);font-size:10px;color:#c9c5df}.empty{padding:26px;text-align:center;color:var(--muted);font-size:12px}.loading{color:var(--muted);font-size:12px;padding:16px}
+    .usage-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:0 0 13px}.usage-stat{padding:15px 17px;border:1px solid var(--line);border-radius:14px;background:rgba(255,255,255,.035)}.usage-stat span{display:block;color:var(--muted);font-size:10px;font-weight:850;letter-spacing:.65px;text-transform:uppercase}.usage-stat b{display:block;margin-top:7px;font-size:22px;letter-spacing:-.5px}.usage-stat:first-child b{color:#fda4af}.usage-stat:nth-child(2) b{color:#86efac}
+    .footnote{margin-top:22px;color:#77778f;font-size:10px;line-height:1.7}.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#202033;border:1px solid rgba(196,181,253,.24);border-radius:12px;padding:12px 16px;color:#fff;font-size:12px;font-weight:750;box-shadow:0 16px 45px rgba(0,0,0,.4);display:none;max-width:calc(100% - 30px);z-index:20}.toast.show{display:block}
+    @media(max-width:900px){.grid,.packs{grid-template-columns:repeat(2,minmax(0,1fr))}}
+    @media(max-width:620px){.top{height:62px;padding:0 13px}.brand{font-size:19px}.top-link,.top button{padding:9px 10px;font-size:10px}.top-actions{gap:6px}main{padding-top:26px}.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.card{padding:14px}.card-value{font-size:20px}.packs{grid-template-columns:1fr 1fr;gap:9px}.subscription{grid-template-columns:1fr}.subscription .status-wrap{grid-row:1}.subscription-meta{gap:11px}.section-head{align-items:flex-start;flex-direction:column}.table-wrap{margin-left:-2px;margin-right:-2px}.usage-stats{grid-template-columns:1fr 1fr}.usage-stat:last-child{grid-column:1/-1}}
+  </style>
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="/">BOSONBAY</a>
+  <div class="top-actions"><a class="top-link" href="/">← Studio</a><button id="logoutBtn" type="button">Log out</button></div>
+</header>
+<main>
+  <div class="eyebrow">Your workspace</div>
+  <h1 class="page-title">Account &amp; Billing</h1>
+  <p class="lead">Manage your plan, keep track of every credit, buy extra credits once, and control renewals from one place.</p>
+  <div id="topupNotice" class="notice" role="status"></div>
+  <div id="summaryGrid" class="grid">
+    <div class="card"><div class="card-label">Current plan</div><div id="planValue" class="card-value">Loading…</div><div id="planSub" class="card-sub">Checking your subscription</div></div>
+    <div class="card"><div class="card-label">Available credits</div><div id="creditValue" class="card-value">—</div><div class="card-sub">Your wallet balance. Credits remain after cancellation.</div></div>
+    <div class="card"><div class="card-label">Next renewal</div><div id="renewalValue" class="card-value">—</div><div id="renewalSub" class="card-sub">No renewal scheduled</div></div>
+    <div class="card"><div class="card-label">Subscription status</div><div id="statusValue" class="card-value">—</div><div id="statusSub" class="card-sub">Current billing status</div></div>
+  </div>
+
+  <section class="section">
+    <div class="section-head"><div><h2>Subscription management</h2><p>Manage your plan and renewal. Cancelling stops the next renewal, not your current paid access.</p></div></div>
+    <div class="card subscription">
+      <div>
+        <div id="subscriptionPlan" class="plan-name">Loading subscription…</div>
+        <div id="subscriptionMeta" class="subscription-meta"></div>
+        <div class="helper">When you cancel, your current plan remains available until the paid period ends. Your unused credits stay in your wallet and do not disappear.</div>
+      </div>
+      <div class="status-wrap"><span id="subscriptionStatus" class="status">Loading</span></div>
+    </div>
+    <div class="actions">
+      <button id="cancelBtn" class="danger" type="button" hidden>Cancel at period end</button>
+      <button id="resumeBtn" class="primary" type="button" hidden>Resume subscription</button>
+      <a class="secondary" href="/pricing.html">Change plan</a>
+      <button id="portalBtn" class="secondary" type="button">Manage payment method &amp; invoices</button>
+      <button id="refreshBtn" class="secondary" type="button">Refresh account</button>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="section-head"><div><h2>One-time credit packages</h2><p>Buy extra credits without changing your subscription. Packages are one-time purchases, never recurring, and credits do not expire.</p></div></div>
+    <div class="packs">
+      <article class="card pack"><span class="pack-tag">Starter</span><h3>500 Credits</h3><div class="amount">500</div><div class="price">$5.00 one-time</div><p class="description">A small top-up for a few extra creations.</p><button class="primary" data-pack="pack500">Buy 500 credits</button></article>
+      <article class="card pack"><span class="pack-tag">Creator</span><h3>1,000 Credits</h3><div class="amount">1,000</div><div class="price">$10.00 one-time</div><p class="description">Great for regular image and video creation.</p><button class="primary" data-pack="pack1000">Buy 1,000 credits</button></article>
+      <article class="card pack"><span class="pack-tag">Studio</span><h3>3,000 Credits</h3><div class="amount">3,000</div><div class="price">$30.00 one-time</div><p class="description">Extra room for larger creative projects.</p><button class="primary" data-pack="pack3000">Buy 3,000 credits</button></article>
+      <article class="card pack"><span class="pack-tag">Power</span><h3>7,000 Credits</h3><div class="amount">7,000</div><div class="price">$70.00 one-time</div><p class="description">A larger wallet refill for heavy usage.</p><button class="primary" data-pack="pack7000">Buy 7,000 credits</button></article>
+    </div>
+    <p class="footnote">All packages use the same rate of 100 credits per $1. Checkout is securely processed by Creem. Credits are added automatically after payment confirmation.</p>
+  </section>
+
+  <section class="section">
+    <div class="section-head"><div><h2>Credit usage</h2><p>See credits added and spent, with model details for generations logged after this dashboard was enabled.</p></div><div class="actions" style="margin:0"><button id="refreshActivityBtn" class="secondary" type="button">Refresh history</button><button id="loadOlderActivityBtn" class="secondary" type="button" hidden>Load older</button></div></div>
+    <div class="usage-stats" id="usageStats">
+      <div class="usage-stat"><span>Credits used · loaded history</span><b id="usageSpent">—</b></div>
+      <div class="usage-stat"><span>Credits added · loaded history</span><b id="usageAdded">—</b></div>
+      <div class="usage-stat"><span>Transactions loaded</span><b id="usageCount">—</b></div>
+    </div>
+    <div class="table-wrap"><table><thead><tr><th>Date</th><th>Activity</th><th>Details</th><th>Credits</th><th>Balance after</th></tr></thead><tbody id="activityBody"><tr><td colspan="5" class="loading">Loading credit history…</td></tr></tbody></table></div>
+  </section>
+
+  <section class="section">
+    <div class="section-head"><div><h2>Payment history</h2><p>Recent subscription payments and one-time credit purchases. Download invoices in the Creem billing portal.</p></div></div>
+    <div class="table-wrap"><table><thead><tr><th>Date</th><th>Description</th><th>Status</th><th>Amount</th></tr></thead><tbody id="paymentsBody"><tr><td colspan="4" class="loading">Loading payments…</td></tr></tbody></table></div>
+  </section>
+  <p class="footnote">BOSONBAY never deletes your credit balance when a subscription is cancelled. Refunds, where applicable, are reviewed under the BOSONBAY Refund Policy.</p>
+</main>
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+<script>
+(() => {
+  'use strict';
+  const sb = window.supabase.createClient('https://cuyqjlikqrvmwckubsov.supabase.co', 'sb_publishable_ncRj-50NpJTcouCKF-HJXw_467YncJl');
+  const $ = id => document.getElementById(id);
+  let session = null;
+  let accountData = null;
+  let toastTimer = null;
+  let activityCursor = null;
+  let activityHasMore = false;
+  let loadedActivityRows = [];
+  function toast(message) {
+    $('toast').textContent = message;
+    $('toast').classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => $('toast').classList.remove('show'), 4200);
+  }
+  function money(amount, currency='USD') {
+    try { return new Intl.NumberFormat(undefined,{style:'currency',currency}).format(Number(amount)||0); }
+    catch { return '$' + (Number(amount)||0).toFixed(2); }
+  }
+  function date(value, includeTime=false) {
+    if (!value) return '—';
+    const d = new Date(value);
+    if (Number.isNaN(d.getTime())) return '—';
+    return new Intl.DateTimeFormat(undefined,includeTime?{dateStyle:'medium',timeStyle:'short'}:{dateStyle:'medium'}).format(d);
+  }
+  async function authHeaders(extra={}) {
+    const {data:{session:current}} = await sb.auth.getSession();
+    return {...extra, Authorization:'Bearer '+(current?.access_token || '')};
+  }
+  async function api(url, options={}) {
+    const headers = await authHeaders(options.headers || {});
+    const response = await fetch(url, {...options, headers});
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(data.error || 'Request failed. Please try again.');
+    return data;
+  }
+  function renderOverview(data) {
+    accountData = data;
+    $('planValue').textContent = data.planLabel || 'Free';
+    $('planSub').textContent = data.subscription ? `${money(data.subscription.price,data.subscription.currency)} / month` : 'No active subscription';
+    $('creditValue').textContent = Number(data.credits||0).toLocaleString();
+    const sub = data.subscription;
+    $('renewalValue').textContent = sub ? (sub.cancelAtPeriodEnd ? date(sub.currentPeriodEnd) : date(sub.nextPaymentAt || sub.currentPeriodEnd)) : '—';
+    $('renewalSub').textContent = sub ? (sub.cancelAtPeriodEnd ? 'Paid access ends' : 'Next scheduled renewal') : 'No renewal scheduled';
+    $('statusValue').textContent = sub ? (sub.cancelAtPeriodEnd ? 'Cancels later' : String(sub.status||'active').replaceAll('_',' ')) : 'Free';
+    $('statusSub').textContent = sub?.cancelAtPeriodEnd ? 'No further renewal charge is scheduled' : sub ? 'Subscription is currently active' : 'You can still buy one-time credits';
+    $('subscriptionPlan').textContent = sub ? `${sub.planLabel} · ${money(sub.price,sub.currency)} / month` : 'Free plan';
+    $('subscriptionMeta').innerHTML = sub
+      ? `<span>Started: <b>${date(sub.currentPeriodStart)}</b></span><span>Current period ends: <b>${date(sub.currentPeriodEnd)}</b></span><span>Next payment: <b>${sub.cancelAtPeriodEnd?'None':date(sub.nextPaymentAt || sub.currentPeriodEnd)}</b></span>`
+      : '<span>No active monthly subscription.</span>';
+    const status = $('subscriptionStatus');
+    status.textContent = sub ? (sub.cancelAtPeriodEnd ? 'Scheduled to cancel' : String(sub.status||'active').replaceAll('_',' ')) : 'Free plan';
+    status.classList.toggle('scheduled', !!sub?.cancelAtPeriodEnd);
+    $('cancelBtn').hidden = !sub || sub.cancelAtPeriodEnd;
+    $('resumeBtn').hidden = !sub?.cancelAtPeriodEnd;
+    if (data.multipleSubscriptions) {
+      $('subscriptionPlan').textContent = 'Multiple active subscriptions detected';
+      $('subscriptionMeta').textContent = 'Please contact BOSONBAY support before changing billing.';
+      $('cancelBtn').hidden = true;
+      $('resumeBtn').hidden = true;
+    }
+  }
+  function renderActivityRows(rows, append=false) {
+    const body = $('activityBody');
+    if (!append) body.innerHTML = '';
+    if (!rows?.length && !append) {
+      body.innerHTML = '<tr><td colspan="5" class="empty">No credit activity yet.</td></tr>';
+    } else {
+      rows.forEach(row => {
+        const tr = document.createElement('tr');
+        const action = row.side === 'credit' ? 'Credits added' : 'Credits used';
+        const amount = Number(row.amount||0);
+        const balance = row.balanceAfter == null ? '—' : Number(row.balanceAfter).toLocaleString();
+        const details = [row.description, row.model ? `Model: ${row.model}` : '', row.quality ? `Quality: ${row.quality}` : '', row.status === 'reversed' ? 'Reversed' : ''].filter(Boolean).join(' · ');
+        tr.innerHTML = `<td>${date(row.createdAt,true)}</td><td><span class="pill">${action}</span></td><td></td><td class="${row.side==='credit'?'credit-plus':'credit-minus'}">${row.side==='credit'?'+':'−'}${amount.toLocaleString()}</td><td>${balance}</td>`;
+        tr.children[2].textContent = details || 'Credit transaction';
+        body.appendChild(tr);
+      });
+    }
+    const spend = loadedActivityRows.filter(row => row.side !== 'credit' && row.status !== 'reversed').reduce((sum,row)=>sum+Number(row.amount||0),0);
+    const added = loadedActivityRows.filter(row => row.side === 'credit').reduce((sum,row)=>sum+Number(row.amount||0),0);
+    $('usageSpent').textContent = spend.toLocaleString();
+    $('usageAdded').textContent = added.toLocaleString();
+    $('usageCount').textContent = loadedActivityRows.length.toLocaleString();
+    $('loadOlderActivityBtn').hidden = !activityHasMore;
+    $('loadOlderActivityBtn').disabled = false;
+    $('loadOlderActivityBtn').textContent = 'Load older';
+  }
+  function renderActivity(data, append=false) {
+    if (!append) loadedActivityRows = [];
+    loadedActivityRows.push(...(data.entries || []));
+    activityHasMore = Boolean(data.hasMore);
+    activityCursor = data.nextCursor || null;
+    renderActivityRows(data.entries || [], append);
+  }
+  function renderPayments(data) {
+    const body = $('paymentsBody');
+    body.innerHTML = '';
+    if (!data.payments?.length) {
+      body.innerHTML = '<tr><td colspan="4" class="empty">No payments found yet.</td></tr>';
+      return;
+    }
+    data.payments.forEach(payment => {
+      const tr = document.createElement('tr');
+      const status = document.createElement('span'); status.className='pill'; status.textContent=payment.status;
+      const desc = document.createElement('span'); desc.textContent=payment.description || 'BOSONBAY purchase';
+      const amount = document.createElement('span'); amount.textContent=money(payment.amount/100,payment.currency);
+      tr.innerHTML = `<td>${date(payment.createdAt,true)}</td><td></td><td></td><td></td>`;
+      tr.children[1].append(desc); tr.children[2].append(status); tr.children[3].append(amount);
+      body.appendChild(tr);
+    });
+  }
+  async function loadActivity(append=false) {
+    const button = $('loadOlderActivityBtn');
+    if (!append) $('activityBody').innerHTML = '<tr><td colspan="5" class="loading">Loading credit history…</td></tr>';
+    else { button.disabled = true; button.textContent = 'Loading…'; }
+    const query = append && activityCursor ? '?starting_after=' + encodeURIComponent(activityCursor) : '';
+    try {
+      const data = await api('/api/credit-activity' + query);
+      renderActivity(data, append);
+    } catch (error) {
+      if (append) { button.disabled = false; button.textContent = 'Load older'; }
+      throw error;
+    }
+  }
+  async function loadOverview() {
+    $('planValue').textContent = 'Loading…';
+    const data = await api('/api/account/overview');
+    renderOverview(data);
+    renderPayments(data);
+  }
+  async function reloadAll() {
+    try {
+      await Promise.all([loadOverview(), loadActivity()]);
+    } catch (error) { toast(error.message); }
+  }
+  async function openPortal() {
+    const button = $('portalBtn'); button.disabled = true; button.textContent = 'Opening…';
+    try { const data = await api('/api/account/portal',{method:'POST'}); location.href=data.url; }
+    catch(error){toast(error.message);button.disabled=false;button.textContent='Manage payment method & invoices';}
+  }
+  async function cancelSubscription() {
+    if (!confirm('Cancel your subscription at the end of the current paid billing period? You will not be charged again, your access remains until that date, and all unused credits stay in your wallet.')) return;
+    const button=$('cancelBtn');button.disabled=true;button.textContent='Scheduling…';
+    try {
+      const data=await api('/api/account/cancel',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({})});
+      toast(data.cancelAt ? `Cancellation scheduled for ${date(data.cancelAt)}.` : 'Cancellation scheduled at the end of your paid period.');
+      await loadOverview();
+    } catch(error){toast(error.message);} finally {button.disabled=false;button.textContent='Cancel at period end';}
+  }
+  async function resumeSubscription() {
+    const button=$('resumeBtn');button.disabled=true;button.textContent='Resuming…';
+    try { const data=await api('/api/account/resume',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({})});toast(data.message||'Subscription resumed.');await loadOverview(); }
+    catch(error){toast(error.message);} finally {button.disabled=false;button.textContent='Resume subscription';}
+  }
+  async function buyPack(packKey, button) {
+    button.disabled=true;const original=button.textContent;button.textContent='Opening checkout…';
+    try { const data=await api('/api/credits/topup-checkout',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({pack:packKey})});location.href=data.url; }
+    catch(error){toast(error.message);button.disabled=false;button.textContent=original;}
+  }
+  async function boot() {
+    const {data,error}=await sb.auth.getSession();
+    if(error) throw error;
+    session=data.session;
+    if(!session){location.href='/login.html?next='+encodeURIComponent('/account.html');return;}
+    $('logoutBtn').addEventListener('click',async()=>{await sb.auth.signOut();location.href='/';});
+    $('portalBtn').addEventListener('click',openPortal);
+    $('cancelBtn').addEventListener('click',cancelSubscription);
+    $('resumeBtn').addEventListener('click',resumeSubscription);
+    $('refreshBtn').addEventListener('click',reloadAll);
+    $('refreshActivityBtn').addEventListener('click',()=>loadActivity().catch(e=>toast(e.message)));
+    $('loadOlderActivityBtn').addEventListener('click',()=>loadActivity(true).catch(e=>toast(e.message)));
+    document.querySelectorAll('[data-pack]').forEach(button=>button.addEventListener('click',()=>buyPack(button.dataset.pack,button)));
+    await reloadAll();
+    const query=new URLSearchParams(location.search);
+    if(query.get('topup')==='success'){
+      $('topupNotice').textContent='Creem returned you from checkout. Your wallet will show the added credits as soon as the payment grant is confirmed. Refresh your account to check the updated balance.';
+      $('topupNotice').classList.add('show');
+      history.replaceState({},'',location.pathname);
+    }
+  }
+  boot().catch(error=>{console.error(error);toast(error.message||'Could not open your account.');});
+})();
+</script>
+</body>
+</html>

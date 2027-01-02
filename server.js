@@ -234,6 +234,89 @@ async function readCreemBalance(accountId) {
   return balance;
 }
 
+function describeCreditCategory(category, side = 'debit') {
+  const value = String(category || '').trim();
+  if (side === 'credit') {
+    if (value.startsWith('referral:')) return 'Referral reward';
+    if (value.startsWith('topup:')) return 'One-time credit package';
+    return 'Credits added';
+  }
+  const parts = value.split(':');
+  if (parts[0] === 'image' && parts.length >= 2) {
+    const modelNames = { zimage: 'Z-Image', flux: 'FLUX', seedream: 'Seedream', nano2: 'Nano Banana 2', nano3: 'Nano Banana 3' };
+    const model = modelNames[parts[1]] || parts[1];
+    return `${model} image generation${parts[2] ? ` (${parts[2]})` : ''}`;
+  }
+  if (parts[0] === 'video' && parts[1]) return `${parts[1]} video generation`;
+  if (value === 'image-edit') return 'AI image editing';
+  if (value === 'speech') return 'AI voice generation';
+  return value ? value.replace(/[-_:]/g, ' ') : 'Credit usage';
+}
+
+function parseGenerationReference(reference) {
+  const value = String(reference || '');
+  if (!value.startsWith('gen:')) return {};
+  const first = value.indexOf(':', 4);
+  if (first < 0) return {};
+  const category = value.slice(first + 1);
+  const parts = category.split(':');
+  if (parts[0] === 'image' && parts[1]) return { category, model: parts[1], quality: parts[2] || null };
+  if (parts[0] === 'video' && parts[1]) return { category, model: parts[1], quality: null };
+  return { category, model: null, quality: null };
+}
+
+async function recordCreditActivity(entry) {
+  if (!entry?.transactionId || !entry?.userId || !entry?.accountId) return false;
+  const payload = {
+    transaction_id: String(entry.transactionId),
+    user_id: entry.userId,
+    customer_id: entry.customerId || null,
+    account_id: entry.accountId,
+    side: entry.side === 'credit' ? 'credit' : 'debit',
+    amount: String(Math.max(0, Math.floor(Number(entry.amount) || 0))),
+    category: entry.category || null,
+    description: entry.description || describeCreditCategory(entry.category, entry.side),
+    reference: entry.reference || null,
+    balance_after: entry.balanceAfter == null ? null : String(Math.max(0, Math.floor(Number(entry.balanceAfter) || 0))),
+    model: entry.model || null,
+    quality: entry.quality || null,
+    status: entry.status || 'completed',
+    metadata: entry.metadata || {},
+    created_at: entry.createdAt || new Date().toISOString()
+  };
+  try {
+    const response = await supa('/rest/v1/creem_credit_activity?on_conflict=transaction_id', {
+      method: 'POST',
+      headers: { Prefer: (entry.metadata?.source === 'generation-request' ? 'resolution=merge-duplicates' : 'resolution=ignore-duplicates') + ',return=minimal' },
+      body: JSON.stringify(payload)
+    });
+    if (!response.ok && response.status !== 409) {
+      console.error('Could not record CREEM credit activity:', await response.text());
+      return false;
+    }
+    return true;
+  } catch (error) {
+    // The Creem debit remains authoritative. A ledger outage must never turn a
+    // successful generation into a failed request or trigger an accidental refund.
+    console.error('CREEM credit activity logging unavailable:', error.message);
+    return false;
+  }
+}
+
+async function markCreditActivityReversed(transactionId) {
+  if (!transactionId) return;
+  try {
+    const response = await supa(`/rest/v1/creem_credit_activity?transaction_id=eq.${encodeURIComponent(transactionId)}`, {
+      method: 'PATCH',
+      headers: { Prefer: 'return=minimal' },
+      body: JSON.stringify({ status: 'reversed', reversed_at: new Date().toISOString() })
+    });
+    if (!response.ok) console.error('Could not mark reversed credit activity:', await response.text());
+  } catch (error) {
+    console.error('Could not mark reversed credit activity:', error.message);
+  }
+}
+
 async function moderatePrompt(prompt, userId, generationId) {
   let result;
   try {
@@ -298,7 +381,24 @@ async function chargeCreem(req, res, prompt, cost, category) {
   try { remaining = await readCreemBalance(wallet.accountId); }
   catch (error) { console.error('Could not refresh CREEM balance after debit:', error.message); }
   if (remaining !== null) res.set('X-Credits-Left', String(remaining));
-  return { user, wallet, cost, generationId, moderationId: moderation.id, debitId: debit.id, remaining };
+
+  const categoryParts = String(category).split(':');
+  await recordCreditActivity({
+    transactionId: debit.id,
+    userId: user.id,
+    customerId: wallet.customerId,
+    accountId: wallet.accountId,
+    side: 'debit',
+    amount: cost,
+    category,
+    description: describeCreditCategory(category, 'debit'),
+    reference: debitBody.reference,
+    balanceAfter: remaining,
+    model: categoryParts[0] === 'image' ? categoryParts[1] : categoryParts[0] === 'video' ? categoryParts[1] : null,
+    quality: categoryParts[0] === 'image' ? categoryParts[2] || null : null,
+    metadata: { source: 'generation-request', generationId, moderationId: moderation.id }
+  });
+  return { user, wallet, cost, generationId, moderationId: moderation.id, debitId: debit.id, remaining, category };
 }
 
 async function reverseCreemCharge(charge) {
@@ -308,6 +408,7 @@ async function reverseCreemCharge(charge) {
       method: 'POST',
       body: JSON.stringify({ transaction_id: charge.debitId })
     });
+    await markCreditActivityReversed(charge.debitId);
     return true;
   } catch (error) {
     console.error('CREEM debit reversal failed:', charge.generationId, error.message);
@@ -706,12 +807,55 @@ app.post('/webhooks/creem', express.raw({ type: 'application/json' }), async (re
     const isSubscriptionUpdate = event.eventType === 'subscription.update';
     const isCheckoutCompleted = event.eventType === 'checkout.completed';
     const isCreditsGranted = event.eventType === 'credits.granted';
+    const isCreditsConsumed = event.eventType === 'credits.consumed';
+    const isSubscriptionCanceled = event.eventType === 'subscription.canceled';
+    const isSubscriptionScheduledCancel = event.eventType === 'subscription.scheduled_cancel';
 
-    if (isCreditsGranted) {
-      // Creem has already added the product credits. Plan replacement is finalized
-      // by subscription.paid or by the authenticated /api/credits reconciliation.
-      console.log('CREEM credits granted event received.');
-      return res.status(200).send('credit grant acknowledged');
+    if (isCreditsGranted || isCreditsConsumed) {
+      const creditEvent = event.object || {};
+      const profile = creditEvent.customer_id ? await getProfileByCreemCustomer(creditEvent.customer_id) : null;
+      const creditAccountField = isTest ? 'creem_credit_account_id_test' : 'creem_credit_account_id';
+      if (profile && creditEvent.account_id && creditEvent.account_id === profile[creditAccountField]) {
+        const side = isCreditsGranted ? 'credit' : 'debit';
+        const reference = creditEvent.reference || null;
+        await recordCreditActivity({
+          transactionId: creditEvent.transaction_id || creditEvent.id || event.id,
+          userId: profile.id,
+          customerId: creditEvent.customer_id,
+          accountId: creditEvent.account_id,
+          side,
+          amount: Number(creditEvent.amount_minor_units || 0),
+          category: side === 'credit' ? (String(reference || '').startsWith('referral:') ? 'referral' : 'credit-grant') : 'usage',
+          description: side === 'credit' ? describeCreditCategory(reference, 'credit') : 'Credit usage',
+          reference,
+          balanceAfter: creditEvent.balance_after_minor_units == null ? null : Number(creditEvent.balance_after_minor_units),
+          createdAt: creditEvent.occurred_at || null,
+          metadata: { source: 'creem-webhook', bucketName: creditEvent.bucket_name || null }
+        });
+      }
+      return res.status(200).send(isCreditsGranted ? 'credit grant acknowledged' : 'credit consumption acknowledged');
+    }
+
+    if (isSubscriptionScheduledCancel) {
+      // Scheduled cancellation does not end access now; the plan stays active
+      // through current_period_end_date and the wallet is never modified.
+      console.log('CREEM subscription scheduled to cancel at period end:', event.object?.id);
+      return res.status(200).send('scheduled cancellation acknowledged');
+    }
+
+    if (isSubscriptionCanceled) {
+      const subscription = event.object || {};
+      const userId = await resolveSubscriptionUserId(subscription);
+      if (userId) {
+        const customerId = getProductId(subscription.customer);
+        if (customerId) {
+          const remaining = await listCustomerPlanSubscriptions(customerId);
+          const stillRunning = remaining.filter(item => item.id !== subscription.id && CREEM_RUNNING_SUBSCRIPTION_STATUSES.has(item.status));
+          if (stillRunning.length === 0) await syncCreemSubscriptionProfile(userId, 'free', null);
+        }
+      }
+      // Credit balances deliberately survive subscription cancellation.
+      return res.status(200).send('subscription cancellation recorded; wallet retained');
     }
 
     // Legacy scheduled subscription.update events are acknowledged only. The new
@@ -799,7 +943,300 @@ app.post('/webhooks/creem', express.raw({ type: 'application/json' }), async (re
   }
 });
 
+
 app.use(express.json({ limit: '25mb' }));
+
+const ONE_TIME_CREDIT_PACKS = Object.freeze({
+  pack500: { credits: 500, price: 500, label: 'Starter', name: '500 Credits' },
+  pack1000: { credits: 1000, price: 1000, label: 'Creator', name: '1,000 Credits' },
+  pack3000: { credits: 3000, price: 3000, label: 'Studio', name: '3,000 Credits' },
+  pack7000: { credits: 7000, price: 7000, label: 'Power', name: '7,000 Credits' }
+});
+const oneTimeProductCache = new Map();
+
+async function ensureOneTimeCreditProduct(packKey) {
+  const pack = ONE_TIME_CREDIT_PACKS[packKey];
+  if (!pack) throw new Error('Unknown credit package.');
+  const cacheKey = `${creemBaseUrl()}:${packKey}`;
+  if (oneTimeProductCache.has(cacheKey)) return oneTimeProductCache.get(cacheKey);
+
+  const product = await creemRequest('/v1/products', {
+    method: 'POST',
+    body: JSON.stringify({
+      external_id: `bosonbay-credit-pack-${pack.credits}-v1`,
+      name: `BOSONBAY ${pack.credits.toLocaleString('en-US')} Credits`,
+      description: `A one-time purchase of ${pack.credits.toLocaleString('en-US')} BOSONBAY generation credits. Credits do not expire and remain in the wallet after subscription cancellation.`,
+      price: pack.price,
+      currency: 'USD',
+      billing_type: 'onetime',
+      tax_category: 'saas',
+      features: [{
+        type: 'customerCredits',
+        description: `${pack.credits.toLocaleString('en-US')} BOSONBAY generation credits`,
+        customer_credits: {
+          amount: String(pack.credits),
+          unit_label: 'credits',
+          requires_moderation: true,
+          resets_each_period: false
+        }
+      }]
+    })
+  });
+  const productId = getProductId(product);
+  if (!productId) throw new Error('CREEM did not return a product ID for the credit package.');
+
+  // Fail closed: never send a customer to checkout unless the product really has
+  // the expected one-time price and moderated, non-expiring credit grant.
+  const verified = await creemRequest(`/v1/products/${encodeURIComponent(productId)}`);
+  const feature = (verified.features || product.features || []).find(item => item.type === 'customerCredits');
+  const creditFeature = feature?.customer_credits || feature?.credits || null;
+  const correctAmount = Number(creditFeature?.amount) === pack.credits;
+  const correctPrice = Number(verified.price ?? product.price) === pack.price;
+  const correctBilling = String(verified.billing_type ?? product.billing_type).toLowerCase() === 'onetime';
+  if (!correctAmount || !correctPrice || !correctBilling || creditFeature?.requires_moderation !== true || creditFeature?.resets_each_period !== false || creditFeature?.bucket_name) {
+    throw new Error(`CREEM credit package ${pack.credits} failed its safety verification. No checkout was created.`);
+  }
+  oneTimeProductCache.set(cacheKey, productId);
+  return productId;
+}
+
+function isoDateFromCreem(value) {
+  if (value == null || value === '') return null;
+  if (typeof value === 'number') return new Date(value < 1e12 ? value * 1000 : value).toISOString();
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? null : date.toISOString();
+}
+
+function planLabel(plan) {
+  return ({ pro: 'Pro', promax: 'Pro Max', ultra: 'Ultra', custom: 'Custom', free: 'Free' })[plan] || 'Free';
+}
+
+async function resolveAccountSubscription(user, wallet, subscriptions) {
+  let current = null;
+  try {
+    const reconciled = await reconcilePendingReplacementFromCreem(user.id, wallet.customerId, subscriptions);
+    if (reconciled) subscriptions = await listCustomerPlanSubscriptions(wallet.customerId);
+  } catch (error) {
+    console.error('Account overview replacement reconciliation failed:', error.message);
+  }
+  const running = subscriptions.filter(subscription => CREEM_RUNNING_SUBSCRIPTION_STATUSES.has(subscription.status));
+  if (running.length === 1) current = running[0];
+  let plan = current
+    ? (Object.entries(creemProducts()).find(([, id]) => id && id === getSubscriptionPlanId(current)) || [wallet.plan || 'free'])[0]
+    : running.length === 0 ? 'free' : 'multiple';
+  if (running.length === 0 && wallet.plan !== 'free') {
+    try { await syncCreemSubscriptionProfile(user.id, 'free', null); }
+    catch (error) { console.error('Could not sync cancelled subscription to Free:', error.message); }
+  }
+  if (current && plan !== 'multiple') {
+    try { await syncCreemSubscriptionProfile(user.id, plan, current.id); }
+    catch (error) { console.error('Could not sync account subscription:', error.message); }
+  }
+  return { current, running, subscriptions, plan };
+}
+
+// Customer account overview: authoritative Creem subscription, wallet and payment history.
+app.get('/api/account/overview', async (req, res) => {
+  try {
+    const user = await getUser(req);
+    if (!user) return res.status(401).json({ error: 'Please log in' });
+    const wallet = await ensureCreemWallet(user);
+    const [credits, subscriptions] = await Promise.all([
+      readCreemBalance(wallet.accountId),
+      listCustomerPlanSubscriptions(wallet.customerId)
+    ]);
+    const accountState = await resolveAccountSubscription(user, wallet, subscriptions);
+    let transactions = [];
+    try {
+      const params = new URLSearchParams({ customer_id: wallet.customerId, page_number: '1', page_size: '20' });
+      const result = await creemRequest('/v1/transactions/search?' + params.toString());
+      transactions = (result.items || []).map(item => ({
+        id: item.id,
+        amount: Number(item.amount_paid ?? item.amount ?? 0),
+        currency: item.currency || 'USD',
+        type: item.type || 'payment',
+        status: item.status || 'unknown',
+        description: item.description || 'BOSONBAY purchase',
+        createdAt: isoDateFromCreem(item.created_at),
+        periodStart: isoDateFromCreem(item.period_start),
+        periodEnd: isoDateFromCreem(item.period_end),
+        refundedAmount: Number(item.refunded_amount || 0)
+      }));
+    } catch (error) {
+      console.error('Could not load CREEM payment history:', error.message);
+    }
+
+    const sub = accountState.current;
+    const subscription = sub ? {
+      id: sub.id,
+      plan: accountState.plan,
+      planLabel: planLabel(accountState.plan),
+      status: sub.status,
+      price: Number(sub.product?.price ?? CREEM_PLAN_MONTHLY_CENTS[accountState.plan] ?? 0) / 100,
+      currency: sub.product?.currency || 'USD',
+      currentPeriodStart: isoDateFromCreem(sub.current_period_start_date),
+      currentPeriodEnd: isoDateFromCreem(sub.current_period_end_date),
+      nextPaymentAt: isoDateFromCreem(sub.next_transaction_date),
+      cancelAtPeriodEnd: String(sub.status).toLowerCase() === 'scheduled_cancel'
+    } : null;
+
+    res.json({
+      credits,
+      plan: accountState.plan,
+      planLabel: accountState.plan === 'multiple' ? 'Multiple subscriptions' : planLabel(accountState.plan),
+      subscription,
+      subscriptions: accountState.running.map(item => ({ id: item.id, status: item.status, plan: (Object.entries(creemProducts()).find(([, id]) => id && id === getSubscriptionPlanId(item)) || [null])[0] })),
+      multipleSubscriptions: accountState.running.length > 1,
+      payments: transactions,
+      customerPortalAvailable: Boolean(wallet.customerId)
+    });
+  } catch (error) {
+    console.error('Account overview error:', error.message);
+    res.status(503).json({ error: 'Could not load your account details. Please refresh.' });
+  }
+});
+
+// Detailed credit history. Creem is the source of truth; Supabase enriches new
+// entries with the exact model/quality recorded at the moment of generation.
+app.get('/api/credit-activity', async (req, res) => {
+  try {
+    const user = await getUser(req);
+    if (!user) return res.status(401).json({ error: 'Please log in' });
+    const wallet = await ensureCreemWallet(user);
+    const params = new URLSearchParams({ limit: '100' });
+    if (typeof req.query.starting_after === 'string' && /^[A-Za-z0-9_-]{4,160}$/.test(req.query.starting_after)) {
+      params.set('starting_after', req.query.starting_after);
+    }
+    const result = await creemRequest(`/v1/customer-credits/accounts/${encodeURIComponent(wallet.accountId)}/entries?${params.toString()}`);
+    let details = [];
+    try {
+      const log = await supa(`/rest/v1/creem_credit_activity?select=transaction_id,side,category,description,reference,model,quality,status,balance_after,created_at&user_id=eq.${encodeURIComponent(user.id)}&order=created_at.desc&limit=250`);
+      if (log.ok) details = await log.json();
+      else console.error('Credit activity details are unavailable (run the new Supabase migration):', await log.text());
+    } catch (error) {
+      console.error('Credit activity details are unavailable:', error.message);
+    }
+    const detailByTransaction = new Map(details.map(row => [row.transaction_id, row]));
+    const entries = (result.data || []).map(entry => {
+      const detail = detailByTransaction.get(entry.transaction_id) || detailByTransaction.get(entry.id) || null;
+      const side = entry.side === 'credit' ? 'credit' : 'debit';
+      const parsedReference = parseGenerationReference(entry.reference || detail?.reference);
+      const category = detail?.category || parsedReference.category || null;
+      return {
+        id: entry.id,
+        transactionId: entry.transaction_id || entry.id,
+        side,
+        amount: Number(entry.amount || 0),
+        createdAt: isoDateFromCreem(entry.created_at) || (detail?.created_at ? isoDateFromCreem(detail.created_at) : null),
+        balanceAfter: entry.balance_after_minor_units != null ? Number(entry.balance_after_minor_units) : (detail?.balance_after != null ? Number(detail.balance_after) : null),
+        category,
+        description: detail?.description || describeCreditCategory(category, side),
+        model: detail?.model || parsedReference.model || null,
+        quality: detail?.quality || parsedReference.quality || null,
+        reference: entry.reference || detail?.reference || null,
+        status: detail?.status || 'completed'
+      };
+    });
+    res.json({ entries, hasMore: Boolean(result.has_more), nextCursor: result.has_more ? (result.data || []).at(-1)?.id || null : null });
+  } catch (error) {
+    console.error('Credit activity error:', error.message);
+    res.status(503).json({ error: 'Could not load credit activity. Please refresh.' });
+  }
+});
+
+// Open CREEM's hosted customer portal for invoices and payment-method management.
+app.post('/api/account/portal', async (req, res) => {
+  try {
+    const user = await getUser(req);
+    if (!user) return res.status(401).json({ error: 'Please log in' });
+    const wallet = await ensureCreemWallet(user);
+    const result = await creemRequest('/v1/customers/billing', {
+      method: 'POST',
+      body: JSON.stringify({ customer_id: wallet.customerId })
+    });
+    if (!result.customer_portal_link || !/^https:\/\//i.test(result.customer_portal_link)) {
+      throw new Error('CREEM did not return a valid customer portal link.');
+    }
+    res.json({ url: result.customer_portal_link });
+  } catch (error) {
+    console.error('Customer portal error:', error.message);
+    res.status(503).json({ error: 'Could not open billing management. Please try again.' });
+  }
+});
+
+// Customer-requested cancellation always takes effect at the end of the paid period.
+// The generation wallet is intentionally left untouched; unused credits remain theirs.
+app.post('/api/account/cancel', async (req, res) => {
+  try {
+    const user = await getUser(req);
+    if (!user) return res.status(401).json({ error: 'Please log in' });
+    const wallet = await ensureCreemWallet(user);
+    const subscriptions = await listCustomerPlanSubscriptions(wallet.customerId);
+    const running = subscriptions.filter(subscription => CREEM_RUNNING_SUBSCRIPTION_STATUSES.has(subscription.status));
+    if (running.length !== 1) return res.status(409).json({ error: running.length > 1 ? 'More than one active subscription was found. Contact support before cancelling.' : 'There is no active subscription to cancel.' });
+    const current = running[0];
+    if (String(current.status).toLowerCase() === 'scheduled_cancel') {
+      return res.json({ scheduled: true, alreadyScheduled: true, cancelAt: isoDateFromCreem(current.current_period_end_date) });
+    }
+    const updated = await creemRequest(`/v1/subscriptions/${encodeURIComponent(current.id)}/cancel`, {
+      method: 'POST',
+      body: JSON.stringify({ mode: 'scheduled', onExecute: 'cancel' })
+    });
+    const endDate = isoDateFromCreem(updated.current_period_end_date || current.current_period_end_date);
+    res.json({ scheduled: true, cancelAt: endDate, status: updated.status || 'scheduled_cancel', message: 'Your subscription will end after the current paid billing period. You will not be charged again.' });
+  } catch (error) {
+    console.error('Scheduled cancellation error:', error.message);
+    const status = error instanceof CreemApiError && error.status >= 400 && error.status < 500 ? 400 : 503;
+    res.status(status).json({ error: 'Could not schedule cancellation. Your subscription has not been changed.' });
+  }
+});
+
+app.post('/api/account/resume', async (req, res) => {
+  try {
+    const user = await getUser(req);
+    if (!user) return res.status(401).json({ error: 'Please log in' });
+    const wallet = await ensureCreemWallet(user);
+    const subscriptions = await listCustomerPlanSubscriptions(wallet.customerId);
+    const scheduled = subscriptions.filter(subscription => String(subscription.status).toLowerCase() === 'scheduled_cancel');
+    if (scheduled.length !== 1) return res.status(409).json({ error: 'There is no single scheduled cancellation to resume.' });
+    const updated = await creemRequest(`/v1/subscriptions/${encodeURIComponent(scheduled[0].id)}/resume`, { method: 'POST', body: JSON.stringify({}) });
+    res.json({ resumed: true, status: updated.status || 'active', message: 'Your subscription has been resumed. Your next renewal remains unchanged.' });
+  } catch (error) {
+    console.error('Subscription resume error:', error.message);
+    res.status(503).json({ error: 'Could not resume your subscription. Please try again.' });
+  }
+});
+
+// One-time top-ups use fixed, server-controlled products. Creem automatically
+// grants the credits into the customer's moderated generation wallet on payment.
+app.post('/api/credits/topup-checkout', async (req, res) => {
+  try {
+    const user = await getUser(req);
+    if (!user) return res.status(401).json({ error: 'Please log in' });
+    const packKey = String(req.body?.pack || '');
+    const pack = ONE_TIME_CREDIT_PACKS[packKey];
+    if (!pack) return res.status(400).json({ error: 'Choose a valid credit package.' });
+    const wallet = await ensureCreemWallet(user);
+    const productId = await ensureOneTimeCreditProduct(packKey);
+    const baseUrl = (process.env.APP_URL || 'https://www.bosonbay.site').replace(/\/+$/, '');
+    const checkout = await creemRequest('/v1/checkouts', {
+      method: 'POST',
+      body: JSON.stringify({
+        product_id: productId,
+        customer: { id: wallet.customerId },
+        success_url: `${baseUrl}/account.html?topup=success`,
+        request_id: `bosonbay_topup_${user.id}_${pack.credits}_${crypto.randomUUID()}`,
+        metadata: { user_id: user.id, purchase_type: 'credit_topup', credits: String(pack.credits), pack: packKey }
+      })
+    });
+    if (!checkout.checkout_url || !/^https:\/\//i.test(checkout.checkout_url)) throw new Error('CREEM did not return a valid checkout URL.');
+    res.json({ url: checkout.checkout_url, credits: pack.credits, price: pack.price / 100 });
+  } catch (error) {
+    console.error('One-time credit checkout error:', error.message);
+    res.status(503).json({ error: 'Could not start the credit purchase. No charge was made. Please try again.' });
+  }
+});
+
 app.use(express.static(path.join(__dirname, 'public')));
 app.get('/', (req, res) => res.sendFile(path.join(__dirname, 'public', 'index.html')));
 
@@ -858,6 +1295,13 @@ app.get('/api/credits', async (req, res) => {
         // Do not guess a plan if duplicate live subscriptions exist.
         console.error('Multiple active BOSONBAY subscriptions found for Creem customer:', wallet.customerId);
         planSource = 'multiple-subscriptions';
+      } else {
+        // A terminally cancelled/expired subscription does not erase credits;
+        // it simply returns the plan badge to Free.
+        plan = 'free';
+        planSource = 'no-active-subscription';
+        try { await syncCreemSubscriptionProfile(user.id, 'free', null); }
+        catch (syncError) { console.error('Could not sync Free plan after cancellation:', syncError.message); }
       }
     } catch (planError) {
       // Keep the wallet visible even if Creem's subscription listing is

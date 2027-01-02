@@ -198,6 +198,13 @@
   .refChip button{background:none;border:none;color:#f9a8d4;font-size:15px;cursor:pointer;font-weight:800}
   #result{margin-top:28px;display:none}
   #result img,#result video{max-width:100%;border-radius:22px;border:1px solid rgba(255,255,255,.12);box-shadow:0 30px 80px rgba(0,0,0,.55);cursor:pointer}
+  .variation-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:14px;margin-top:8px;text-align:left}
+  .variation-card{min-width:0;overflow:hidden;border:1px solid var(--border);border-radius:17px;background:var(--panel-solid);box-shadow:0 16px 38px rgba(0,0,0,.22)}
+  .variation-card img{display:block;width:100%;aspect-ratio:1;object-fit:cover;cursor:pointer}
+  .variation-card-footer{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 11px;color:var(--text-soft);font-size:11px;font-weight:800}
+  .variation-card-footer a{color:var(--accent-light);text-decoration:none}
+  .variation-card-footer a:hover{text-decoration:underline}
+  .imageVariationControl select{cursor:pointer}
   .actions{display:flex;gap:12px;justify-content:center;margin-top:18px;flex-wrap:wrap}
   .actions a,.actions button{padding:13px 26px;border-radius:99px;border:1px solid #34344e;background:rgba(20,20,32,.9);color:#fff;font-size:14px;font-weight:700;cursor:pointer;text-decoration:none;transition:.2s}
   .actions a:hover,.actions button:hover{border-color:#a78bfa;transform:translateY(-2px)}
@@ -752,6 +759,9 @@
   .va-theme-choice[data-theme-choice="green-lime"] {--theme-swatch:var(--swatch-lime);}
   .va-theme-choice[data-theme-choice="charcoal-pink"] {--theme-swatch:var(--swatch-pink);}
   .va-theme-choice:focus-visible {outline:3px solid var(--a1);outline-offset:3px;}
+  .va-account-link{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:13px;padding:12px 11px;border:1px solid var(--accent-border);border-radius:11px;background:var(--accent-soft);color:var(--text);font-size:12px;font-weight:850;text-decoration:none}
+  .va-account-link span{font-size:18px;color:var(--accent-light)}
+  .va-account-link:hover{border-color:var(--a1);filter:brightness(1.1)}
   @media(max-width:1120px) {
     header.va-topbar {gap:10px;}
     .va-main-nav {justify-content:flex-start;}
@@ -819,6 +829,7 @@
           <button class="va-theme-choice" type="button" data-theme-choice="green-lime" aria-pressed="false" title="Dark forest green and lime"><span class="va-theme-swatch" aria-hidden="true"></span><span>Green &amp; Lime</span></button>
           <button class="va-theme-choice" type="button" data-theme-choice="charcoal-pink" aria-pressed="false" title="Charcoal and hot pink"><span class="va-theme-swatch" aria-hidden="true"></span><span>Charcoal &amp; Pink</span></button>
         </div>
+        <a class="va-account-link" href="/account.html">👤 Account &amp; Billing <span>→</span></a>
       </div>
     </details>
     <a class="pricingBtn va-pricing-link" href="pricing.html">💎 Pricing</a>
@@ -955,8 +966,17 @@
       </div>
       <div class="imageQualityControl" style="display:flex;flex-direction:column;gap:5px;min-width:120px">
         <label for="imageQuality" style="font-size:11px;font-weight:800;letter-spacing:.08em;color:var(--muted)">✨ QUALITY</label>
-        <select id="imageQuality" onchange="updateImageCost()" style="min-height:44px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--text);padding:0 12px;font:inherit;font-weight:700">
+        <select id="imageQuality" onchange="updateImageCost()" style="min-height:44px;border:1px solid var(--border-strong);border-radius:12px;background:var(--field-bg);color:var(--text);padding:0 12px;font:inherit;font-weight:700">
           <option value="standard">Standard</option>
+        </select>
+      </div>
+      <div class="imageVariationControl" style="display:flex;flex-direction:column;gap:5px;min-width:112px">
+        <label for="imageVariationCount" style="font-size:11px;font-weight:800;letter-spacing:.08em;color:var(--muted)">🧩 VARIATIONS</label>
+        <select id="imageVariationCount" onchange="updateImageCost()" style="min-height:44px;border:1px solid var(--border-strong);border-radius:12px;background:var(--field-bg);color:var(--text);padding:0 12px;font:inherit;font-weight:700">
+          <option value="1">1 image</option>
+          <option value="2">2 images</option>
+          <option value="3">3 images</option>
+          <option value="4">4 images</option>
         </select>
       </div>
       <div class="modelPicker imageModelPicker" id="imageModelPicker">
@@ -1087,6 +1107,7 @@
   <div id="result">
     <img id="resultImg" class="hidden" onclick="openEditor(this.src)" title="Click to edit">
     <video id="resultVideo" class="hidden" controls autoplay loop></video>
+    <div id="variationResults" class="variation-grid hidden" aria-live="polite"></div>
     <div class="actions">
       <button id="animateBtn" onclick="animateImage(document.getElementById('resultImg').src)" style="background:linear-gradient(135deg,#2563eb,#06b6d4);color:#fff;font-weight:800">🎬 Animate this</button>
       <a id="downloadBtn" download="bosonbay.png">⬇️ Download</a>
@@ -1684,20 +1705,17 @@
   }
   function updateImageCost() {
     const select=$('imageModel');
-    const cost=selectedImageQuality().cost;
+    const unitCost=selectedImageQuality().cost;
+    const count=Math.max(1,Math.min(4,Number($('imageVariationCount')?.value)||1));
+    const totalCost=unitCost*count;
     const info=IMAGE_MODEL_INFO[select.value];
     if(info){
       $('imageModelName').textContent=info.name;
       $('imageModelMeta').textContent=info.meta;
       $('imageModelAvatar').textContent=info.icon;
     }
-    $('imageModelCost').textContent=cost+(cost===1?' credit':' credits');
-    $('genBtn').textContent='Generate ✨ '+cost+(cost===1?' credit':' credits');
-    document.querySelectorAll('#imageModelPicker .modelOption').forEach(b=>{
-      const active=b.dataset.model===select.value;
-      b.classList.toggle('selected',active);
-      b.setAttribute('aria-selected',active?'true':'false');
-    });
+    $('imageModelCost').textContent=unitCost+(unitCost===1?' credit':' credits')+(count>1?' each':'');
+    $('genBtn').textContent=count>1?`Generate ${count} variations ✨ · ${totalCost} credits`:`Generate ✨ ${totalCost} ${totalCost===1?'credit':'credits'}`;
   }
   updateImageQualityOptions();
   updateImageCost();
@@ -1901,6 +1919,7 @@
     lastResultKind = 'image';
     $('result').style.display = 'block';
     $('resultVideo').classList.add('hidden');
+    $('variationResults')?.classList.add('hidden');
     $('resultImg').src = url;
     $('resultImg').classList.remove('hidden');
     $('downloadBtn').href = url;
@@ -2226,19 +2245,111 @@
     lastPrompt = prompt;
     saveRecent(prompt);
     const [w, h] = selectedSize.split('x');
-    busy(true, 'Creating your image...');
+    const model = $('imageModel').value;
+    const quality = $('imageQuality').value;
+    const requestedCount = Math.max(1, Math.min(4, Number($('imageVariationCount')?.value) || 1));
+    const unitCost = selectedImageQuality().cost;
+    const estimatedTotal = unitCost * requestedCount;
+    // Lock the generate control while checking the full batch cost, preventing
+    // double-clicks from starting duplicate batches during the preflight.
+    busy(true, 'Checking your credit balance...');
+    // Each /nano request still enforces the balance independently, so concurrent
+    // spending cannot bypass the server-side wallet check.
     try {
-      const res = await fetch('/nano?prompt=' + encodeURIComponent(prompt) + '&width=' + w + '&height=' + h + '&model=' + $('imageModel').value + '&quality=' + encodeURIComponent($('imageQuality').value),
-        { headers: await authHeaders() });
-      if (!res.ok) throw new Error(await res.text());
-      showCreditsLeft(res.headers.get('X-Credits-Left'));
-      const blob = await res.blob();
-      showImage(URL.createObjectURL(blob), false);
-      busy(false, 'Done ✨ Click the image to edit it');
-      toast('Image ready 🖼️');
-      const saved = await saveBlobToLibrary(blob, 'image', prompt);
-      if (saved) addHistory(saved, 'image', prompt);
-    } catch (e) { busy(false, e.message); toast(e.message); if (window.currentUser) loadCredits(window.currentUser); }
+      const balanceResponse = await fetch('/api/credits', { headers: await authHeaders() });
+      const balanceData = await balanceResponse.json().catch(() => ({}));
+      if (!balanceResponse.ok) throw new Error(balanceData.error || 'Could not verify your credit balance. Please refresh and try again.');
+      const availableCredits = Number(balanceData.credits);
+      if (!Number.isFinite(availableCredits) || availableCredits < estimatedTotal) {
+        if (Number.isFinite(availableCredits)) showCreditsLeft(availableCredits);
+        busy(false, '');
+        toast(`This batch needs ${estimatedTotal} credits, but your balance is ${Number.isFinite(availableCredits) ? availableCredits : 'unavailable'}. Choose fewer variations or add credits.`);
+        return;
+      }
+    } catch (balanceError) {
+      busy(false, '');
+      toast(balanceError.message || 'Could not verify your credit balance. Please try again.');
+      return;
+    }
+    const outputs = [];
+    let failure = null;
+    busy(true, requestedCount > 1 ? `Creating variation 1 of ${requestedCount}...` : 'Creating your image...');
+    try {
+      // Generate one request at a time. Each successful image is charged once;
+      // a failed request is refunded by /nano, and completed variations are kept.
+      for (let i = 0; i < requestedCount; i++) {
+        busy(true, requestedCount > 1 ? `Creating variation ${i + 1} of ${requestedCount}...` : 'Creating your image...');
+        const query = new URLSearchParams({ prompt, width: w, height: h, model, quality });
+        const res = await fetch('/nano?' + query.toString(), { headers: await authHeaders() });
+        if (!res.ok) {
+          let message = await res.text();
+          try { const parsed = JSON.parse(message); message = parsed.error || message; } catch {}
+          throw new Error(message || `Variation ${i + 1} failed`);
+        }
+        showCreditsLeft(res.headers.get('X-Credits-Left'));
+        const blob = await res.blob();
+        if (!blob.size || !blob.type.startsWith('image/')) throw new Error(`Variation ${i + 1} did not return an image.`);
+        const objectUrl = URL.createObjectURL(blob);
+        let savedUrl = null;
+        try {
+          savedUrl = await saveBlobToLibrary(blob, 'image', requestedCount > 1 ? `${prompt} · Variation ${i + 1}` : prompt);
+          if (savedUrl) addHistory(savedUrl, 'image', requestedCount > 1 ? `${prompt} · Variation ${i + 1}` : prompt);
+        } catch (saveError) {
+          console.warn('Image was generated but could not be saved to the library:', saveError);
+        }
+        outputs.push({ blob, objectUrl, url: savedUrl || objectUrl, savedUrl });
+      }
+    } catch (e) {
+      failure = e;
+    } finally {
+      busy(false, '');
+    }
+
+    if (!outputs.length) {
+      const message = failure?.message || 'Image generation failed.';
+      busy(false, message);
+      toast(message);
+      if (window.currentUser) loadCredits(window.currentUser);
+      return;
+    }
+
+    showImage(outputs[0].url, false);
+    if (outputs.length > 1) {
+      $('resultImg').classList.add('hidden');
+      const grid = $('variationResults');
+      grid.innerHTML = '';
+      outputs.forEach((item, i) => {
+        const card = document.createElement('article');
+        card.className = 'variation-card';
+        const image = document.createElement('img');
+        image.src = item.url;
+        image.alt = `Generated variation ${i + 1}`;
+        image.loading = 'lazy';
+        image.addEventListener('click', () => openEditor(item.url));
+        image.title = 'Click to edit this variation';
+        const footer = document.createElement('div');
+        footer.className = 'variation-card-footer';
+        const label = document.createElement('span');
+        label.textContent = `Variation ${i + 1}`;
+        const download = document.createElement('a');
+        // Use the locally-created Blob URL for the download attribute. Browsers
+        // may ignore download on cross-origin Supabase public URLs.
+        download.href = item.objectUrl;
+        download.download = `bosonbay-variation-${i + 1}.png`;
+        download.textContent = 'Download ↓';
+        footer.append(label, download);
+        card.append(image, footer);
+        grid.appendChild(card);
+      });
+      grid.classList.remove('hidden');
+    }
+    const totalCost = unitCost * outputs.length;
+    const successText = outputs.length === 1 ? 'Image ready' : `${outputs.length} variations ready`;
+    const saveText = outputs.every(x => x.savedUrl) ? 'Saved to your library' : 'Ready (some items may not have saved to Library)';
+    busy(false, `${successText} · ${totalCost.toLocaleString()} credits · ${saveText}`);
+    toast(failure ? `${outputs.length} variation(s) created. ${failure.message}` : `${successText} ✨`);
+    $('result').scrollIntoView({ behavior:'smooth' });
+    if (window.currentUser) loadCredits(window.currentUser);
   }
   function readImageFile(file) {
     if (!file || !file.type.startsWith('image/')) return toast('That is not an image');
