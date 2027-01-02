@@ -485,7 +485,16 @@ app.post('/webhooks/creem', express.raw({ type: 'application/json' }), async (re
     const isSubscriptionUpdate = event.eventType === 'subscription.update';
     const isCheckoutCompleted = event.eventType === 'checkout.completed';
 
-    if (isSubscriptionPaid || isSubscriptionUpdate) {
+    // A plan change on an AI-generation-credit product is accepted only with
+    // proration-none. Creem says the new plan takes effect at the next renewal.
+    // Therefore subscription.update can represent the scheduled change: do NOT
+    // switch the app's active plan on this event. The subsequent subscription.paid
+    // event at renewal is the authoritative point to sync the newly active plan.
+    if (isSubscriptionUpdate) {
+      return res.status(200).send('subscription update acknowledged; active plan remains until paid renewal');
+    }
+
+    if (isSubscriptionPaid) {
       const subscription = event.object || {};
       const productId = getSubscriptionPlanId(subscription);
       const plan = Object.keys(creemProducts()).find(name => productId && creemProducts()[name] === productId);
@@ -495,8 +504,7 @@ app.post('/webhooks/creem', express.raw({ type: 'application/json' }), async (re
 
       // Test Mode only updates isolated test-plan fields. It never touches live plans,
       // live payment records, or referral rewards in the shared Supabase project.
-      if (isTest) return res.status(200).send('test subscription synced');
-      if (isSubscriptionUpdate) return res.status(200).send('subscription update synced');
+      if (isTest) return res.status(200).send('test subscription paid and synced');
 
       const paymentId = subscription.last_transaction_id || subscription.last_transaction?.id || event.id;
       if (paymentId) await recordCreemPaidCustomer(userId, paymentId);
@@ -723,8 +731,6 @@ app.post('/api/checkout', async (req, res) => {
         });
       }
       const currentUnits = currentPlan === 'custom' ? Math.max(1, Number(item.units) || 1) : 1;
-      const currentMonthlyCents = planPriceCents(currentPlan, currentUnits);
-      const targetMonthlyCents = planPriceCents(plan, targetUnits);
 
       if (item.product_id === productId && currentUnits === targetUnits) {
         return res.json({
@@ -738,10 +744,10 @@ app.post('/api/checkout', async (req, res) => {
       // POST /v1/subscriptions/{id} with an items[].product_id field is the
       // quantity/item-update API and is not the product-upgrade API.
       // Use /upgrade for Pro <-> Pro Max <-> Ultra and for leaving Custom.
-      const updateBehavior = targetMonthlyCents > currentMonthlyCents
-        ? 'proration-charge-immediately'
-        : 'proration-none';
-      const updatedSubscription = await creemRequest(`/v1/subscriptions/${encodeURIComponent(subscription.id)}/upgrade`, {
+      // Creem requires proration-none for products that grant moderated
+      // AI-generation credits. The new plan takes effect at the next renewal.
+      const updateBehavior = 'proration-none';
+      await creemRequest(`/v1/subscriptions/${encodeURIComponent(subscription.id)}/upgrade`, {
         method: 'POST',
         body: JSON.stringify({
           product_id: productId,
@@ -749,10 +755,14 @@ app.post('/api/checkout', async (req, res) => {
         })
       });
 
-      await syncCreemSubscriptionProfile(user.id, plan, updatedSubscription.id || subscription.id);
+      // Do not change the active plan in Supabase here. Creem applies this
+      // credit-product plan change at the next renewal. subscription.paid will
+      // sync the new plan when that renewal succeeds.
+      const targetPlanLabel = plan === 'promax' ? 'Pro Max' : plan[0].toUpperCase() + plan.slice(1);
       return res.json({
         updated: true,
-        message: `Your existing subscription has been changed to ${plan === 'promax' ? 'Pro Max' : plan[0].toUpperCase() + plan.slice(1)}.`,
+        scheduled: true,
+        message: `${targetPlanLabel} is scheduled for your next billing renewal. Your current plan remains active until then, and there is no immediate prorated charge.`,
         plan,
         updateBehavior
       });
