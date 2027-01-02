@@ -109,7 +109,7 @@ async function supa(pathname, options = {}) {
 }
 
 async function getProfile(userId) {
-  const query = `/rest/v1/profiles?select=id,email,credits,plan,plan_test,creem_subscription_id,creem_subscription_id_test,creem_customer_id,creem_credit_account_id,creem_customer_id_test,creem_credit_account_id_test&id=eq.${encodeURIComponent(userId)}&limit=1`;
+  const query = `/rest/v1/profiles?select=id,email,credits,plan,plan_test,creem_subscription_id,creem_subscription_id_test,creem_customer_id,creem_credit_account_id,creem_customer_id_test,creem_credit_account_id_test,creem_pending_replacement,creem_pending_replacement_test&id=eq.${encodeURIComponent(userId)}&limit=1`;
   const response = await supa(query);
   if (!response.ok) throw new Error('Could not read the Supabase profile: ' + await response.text());
   const rows = await response.json();
@@ -218,7 +218,13 @@ async function ensureCreemWallet(user) {
     body: JSON.stringify(profileUpdate)
   });
   if (!update.ok) throw new Error('CREEM wallet was created, but the Supabase profile could not be linked: ' + await update.text());
-  return { customerId, accountId, plan: isTest ? (profile.plan_test || 'free') : (profile.plan || 'free') };
+  const pendingField = isTest ? 'creem_pending_replacement_test' : 'creem_pending_replacement';
+  return {
+    customerId,
+    accountId,
+    plan: isTest ? (profile.plan_test || 'free') : (profile.plan || 'free'),
+    pendingReplacement: profile[pendingField] || null
+  };
 }
 
 async function readCreemBalance(accountId) {
@@ -388,6 +394,11 @@ function getSubscriptionPlanId(subscription) {
   return firstPlanItem?.product_id || null;
 }
 
+function isCreemSubscriptionEnded(subscription) {
+  return ['canceled', 'cancelled', 'expired'].includes(String(subscription?.status || '').toLowerCase())
+    || Boolean(subscription?.canceled_at);
+}
+
 function planPriceCents(plan, units = 1) {
   if (plan === 'custom') return 1000 * units;
   return CREEM_PLAN_MONTHLY_CENTS[plan] || 0;
@@ -451,6 +462,159 @@ async function syncCreemSubscriptionProfile(userId, plan, subscriptionId) {
   if (!response.ok) throw new Error('Could not sync subscription details to profile: ' + await response.text());
 }
 
+function creemPendingReplacementField() {
+  return (process.env.CREEM_API_KEY || '').startsWith('creem_test_')
+    ? 'creem_pending_replacement_test'
+    : 'creem_pending_replacement';
+}
+
+async function savePendingReplacement(userId, pending) {
+  const field = creemPendingReplacementField();
+  const response = await supa(`/rest/v1/profiles?id=eq.${encodeURIComponent(userId)}`, {
+    method: 'PATCH',
+    headers: { Prefer: 'return=minimal' },
+    body: JSON.stringify({ [field]: pending || null })
+  });
+  if (!response.ok) throw new Error('Could not save the pending CREEM plan replacement: ' + await response.text());
+}
+
+async function getProfileByCreemCustomer(customerId) {
+  const isTest = (process.env.CREEM_API_KEY || '').startsWith('creem_test_');
+  const customerField = isTest ? 'creem_customer_id_test' : 'creem_customer_id';
+  const query = `/rest/v1/profiles?select=id,email,creem_customer_id,creem_credit_account_id,creem_customer_id_test,creem_credit_account_id_test,creem_pending_replacement,creem_pending_replacement_test&${customerField}=eq.${encodeURIComponent(customerId)}&limit=1`;
+  const response = await supa(query);
+  if (!response.ok) throw new Error('Could not find the CREEM customer profile: ' + await response.text());
+  return (await response.json())[0] || null;
+}
+
+async function finalizeCreemPlanReplacement(userId) {
+  const profile = await getProfile(userId);
+  if (!profile) throw new Error('Profile missing while finalizing CREEM plan replacement.');
+  const field = creemPendingReplacementField();
+  const pending = profile[field];
+  if (!pending || !pending.requestId || !pending.newSubscriptionId || pending.creditsGranted !== true) return false;
+
+  const products = creemProducts();
+  const expectedProductId = products[pending.targetPlan];
+  if (!expectedProductId || !pending.oldSubscriptionId) throw new Error('Pending plan replacement is missing required subscription details.');
+
+  const isTest = (process.env.CREEM_API_KEY || '').startsWith('creem_test_');
+  const customerField = isTest ? 'creem_customer_id_test' : 'creem_customer_id';
+  const customerId = profile[customerField];
+  if (!customerId) throw new Error('CREEM customer is missing while finalizing plan replacement.');
+
+  // Confirm the paid replacement subscription belongs to this customer and is for the chosen product.
+  const newSubscription = await creemRequest('/v1/subscriptions?subscription_id=' + encodeURIComponent(pending.newSubscriptionId));
+  const newCustomerId = getProductId(newSubscription.customer);
+  const newProductId = getSubscriptionPlanId(newSubscription);
+  if (newCustomerId && newCustomerId !== customerId) throw new Error('The new subscription customer does not match this BOSONBAY account.');
+  if (newProductId !== expectedProductId) throw new Error('The new subscription product does not match the pending plan replacement.');
+  if (!['active', 'trialing'].includes(newSubscription.status)) throw new Error('The new subscription is not active after payment.');
+
+  // Verify the old subscription belongs to the same customer and is one of our configured plans.
+  const oldSubscription = await creemRequest('/v1/subscriptions?subscription_id=' + encodeURIComponent(pending.oldSubscriptionId));
+  const oldCustomerId = getProductId(oldSubscription.customer);
+  const oldProductId = getSubscriptionPlanId(oldSubscription);
+  const validProductIds = new Set(Object.values(products).filter(Boolean));
+  if (oldCustomerId && oldCustomerId !== customerId) throw new Error('The old subscription belongs to a different CREEM customer.');
+  if (!validProductIds.has(oldProductId)) throw new Error('The old subscription is not a recognized BOSONBAY plan.');
+
+  // Immediate cancellation happens only after both the successful subscription payment
+  // and the matching monthly credit grant have been confirmed by CREEM webhooks.
+  if (!isCreemSubscriptionEnded(oldSubscription)) {
+    try {
+      const cancelResult = await creemRequest(`/v1/subscriptions/${encodeURIComponent(pending.oldSubscriptionId)}/cancel`, {
+        method: 'POST',
+        body: JSON.stringify({ mode: 'immediate' })
+      });
+      if (!isCreemSubscriptionEnded(cancelResult)) {
+        const refreshedOld = await creemRequest('/v1/subscriptions?subscription_id=' + encodeURIComponent(pending.oldSubscriptionId));
+        if (!isCreemSubscriptionEnded(refreshedOld)) {
+          throw new Error('CREEM has not yet confirmed that the old subscription was cancelled immediately. A webhook retry will check again.');
+        }
+      }
+    } catch (cancelError) {
+      // Webhooks may be delivered more than once. Treat a concurrent successful cancel as success.
+      const refreshedOld = await creemRequest('/v1/subscriptions?subscription_id=' + encodeURIComponent(pending.oldSubscriptionId));
+      if (!isCreemSubscriptionEnded(refreshedOld)) throw cancelError;
+    }
+  }
+
+  await syncCreemSubscriptionProfile(userId, pending.targetPlan, pending.newSubscriptionId);
+
+  // Clear only the operation we just completed; do not erase a newer replacement request.
+  const latest = await getProfile(userId);
+  if (latest?.[field]?.requestId === pending.requestId) {
+    await savePendingReplacement(userId, null);
+  }
+  console.log('CREEM plan replacement completed:', userId, pending.oldSubscriptionId, '->', pending.newSubscriptionId);
+  return true;
+}
+
+async function recordReplacementSubscriptionPaid(userId, subscription, plan) {
+  const profile = await getProfile(userId);
+  const field = creemPendingReplacementField();
+  const pending = profile?.[field];
+  const metadata = subscription?.metadata || {};
+  if (!pending) return false;
+
+  const isTest = (process.env.CREEM_API_KEY || '').startsWith('creem_test_');
+  const customerField = isTest ? 'creem_customer_id_test' : 'creem_customer_id';
+  const subscriptionCustomerId = getProductId(subscription?.customer);
+  const hasRequestMarker = Boolean(metadata.bosonbay_upgrade_request_id);
+  const hasOldSubscriptionMarker = Boolean(metadata.replaces_subscription_id);
+  const metadataHasReplacementMarker = hasRequestMarker || hasOldSubscriptionMarker;
+  const metadataMarkersAgree = (!hasRequestMarker || metadata.bosonbay_upgrade_request_id === pending.requestId)
+    && (!hasOldSubscriptionMarker || String(metadata.replaces_subscription_id) === String(pending.oldSubscriptionId));
+  const pendingRequestMatches = metadataHasReplacementMarker && metadataMarkersAgree;
+  const subscriptionCreatedAt = Date.parse(subscription?.created_at || '');
+  const replacementCreatedAfterRequest = Number.isFinite(subscriptionCreatedAt)
+    && subscriptionCreatedAt >= Date.parse(pending.createdAt || '');
+  const metadataFallbackMatches = !metadataHasReplacementMarker
+    && subscription.id !== pending.oldSubscriptionId
+    && plan === pending.targetPlan
+    && (!subscriptionCustomerId || subscriptionCustomerId === profile[customerField])
+    && replacementCreatedAfterRequest;
+
+  if (!pendingRequestMatches && !metadataFallbackMatches) return false;
+  if (plan !== pending.targetPlan) throw new Error('The paid replacement subscription does not match the selected target plan.');
+  pending.newSubscriptionId = subscription.id;
+  pending.subscriptionPaidAt = new Date().toISOString();
+  await savePendingReplacement(userId, pending);
+  await finalizeCreemPlanReplacement(userId);
+  return true;
+}
+
+async function recordReplacementCreditGrant(grant) {
+  const customerId = grant?.customer_id;
+  if (!customerId) return false;
+  const profile = await getProfileByCreemCustomer(customerId);
+  if (!profile) return false;
+  const field = creemPendingReplacementField();
+  const pending = profile[field];
+  if (!pending) return false;
+
+  const isTest = (process.env.CREEM_API_KEY || '').startsWith('creem_test_');
+  const accountField = isTest ? 'creem_credit_account_id_test' : 'creem_credit_account_id';
+  if (grant.account_id !== profile[accountField]) return false;
+  if (String(grant.unit_label || '').toLowerCase() !== 'credits') return false;
+  if (Number(grant.amount_minor_units) !== Number(pending.expectedCredits)) return false;
+
+  const grantTime = Date.parse(grant.occurred_at || '');
+  const requestTime = Date.parse(pending.createdAt || '');
+  if (Number.isFinite(grantTime) && Number.isFinite(requestTime) && grantTime < requestTime) return false;
+
+  if (pending.creditsGranted !== true) {
+    pending.creditsGranted = true;
+    pending.creditGrantId = grant.id || null;
+    pending.creditGrantedAt = grant.occurred_at || new Date().toISOString();
+    await savePendingReplacement(profile.id, pending);
+  }
+  // Retry finalization on duplicate credits.granted deliveries if a prior cancellation call failed.
+  await finalizeCreemPlanReplacement(profile.id);
+  return true;
+}
+
 async function getUser(req) {
   const auth = req.headers.authorization || '';
   if (!auth.startsWith('Bearer ')) return null;
@@ -484,12 +648,16 @@ app.post('/webhooks/creem', express.raw({ type: 'application/json' }), async (re
     const isSubscriptionPaid = event.eventType === 'subscription.paid';
     const isSubscriptionUpdate = event.eventType === 'subscription.update';
     const isCheckoutCompleted = event.eventType === 'checkout.completed';
+    const isCreditsGranted = event.eventType === 'credits.granted';
 
-    // A plan change on an AI-generation-credit product is accepted only with
-    // proration-none. Creem says the new plan takes effect at the next renewal.
-    // Therefore subscription.update can represent the scheduled change: do NOT
-    // switch the app's active plan on this event. The subsequent subscription.paid
-    // event at renewal is the authoritative point to sync the newly active plan.
+    if (isCreditsGranted) {
+      const completed = await recordReplacementCreditGrant(event.object || {});
+      return res.status(200).send(completed ? 'replacement credit grant confirmed' : 'credit grant acknowledged');
+    }
+
+    // Legacy scheduled subscription.update events are acknowledged only. The new
+    // replacement-checkout flow finalizes only after subscription.paid and the
+    // matching credits.granted event have both been confirmed.
     if (isSubscriptionUpdate) {
       return res.status(200).send('subscription update acknowledged; active plan remains until paid renewal');
     }
@@ -500,11 +668,25 @@ app.post('/webhooks/creem', express.raw({ type: 'application/json' }), async (re
       const plan = Object.keys(creemProducts()).find(name => productId && creemProducts()[name] === productId);
       const userId = await resolveSubscriptionUserId(subscription);
       if (!userId) throw new Error('Could not match subscription event to a BOSONBAY user.');
-      if (plan) await syncCreemSubscriptionProfile(userId, plan, subscription.id);
+      const isReplacementPayment = plan
+        ? await recordReplacementSubscriptionPaid(userId, subscription, plan)
+        : false;
+      if (plan && !isReplacementPayment) {
+        const profile = await getProfile(userId);
+        const pending = profile?.[creemPendingReplacementField()];
+        // Do not let an old-plan renewal overwrite the profile while a replacement is pending.
+        // Any other paid subscription during that pending operation must match the replacement
+        // metadata; otherwise fail closed and let CREEM retry rather than silently creating a
+        // second active subscription in the app's records.
+        if (pending && subscription.id !== pending.oldSubscriptionId) {
+          throw new Error('A paid subscription arrived during a pending plan replacement but could not be matched to that replacement request.');
+        }
+        if (!pending) await syncCreemSubscriptionProfile(userId, plan, subscription.id);
+      }
 
       // Test Mode only updates isolated test-plan fields. It never touches live plans,
       // live payment records, or referral rewards in the shared Supabase project.
-      if (isTest) return res.status(200).send('test subscription paid and synced');
+      if (isTest) return res.status(200).send(isReplacementPayment ? 'test plan replacement processed' : 'test subscription paid and synced');
 
       const paymentId = subscription.last_transaction_id || subscription.last_transaction?.id || event.id;
       if (paymentId) await recordCreemPaidCustomer(userId, paymentId);
@@ -755,26 +937,17 @@ app.post('/api/checkout', async (req, res) => {
         });
       }
 
-      // Retrieve the authoritative subscription object and update its existing item.
+      // Retrieve the current subscription and identify its BOSONBAY product safely.
       const subscription = await creemRequest('/v1/subscriptions?subscription_id=' + encodeURIComponent(current.id));
-      const validProductIds = new Set(Object.values(products).filter(Boolean));
-      const planItems = (subscription.items || []).filter(item => validProductIds.has(item.product_id));
-      if (planItems.length !== 1) {
-        return res.status(409).json({
-          error: 'We could not safely identify exactly one BOSONBAY plan item on your subscription. Contact support; no new subscription was created.'
-        });
-      }
-
-      const item = planItems[0];
-      const currentPlan = Object.keys(products).find(name => products[name] === item.product_id);
+      const currentProductId = getSubscriptionPlanId(subscription);
+      const currentPlan = Object.keys(products).find(name => products[name] === currentProductId);
       if (!currentPlan) {
         return res.status(409).json({
           error: 'Your current BOSONBAY plan could not be identified safely. No subscription changes were made.'
         });
       }
-      const currentUnits = currentPlan === 'custom' ? Math.max(1, Number(item.units) || 1) : 1;
 
-      if (item.product_id === productId && currentUnits === targetUnits) {
+      if (currentProductId === productId) {
         return res.json({
           updated: false,
           unchanged: true,
@@ -782,31 +955,71 @@ app.post('/api/checkout', async (req, res) => {
         });
       }
 
-      // CREEM has a dedicated endpoint for changing the subscription's product.
-      // POST /v1/subscriptions/{id} with an items[].product_id field is the
-      // quantity/item-update API and is not the product-upgrade API.
-      // Use /upgrade for Pro <-> Pro Max <-> Ultra and for leaving Custom.
-      // Creem requires proration-none for products that grant moderated
-      // AI-generation credits. The new plan takes effect at the next renewal.
-      const updateBehavior = 'proration-none';
-      await creemRequest(`/v1/subscriptions/${encodeURIComponent(subscription.id)}/upgrade`, {
-        method: 'POST',
-        body: JSON.stringify({
-          product_id: productId,
-          update_behavior: updateBehavior
-        })
-      });
+      const pendingField = creemPendingReplacementField();
+      const profile = await getProfile(user.id);
+      const existingPending = profile?.[pendingField] || null;
+      if (existingPending) {
+        // Never discard a pending replacement automatically: its checkout may still be paid,
+        // or a successful payment may be waiting for a webhook retry.
+        return res.status(409).json({
+          error: 'A plan change is already being processed for this account. Complete the pending checkout, or contact BOSONBAY support if you abandoned it.'
+        });
+      }
 
-      // Do not change the active plan in Supabase here. Creem applies this
-      // credit-product plan change at the next renewal. subscription.paid will
-      // sync the new plan when that renewal succeeds.
+      const requestId = `bosonbay_replace_${user.id}_${crypto.randomUUID()}`;
+      const pendingReplacement = {
+        requestId,
+        oldSubscriptionId: current.id,
+        oldPlan: currentPlan,
+        targetPlan: plan,
+        expectedCredits: PLANS[plan].credits,
+        createdAt: new Date().toISOString(),
+        newSubscriptionId: null,
+        creditsGranted: false,
+        creditGrantId: null
+      };
+      await savePendingReplacement(user.id, pendingReplacement);
+
+      const replacementCheckoutBody = {
+        product_id: productId,
+        customer: { id: wallet.customerId },
+        success_url: (process.env.APP_URL || 'https://www.bosonbay.site').replace(/\/+$/, '') + '/index.html',
+        request_id: requestId,
+        metadata: {
+          user_id: user.id,
+          plan,
+          bosonbay_upgrade_request_id: requestId,
+          replaces_subscription_id: current.id
+        }
+      };
+
+      let replacementCheckout;
+      try {
+        replacementCheckout = await creemRequest('/v1/checkouts', {
+          method: 'POST',
+          body: JSON.stringify(replacementCheckoutBody)
+        });
+      } catch (checkoutError) {
+        // A network/5xx failure may occur after CREEM created the checkout. Keep the
+        // pending marker in that ambiguous case so a late payment cannot leave two plans.
+        if (checkoutError instanceof CreemApiError && checkoutError.status >= 400 && checkoutError.status < 500) {
+          await savePendingReplacement(user.id, null);
+        } else {
+          console.error('Replacement checkout outcome is uncertain; pending marker retained for safety:', requestId);
+        }
+        throw checkoutError;
+      }
+      if (!replacementCheckout.checkout_url) {
+        console.error('CREEM replacement checkout response missing checkout_url; pending marker retained:', replacementCheckout);
+        return res.status(502).json({ error: 'CREEM did not return a checkout URL. The pending plan change has been retained for safety; contact support before trying again.' });
+      }
+
       const targetPlanLabel = plan === 'promax' ? 'Pro Max' : plan[0].toUpperCase() + plan.slice(1);
       return res.json({
-        updated: true,
-        scheduled: true,
-        message: `${targetPlanLabel} is scheduled for your next billing renewal. Your current plan remains active until then, and there is no immediate prorated charge.`,
-        plan,
-        updateBehavior
+        url: replacementCheckout.checkout_url,
+        created: true,
+        replacement: true,
+        message: `Complete payment for ${targetPlanLabel}. Your existing plan stays active until the new payment and credit grant are confirmed. Then the old subscription will be cancelled immediately. Your unused credits will carry over.`
       });
     }
 
