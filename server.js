@@ -560,9 +560,51 @@ app.get('/api/credits', async (req, res) => {
   try {
     const user = await getUser(req);
     if (!user) return res.status(401).json({ error: 'Please log in' });
+
     const wallet = await ensureCreemWallet(user);
     const credits = await readCreemBalance(wallet.accountId);
-    res.json({ credits, plan: wallet.plan });
+
+    // The profile plan can lag behind a scheduled Creem plan change because
+    // subscription.update is intentionally not treated as a paid renewal.
+    // Resolve the current plan from Creem's subscription record instead of
+    // showing a stale cached value such as "free" in the account header.
+    let plan = wallet.plan || 'free';
+    let planSource = 'profile-fallback';
+    try {
+      const subscriptions = await listCustomerPlanSubscriptions(wallet.customerId);
+      const runningSubscriptions = subscriptions.filter(subscription =>
+        CREEM_RUNNING_SUBSCRIPTION_STATUSES.has(subscription.status)
+      );
+
+      if (runningSubscriptions.length === 1) {
+        const currentSubscription = runningSubscriptions[0];
+        const currentProductId = getSubscriptionPlanId(currentSubscription);
+        const matchedPlan = Object.entries(creemProducts()).find(([, id]) => id && id === currentProductId);
+
+        if (matchedPlan) {
+          plan = matchedPlan[0];
+          planSource = 'creem-subscription';
+
+          // Keep the mode-specific cached profile field in sync as a convenience
+          // for other screens. The Creem subscription remains the source of truth.
+          try {
+            await syncCreemSubscriptionProfile(user.id, plan, currentSubscription.id);
+          } catch (syncError) {
+            console.error('Could not refresh cached subscription plan:', syncError.message);
+          }
+        }
+      } else if (runningSubscriptions.length > 1) {
+        // Do not guess a plan if duplicate live subscriptions exist.
+        console.error('Multiple active BOSONBAY subscriptions found for Creem customer:', wallet.customerId);
+        planSource = 'multiple-subscriptions';
+      }
+    } catch (planError) {
+      // Keep the wallet visible even if Creem's subscription listing is
+      // temporarily unavailable; log this so the stale plan can be diagnosed.
+      console.error('Could not resolve current Creem subscription plan:', planError.message);
+    }
+
+    res.json({ credits, plan, planSource });
   } catch (error) {
     console.error('Wallet balance error:', error.message);
     res.status(503).json({ error: 'Could not load your CREEM credit balance. Please refresh.' });
