@@ -141,6 +141,7 @@
   #accountBtn{padding:10px 18px;border-radius:99px;border:1px solid var(--border-strong);background:var(--surface);color:var(--text);font-size:13px;font-weight:600;cursor:pointer;max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .pricingBtn{padding:10px 18px;border-radius:99px;background:var(--grad);color:#fff;font-size:13px;font-weight:700;text-decoration:none;box-shadow:0 8px 24px rgba(190,40,160,.35)}
   .creditsPill{padding:10px 18px;border-radius:99px;border:1px solid rgba(196,181,253,.45);background:rgba(124,58,237,.18);color:#e9d5ff;font-size:13px;font-weight:800;white-space:nowrap}
+  .planPill{display:inline-flex;align-items:center;justify-content:center;max-width:132px;padding:10px 13px;border-radius:99px;border:1px solid var(--accent-border);background:var(--accent-soft);color:var(--text);font-size:12px;font-weight:850;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .accentDot{width:22px;height:22px;border-radius:50%;border:2px solid rgba(255,255,255,.35);cursor:pointer;padding:0}
   .accentDot:hover{transform:scale(1.2)}
   main{position:relative;z-index:2;max-width:920px;margin:0 auto;padding:34px 20px 70px;text-align:center}
@@ -714,6 +715,7 @@
   .va-nav-item.va-community-toggle:hover {background:rgba(255,255,255,.055);}
   .va-nav-actions {display:flex;align-items:center;justify-content:flex-end;gap:8px;flex-wrap:nowrap;min-width:0;}
   .va-nav-actions .creditsPill {padding:8px 11px;font-size:11px;}
+  .va-nav-actions .planPill {padding:7px 9px;font-size:11px;max-width:112px;}
   .va-nav-actions .pricingBtn {padding:10px 14px;white-space:nowrap;font-size:12px;}
   .va-nav-actions #accountBtn {padding:10px 14px;font-size:12px;}
   /* The More menu contains the persistent site-wide theme picker. */
@@ -771,6 +773,7 @@
     .va-brand span:last-child {font-size:18px;}
     .va-nav-actions {gap:5px;}
     .va-nav-actions .creditsPill,.va-nav-actions #inviteBtn {display:none!important;}
+    .va-nav-actions .planPill {display:inline-flex!important;max-width:76px;padding:6px 7px;font-size:10px;}
     .va-more-menu {display:block!important;}
     .va-more-popover {width:min(276px,calc(100vw - 20px));right:0;}
     .va-nav-actions .va-pricing-link {padding:9px 10px;font-size:11px;}
@@ -801,6 +804,7 @@
 
   <div class="headRight va-nav-actions">
     
+    <div class="planPill hidden" id="planPill" aria-label="Current subscription plan">⭐ Plan</div>
     <div class="creditsPill hidden" id="creditsPill">💎 … credits</div>
     <button class="pricingBtn hidden" id="inviteBtn" style="border:none;cursor:pointer" title="Get 50 credits when a friend you invite subscribes">🎁 Invite</button>
     <details class="va-more-menu">
@@ -1721,13 +1725,30 @@
       const credits = Number(data.credits);
       if (!Number.isFinite(credits) || credits < 0) throw new Error('CREEM returned an invalid balance.');
       window.myCredits = credits;
-      window.myPlan = data.plan || 'free';
+      const planKey = String(data.plan || 'free').trim().toLowerCase();
+      const planNames = { free: 'Free', pro: 'Pro', promax: 'Pro Max', ultra: 'Ultra', custom: 'Custom' };
+      const planName = planNames[planKey] || 'Free';
+      window.myPlan = planKey;
+      window.myPlanLabel = planName;
+      const planPill = $('planPill');
+      if (planPill) {
+        planPill.textContent = '⭐ ' + planName;
+        planPill.title = planName + ' is your current active plan';
+        planPill.setAttribute('aria-label', 'Current plan: ' + planName);
+        planPill.classList.remove('hidden');
+      }
       pill.textContent = '💎 ' + credits.toLocaleString() + ' credits';
-      pill.title = 'Plan: ' + window.myPlan + ' · Balance provided by CREEM';
+      pill.title = 'Credit balance provided by CREEM';
     } catch (error) {
       console.error('Could not load CREEM credits:', error);
       pill.textContent = '💎 Balance unavailable';
       pill.title = 'Could not reach your CREEM wallet. Refresh to try again.';
+      const planPill = $('planPill');
+      if (planPill) {
+        planPill.textContent = '⭐ Plan unavailable';
+        planPill.title = 'Could not load your current plan. Refresh to try again.';
+        planPill.classList.remove('hidden');
+      }
     }
   }
   buildShowcase();
