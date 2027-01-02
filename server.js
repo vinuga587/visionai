@@ -946,56 +946,114 @@ app.post('/webhooks/creem', express.raw({ type: 'application/json' }), async (re
 
 app.use(express.json({ limit: '25mb' }));
 
-const ONE_TIME_CREDIT_PACKS = Object.freeze({
-  pack500: { credits: 500, price: 500, label: 'Starter', name: '500 Credits' },
-  pack1000: { credits: 1000, price: 1000, label: 'Creator', name: '1,000 Credits' },
-  pack3000: { credits: 3000, price: 3000, label: 'Studio', name: '3,000 Credits' },
-  pack7000: { credits: 7000, price: 7000, label: 'Power', name: '7,000 Credits' }
+const LEGACY_ONE_TIME_CREDIT_PACKS = Object.freeze({
+  pack500: 500,
+  pack1000: 1000,
+  pack3000: 3000,
+  pack7000: 7000
 });
+const TOPUP_MIN_CREDITS = 100;
+const TOPUP_MAX_CREDITS = 100000;
+const TOPUP_STEP_CREDITS = 100;
+const TOPUP_PRICE_CENTS_PER_100_CREDITS = 150; // $1.50 per 100 credits.
 const oneTimeProductCache = new Map();
 
-async function ensureOneTimeCreditProduct(packKey) {
-  const pack = ONE_TIME_CREDIT_PACKS[packKey];
-  if (!pack) throw new Error('Unknown credit package.');
-  const cacheKey = `${creemBaseUrl()}:${packKey}`;
+function getTopupDetails(inputCredits) {
+  const credits = Number(inputCredits);
+  if (!Number.isSafeInteger(credits)
+    || credits < TOPUP_MIN_CREDITS
+    || credits > TOPUP_MAX_CREDITS
+    || credits % TOPUP_STEP_CREDITS !== 0) {
+    const error = new Error('Choose between 100 and 100,000 credits in steps of 100.');
+    error.status = 400;
+    throw error;
+  }
+
+  const priceCents = (credits / 100) * TOPUP_PRICE_CENTS_PER_100_CREDITS;
+  return {
+    credits,
+    priceCents,
+    priceUsd: priceCents / 100,
+    externalId: `bosonbay-credit-topup-${credits}-v1`
+  };
+}
+
+async function findOneTimeCreditProductByExternalId(externalId) {
+  // Product external_id is unique per Creem store. Search existing products first
+  // so a server restart or a repeated slider amount never creates duplicate products.
+  for (let page = 1; page <= 50; page += 1) {
+    const result = await creemRequest('/v1/products/search?' + new URLSearchParams({
+      page_number: String(page),
+      page_size: '100'
+    }).toString());
+    const items = Array.isArray(result.items) ? result.items : [];
+    const found = items.find(item => item.external_id === externalId);
+    if (found) return found;
+    const totalPages = Number(result.pagination?.total_pages || 1);
+    if (page >= totalPages || items.length === 0) break;
+  }
+  return null;
+}
+
+async function ensureOneTimeCreditProduct(inputCredits) {
+  const pack = getTopupDetails(inputCredits);
+  const cacheKey = `${creemBaseUrl()}:${pack.credits}`;
   if (oneTimeProductCache.has(cacheKey)) return oneTimeProductCache.get(cacheKey);
 
-  const product = await creemRequest('/v1/products', {
-    method: 'POST',
-    body: JSON.stringify({
-      external_id: `bosonbay-credit-pack-${pack.credits}-v1`,
-      name: `BOSONBAY ${pack.credits.toLocaleString('en-US')} Credits`,
-      description: `A one-time purchase of ${pack.credits.toLocaleString('en-US')} BOSONBAY generation credits. Credits do not expire and remain in the wallet after subscription cancellation.`,
-      price: pack.price,
-      currency: 'USD',
-      billing_type: 'onetime',
-      tax_category: 'saas',
-      features: [{
-        type: 'customerCredits',
-        description: `${pack.credits.toLocaleString('en-US')} BOSONBAY generation credits`,
-        customer_credits: {
-          amount: String(pack.credits),
-          unit_label: 'credits',
-          requires_moderation: true,
-          resets_each_period: false
-        }
-      }]
-    })
-  });
-  const productId = getProductId(product);
-  if (!productId) throw new Error('CREEM did not return a product ID for the credit package.');
+  let product = await findOneTimeCreditProductByExternalId(pack.externalId);
+  if (!product) {
+    try {
+      product = await creemRequest('/v1/products', {
+        method: 'POST',
+        body: JSON.stringify({
+          external_id: pack.externalId,
+          name: `BOSONBAY ${pack.credits.toLocaleString('en-US')} Credits`,
+          description: `A one-time purchase of ${pack.credits.toLocaleString('en-US')} BOSONBAY generation credits for $${pack.priceUsd.toFixed(2)}. Credits do not expire and remain in the wallet after subscription cancellation.`,
+          price: pack.priceCents,
+          currency: 'USD',
+          billing_type: 'onetime',
+          tax_category: 'saas',
+          features: [{
+            type: 'customerCredits',
+            description: `${pack.credits.toLocaleString('en-US')} BOSONBAY generation credits`,
+            customer_credits: {
+              amount: String(pack.credits),
+              unit_label: 'credits',
+              requires_moderation: true,
+              resets_each_period: false
+            }
+          }]
+        })
+      });
+    } catch (createError) {
+      // A concurrent request may have created the same external_id after our search.
+      // Re-read the catalogue before surfacing the create error.
+      const concurrentProduct = await findOneTimeCreditProductByExternalId(pack.externalId);
+      if (!concurrentProduct) throw createError;
+      product = concurrentProduct;
+    }
+  }
 
-  // Fail closed: never send a customer to checkout unless the product really has
-  // the expected one-time price and moderated, non-expiring credit grant.
+  const productId = getProductId(product);
+  if (!productId) throw new Error('CREEM did not return a product ID for the credit top-up.');
+
+  // Retrieve the product by its ID and verify every billing and credit feature before checkout.
   const verified = await creemRequest(`/v1/products/${encodeURIComponent(productId)}`);
   const feature = (verified.features || product.features || []).find(item => item.type === 'customerCredits');
   const creditFeature = feature?.customer_credits || feature?.credits || null;
   const correctAmount = Number(creditFeature?.amount) === pack.credits;
-  const correctPrice = Number(verified.price ?? product.price) === pack.price;
+  const correctPrice = Number(verified.price ?? product.price) === pack.priceCents;
   const correctBilling = String(verified.billing_type ?? product.billing_type).toLowerCase() === 'onetime';
-  if (!correctAmount || !correctPrice || !correctBilling || creditFeature?.requires_moderation !== true || creditFeature?.resets_each_period !== false || creditFeature?.bucket_name) {
-    throw new Error(`CREEM credit package ${pack.credits} failed its safety verification. No checkout was created.`);
+  const correctExternalId = String(verified.external_id ?? product.external_id) === pack.externalId;
+  const correctCurrency = String(verified.currency ?? product.currency).toUpperCase() === 'USD';
+  if (!correctAmount || !correctPrice || !correctBilling || !correctExternalId || !correctCurrency
+    || creditFeature?.unit_label !== 'credits'
+    || creditFeature?.requires_moderation !== true
+    || creditFeature?.resets_each_period !== false
+    || creditFeature?.bucket_name) {
+    throw new Error(`CREEM credit top-up ${pack.credits} failed its safety verification. No checkout was created.`);
   }
+
   oneTimeProductCache.set(cacheKey, productId);
   return productId;
 }
@@ -1207,17 +1265,29 @@ app.post('/api/account/resume', async (req, res) => {
   }
 });
 
-// One-time top-ups use fixed, server-controlled products. Creem automatically
-// grants the credits into the customer's moderated generation wallet on payment.
+// One-time top-ups accept 100–100,000 credits in 100-credit steps.
+// The server validates the amount and computes the price; the browser cannot set either.
+// CREEM automatically grants the verified product's credits to the customer's generation wallet.
 app.post('/api/credits/topup-checkout', async (req, res) => {
   try {
     const user = await getUser(req);
     if (!user) return res.status(401).json({ error: 'Please log in' });
-    const packKey = String(req.body?.pack || '');
-    const pack = ONE_TIME_CREDIT_PACKS[packKey];
-    if (!pack) return res.status(400).json({ error: 'Choose a valid credit package.' });
+
+    let requestedCredits = req.body?.credits;
+    if (requestedCredits === undefined || requestedCredits === null || requestedCredits === '') {
+      const legacyPackKey = String(req.body?.pack || '');
+      requestedCredits = LEGACY_ONE_TIME_CREDIT_PACKS[legacyPackKey];
+    }
+
+    let pack;
+    try {
+      pack = getTopupDetails(requestedCredits);
+    } catch (validationError) {
+      return res.status(validationError.status || 400).json({ error: validationError.message });
+    }
+
     const wallet = await ensureCreemWallet(user);
-    const productId = await ensureOneTimeCreditProduct(packKey);
+    const productId = await ensureOneTimeCreditProduct(pack.credits);
     const baseUrl = (process.env.APP_URL || 'https://www.bosonbay.site').replace(/\/+$/, '');
     const checkout = await creemRequest('/v1/checkouts', {
       method: 'POST',
@@ -1226,14 +1296,23 @@ app.post('/api/credits/topup-checkout', async (req, res) => {
         customer: { id: wallet.customerId },
         success_url: `${baseUrl}/account.html?topup=success`,
         request_id: `bosonbay_topup_${user.id}_${pack.credits}_${crypto.randomUUID()}`,
-        metadata: { user_id: user.id, purchase_type: 'credit_topup', credits: String(pack.credits), pack: packKey }
+        metadata: {
+          user_id: user.id,
+          purchase_type: 'credit_topup',
+          credits: String(pack.credits),
+          amount_usd: pack.priceUsd.toFixed(2),
+          external_product_id: pack.externalId
+        }
       })
     });
-    if (!checkout.checkout_url || !/^https:\/\//i.test(checkout.checkout_url)) throw new Error('CREEM did not return a valid checkout URL.');
-    res.json({ url: checkout.checkout_url, credits: pack.credits, price: pack.price / 100 });
+    if (!checkout.checkout_url || !/^https:\/\//i.test(checkout.checkout_url)) {
+      throw new Error('CREEM did not return a valid credit top-up checkout URL.');
+    }
+    res.json({ url: checkout.checkout_url, credits: pack.credits, price: pack.priceUsd });
   } catch (error) {
     console.error('One-time credit checkout error:', error.message);
-    res.status(503).json({ error: 'Could not start the credit purchase. No charge was made. Please try again.' });
+    const status = error.status && error.status >= 400 && error.status < 500 ? error.status : 503;
+    res.status(status).json({ error: status === 400 ? error.message : 'Could not start the credit purchase. No charge was made. Please try again.' });
   }
 });
 

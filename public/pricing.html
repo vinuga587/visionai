@@ -23,7 +23,15 @@ h1 span { background:linear-gradient(90deg,#a78bfa,#ec4899,#60a5fa); -webkit-bac
 .plans { display:grid; grid-template-columns:repeat(auto-fit,minmax(250px,1fr)); gap:20px; text-align:left; }
 .card { position:relative; background:rgba(20,20,32,.72); backdrop-filter:blur(20px); border:1px solid rgba(255,255,255,.09); border-radius:26px; padding:30px; }
 .card.popular { border:1px solid #db2777; box-shadow:0 0 60px rgba(219,39,119,.25); }
-.card.custom { border:1px solid #7c3aed; box-shadow:0 0 60px rgba(124,58,237,.25); }
+.card.custom, .card.topup { border:1px solid #7c3aed; box-shadow:0 0 60px rgba(124,58,237,.25); }
+.topup .topup-current { display:flex; align-items:baseline; justify-content:space-between; gap:12px; margin-top:20px; color:#fff; font-weight:800; }
+.topup .topup-current strong { font-size:24px; color:#e9d5ff; }
+.topup .topup-current span { color:#a5a5c0; font-size:12px; }
+.topup .rate { color:#a5a5c0; font-size:12px; margin-top:8px; }
+.topup .subBtn { width:100%; border:0; background:linear-gradient(135deg,#7c3aed,#db2777); box-shadow:0 12px 32px rgba(190,40,160,.35); }
+.topup .subBtn:disabled { opacity:.6; cursor:wait; transform:none; }
+#topupStatus { min-height:18px; margin-top:12px; color:#c4b5fd; font-size:12px; line-height:1.5; }
+.topup input[type=range] { margin-top:24px; }
 .tag { position:absolute; top:-14px; right:22px; padding:6px 14px; border-radius:99px; background:linear-gradient(135deg,#7c3aed,#db2777); font-size:12px; font-weight:800; }
 .plan { font-size:20px; font-weight:800; }
 .credits { color:#c4b5fd; font-size:14px; font-weight:700; margin-top:4px; }
@@ -55,9 +63,9 @@ input[type=range]::-moz-range-thumb { width:16px; height:16px; border-radius:50%
 <main>
   <div class="badge">🚀 LAUNCH PRICE</div>
   <h1>Pick your <span>power.</span></h1>
-  <p class="sub">Credits for AI images, edits, video and speech, renewed every month. Cancel anytime.</p>
+  <p class="sub">Choose a monthly plan or buy extra credits with a one-time payment. Cancel subscriptions anytime.</p>
 
-  <div style="display:inline-block;margin:-24px 0 40px;padding:12px 24px;border-radius:99px;border:1px solid rgba(196,181,253,.4);background:rgba(124,58,237,.18);font-size:18px;font-weight:800">💎 $1 = 100 credits</div>
+  <div style="display:inline-block;margin:-24px 0 40px;padding:12px 24px;border-radius:99px;border:1px solid rgba(196,181,253,.4);background:rgba(124,58,237,.18);font-size:15px;font-weight:800">💎 Monthly plan credits + flexible one-time top-ups at $1.50 per 100 credits</div>
 
   <div class="plans">
     <div class="card">
@@ -100,25 +108,29 @@ input[type=range]::-moz-range-thumb { width:16px; height:16px; border-radius:50%
       <a class="subBtn" id="btn-ultra" href="#">Subscribe to Ultra</a>
     </div>
 
-    <div class="card custom">
-      <div class="tag">🎚️ YOU CHOOSE</div>
-      <div class="plan">Custom</div>
-      <div class="credits" id="customCredits">💎 10,000 credits / month</div>
-      <div class="price" style="margin-top:22px" id="customPrice">$100<span>/month</span></div>
-      <input type="range" id="customSlider" min="10" max="100" step="1" value="10" oninput="updateCustom()">
-      <div class="sliderLabels"><span>10k</span><span>100k</span></div>
+    <div class="card topup">
+      <div class="tag">💎 ONE-TIME TOP-UP</div>
+      <div class="plan">Buy Extra Credits</div>
+      <div class="credits">A one-time payment · Never recurring</div>
+      <div class="price" style="margin-top:22px" id="topupPrice">$1.50<span> one-time</span></div>
+      <div class="topup-current"><strong id="topupCredits">100 credits</strong><span>Choose your amount</span></div>
+      <input type="range" id="topupSlider" min="100" max="100000" step="100" value="100" aria-label="Choose how many credits to buy">
+      <div class="sliderLabels"><span>100 credits</span><span>100,000 credits</span></div>
+      <p class="rate">$1.50 per 100 credits. Your selected credits are added to your existing wallet.</p>
       <ul>
-        <li>✅ AI images from 1 credit</li>
-        <li>✅ AI edits, 5 credits each</li>
-        <li>🎬 LTX, Kling, Wan and Veo video</li>
-        <li id="customVideos">✅ Up to 400 LTX videos</li>
+        <li>✅ One-time payment, never a subscription</li>
+        <li>✅ Credits do not expire</li>
+        <li>✅ Keep unused credits after cancelling a plan</li>
+        <li>✅ Added to your current BOSONBAY wallet</li>
       </ul>
-      <a class="subBtn" id="btn-custom" href="#">Subscribe to Custom</a>
+      <button class="subBtn" id="btn-buy-credits" type="button">Buy 100 credits</button>
+      <p id="topupStatus" role="status" aria-live="polite"></p>
     </div>
   </div>
 
   <p class="note">
-    Credits renew every month on your billing date and do not roll over.<br>
+    Monthly plan allowances are added on renewal. Unused credits carry forward.<br>
+    One-time top-up credits never expire and remain in your wallet after subscription cancellation.<br>
     Payments are processed securely by Creem.<br>
     Questions? bosonbay@gmail.com
   </p>
@@ -141,105 +153,130 @@ input[type=range]::-moz-range-thumb { width:16px; height:16px; border-radius:50%
   const PLAN_BY_BTN = {
     'btn-pro': 'pro',
     'btn-promax': 'promax',
-    'btn-ultra': 'ultra',
-    'btn-custom': 'custom'
+    'btn-ultra': 'ultra'
   };
 
-  function updateCustom() {
-    const k = Number(document.getElementById('customSlider').value);
-    document.getElementById('customCredits').textContent = '💎 ' + (k * 1000).toLocaleString() + ' credits / month';
-    document.getElementById('customPrice').innerHTML = '$' + (k * 10) + '<span>/month</span>';
-    document.getElementById('customVideos').textContent = '✅ Up to ' + (k * 40) + ' LTX videos';
-  }
-  updateCustom();
+  const TOPUP_MIN = 100;
+  const TOPUP_MAX = 100000;
+  const TOPUP_STEP = 100;
+  const TOPUP_PRICE_PER_100 = 1.50;
+  let planBusy = false;
+  let topupBusy = false;
 
-  let busy = false;
+  function money(value) {
+    return new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(value);
+  }
+
+  function getTopupCredits() {
+    return Number(document.getElementById('topupSlider').value);
+  }
+
+  function getTopupPrice(credits) {
+    return (credits / 100) * TOPUP_PRICE_PER_100;
+  }
+
+  function updateTopup() {
+    const credits = getTopupCredits();
+    const price = getTopupPrice(credits);
+    document.getElementById('topupCredits').textContent = credits.toLocaleString('en-US') + ' credits';
+    document.getElementById('topupPrice').innerHTML = money(price) + '<span> one-time</span>';
+    document.getElementById('btn-buy-credits').textContent = 'Buy ' + credits.toLocaleString('en-US') + ' credits';
+    document.getElementById('topupStatus').textContent = '';
+  }
+
+  document.getElementById('topupSlider').addEventListener('input', updateTopup);
+  updateTopup();
+
+  async function getAccessToken() {
+    const { data, error } = await sb.auth.getSession();
+    if (error) throw new Error('Could not verify your login. Please sign in again.');
+    const token = data?.session?.access_token;
+    if (!token) {
+      location.href = '/login.html';
+      return null;
+    }
+    return token;
+  }
 
   Object.keys(PLAN_BY_BTN).forEach(id => {
     const btn = document.getElementById(id);
-
     btn.addEventListener('click', async e => {
       e.preventDefault();
-
-      if (busy) return;
-
-      busy = true;
+      if (planBusy) return;
+      planBusy = true;
       const label = btn.textContent;
-      btn.textContent = 'Updating plan or opening checkout...';
+      btn.textContent = 'Opening secure checkout...';
       btn.setAttribute('aria-busy', 'true');
-
       try {
-        const { data, error: sessionError } = await sb.auth.getSession();
-
-        if (sessionError) {
-          throw new Error('Could not verify your login. Please sign in again.');
-        }
-
-        if (!data?.session?.access_token) {
-          location.href = '/login.html';
-          return;
-        }
-
-        const requestBody = {
-          plan: PLAN_BY_BTN[id]
-        };
-
-        if (PLAN_BY_BTN[id] === 'custom') {
-          requestBody.units = Number(document.getElementById('customSlider').value);
-        }
-
+        const token = await getAccessToken();
+        if (!token) return;
         const res = await fetch('/api/checkout', {
           method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'Authorization': 'Bearer ' + data.session.access_token
-          },
-          body: JSON.stringify(requestBody)
+          headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+          body: JSON.stringify({ plan: PLAN_BY_BTN[id] })
         });
-
         let out;
-
-        try {
-          out = await res.json();
-        } catch {
-          throw new Error('The server returned an unreadable response. Please try again.');
-        }
-
-        if (!res.ok) {
-          throw new Error(out.error || `Request failed (${res.status}).`);
-        }
-
-        // No existing subscription: open the normal Creem checkout.
-        if (out.url) {
-          location.href = out.url;
-          return;
-        }
-
-        // Existing subscription: the server updated the same subscription.
+        try { out = await res.json(); }
+        catch { throw new Error('The server returned an unreadable response. Please try again.'); }
+        if (!res.ok) throw new Error(out.error || `Request failed (${res.status}).`);
+        if (out.url) { location.href = out.url; return; }
         if (out.updated) {
           alert(out.message || 'Your subscription has been updated.');
           location.href = '/index.html?subscription_updated=1';
           return;
         }
-
-        // The user selected the plan they already have.
-        if (out.unchanged) {
-          alert(out.message || 'You are already on this plan.');
-          return;
-        }
-
+        if (out.unchanged) { alert(out.message || 'You are already on this plan.'); return; }
         throw new Error('Unexpected checkout response. Please try again.');
-
       } catch (err) {
-        console.error('Checkout error:', err);
+        console.error('Subscription checkout error:', err);
         alert(err?.message || 'Could not open checkout. Please try again.');
-
       } finally {
         btn.textContent = label;
         btn.removeAttribute('aria-busy');
-        busy = false;
+        planBusy = false;
       }
     });
+  });
+
+  document.getElementById('btn-buy-credits').addEventListener('click', async () => {
+    const btn = document.getElementById('btn-buy-credits');
+    const status = document.getElementById('topupStatus');
+    if (topupBusy) return;
+
+    const credits = getTopupCredits();
+    if (!Number.isInteger(credits) || credits < TOPUP_MIN || credits > TOPUP_MAX || credits % TOPUP_STEP !== 0) {
+      status.textContent = 'Choose between 100 and 100,000 credits in steps of 100.';
+      return;
+    }
+
+    topupBusy = true;
+    const originalLabel = btn.textContent;
+    btn.disabled = true;
+    btn.textContent = 'Preparing secure checkout...';
+    status.textContent = 'Checking your account and preparing your one-time purchase…';
+    try {
+      const token = await getAccessToken();
+      if (!token) return;
+      const res = await fetch('/api/credits/topup-checkout', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+        body: JSON.stringify({ credits })
+      });
+      let out;
+      try { out = await res.json(); }
+      catch { throw new Error('The server returned an unreadable response. Please try again.'); }
+      if (!res.ok) throw new Error(out.error || `Request failed (${res.status}).`);
+      if (!out.url || !/^https:\/\//i.test(out.url)) throw new Error('A secure Creem checkout link was not returned.');
+      status.textContent = `Opening checkout for ${Number(out.credits).toLocaleString('en-US')} credits (${money(Number(out.price))})…`;
+      location.href = out.url;
+    } catch (err) {
+      console.error('Credit top-up checkout error:', err);
+      status.textContent = err?.message || 'Could not start the credit purchase. No charge was made.';
+    } finally {
+      btn.disabled = false;
+      btn.textContent = originalLabel;
+      topupBusy = false;
+    }
   });
 
   addEventListener('pageshow', e => {
