@@ -24,6 +24,13 @@ h1 span { background:linear-gradient(90deg,#a78bfa,#ec4899,#60a5fa); -webkit-bac
 .card { position:relative; background:rgba(20,20,32,.72); backdrop-filter:blur(20px); border:1px solid rgba(255,255,255,.09); border-radius:26px; padding:30px; }
 .card.popular { border:1px solid #db2777; box-shadow:0 0 60px rgba(219,39,119,.25); }
 .card.custom, .card.topup { border:1px solid #7c3aed; box-shadow:0 0 60px rgba(124,58,237,.25); }
+.topup-section { max-width:760px; margin:42px auto 0; text-align:left; }
+.topup-intro { text-align:center; margin-bottom:20px; }
+.topup-intro .badge { margin-bottom:12px; }
+.topup-intro h2 { font-size:clamp(25px,4vw,34px); }
+.topup-intro p { color:#a5a5c0; margin-top:8px; font-size:14px; }
+.customStatus { color:#a5a5c0; font-size:11px; line-height:1.5; margin-top:12px; }
+.custom .subBtn:disabled { opacity:.65; cursor:not-allowed; transform:none; }
 .topup .topup-current { display:flex; align-items:baseline; justify-content:space-between; gap:12px; margin-top:20px; color:#fff; font-weight:800; }
 .topup .topup-current strong { font-size:24px; color:#e9d5ff; }
 .topup .topup-current span { color:#a5a5c0; font-size:12px; }
@@ -63,7 +70,7 @@ input[type=range]::-moz-range-thumb { width:16px; height:16px; border-radius:50%
 <main>
   <div class="badge">🚀 LAUNCH PRICE</div>
   <h1>Pick your <span>power.</span></h1>
-  <p class="sub">Choose a monthly plan or buy extra credits with a one-time payment. Cancel subscriptions anytime.</p>
+  <p class="sub">Choose a monthly subscription below, then buy extra credits separately whenever you need them. Cancel subscriptions anytime.</p>
 
   <div style="display:inline-block;margin:-24px 0 40px;padding:12px 24px;border-radius:99px;border:1px solid rgba(196,181,253,.4);background:rgba(124,58,237,.18);font-size:15px;font-weight:800">💎 Monthly plan credits + flexible one-time top-ups at $1.50 per 100 credits</div>
 
@@ -108,6 +115,31 @@ input[type=range]::-moz-range-thumb { width:16px; height:16px; border-radius:50%
       <a class="subBtn" id="btn-ultra" href="#">Subscribe to Ultra</a>
     </div>
 
+
+    <div class="card custom">
+      <div class="tag">🎚️ YOU CHOOSE</div>
+      <div class="plan">Custom</div>
+      <div class="credits" id="customCredits">💎 10,000 credits / month</div>
+      <div class="price" style="margin-top:22px" id="customPrice">$100<span>/month</span></div>
+      <input type="range" id="customSlider" min="10" max="100" step="1" value="10" aria-label="Choose your monthly custom subscription credits">
+      <div class="sliderLabels"><span>10k credits</span><span>100k credits</span></div>
+      <ul>
+        <li>✅ AI images from 1 credit</li>
+        <li>✅ AI edits, 5 credits each</li>
+        <li>🎬 LTX, Kling, Wan and Veo video</li>
+        <li id="customVideos">✅ Up to 400 LTX videos</li>
+      </ul>
+      <button class="subBtn" id="btn-custom" type="button" disabled>Custom checkout unavailable in Preview</button>
+      <p class="customStatus">Custom plan pricing is shown here. Checkout stays disabled until quantity-based credit delivery is verified in Creem Test Mode.</p>
+    </div>
+  </div>
+
+  <section class="topup-section" aria-labelledby="topupHeading">
+    <div class="topup-intro">
+      <div class="badge">💎 ONE-TIME PURCHASE</div>
+      <h2 id="topupHeading">Need more credits?</h2>
+      <p>Buy extra credits separately without changing your monthly subscription.</p>
+    </div>
     <div class="card topup">
       <div class="tag">💎 ONE-TIME TOP-UP</div>
       <div class="plan">Buy Extra Credits</div>
@@ -126,7 +158,7 @@ input[type=range]::-moz-range-thumb { width:16px; height:16px; border-radius:50%
       <button class="subBtn" id="btn-buy-credits" type="button">Buy 100 credits</button>
       <p id="topupStatus" role="status" aria-live="polite"></p>
     </div>
-  </div>
+  </section>
 
   <p class="note">
     Monthly plan allowances are added on renewal. Unused credits carry forward.<br>
@@ -166,6 +198,17 @@ input[type=range]::-moz-range-thumb { width:16px; height:16px; border-radius:50%
   function money(value) {
     return new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(value);
   }
+
+  function updateCustom() {
+    const units = Number(document.getElementById('customSlider').value);
+    const credits = units * 1000;
+    document.getElementById('customCredits').textContent = '💎 ' + credits.toLocaleString('en-US') + ' credits / month';
+    document.getElementById('customPrice').innerHTML = money(units * 10) + '<span>/month</span>';
+    document.getElementById('customVideos').textContent = '✅ Up to ' + (units * 40).toLocaleString('en-US') + ' LTX videos';
+  }
+
+  document.getElementById('customSlider').addEventListener('input', updateCustom);
+  updateCustom();
 
   function getTopupCredits() {
     return Number(document.getElementById('topupSlider').value);
