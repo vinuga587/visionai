@@ -725,7 +725,7 @@
   .va-nav-actions .planPill {padding:7px 9px;font-size:11px;max-width:112px;}
   .va-nav-actions .pricingBtn {padding:10px 14px;white-space:nowrap;font-size:12px;}
   .va-nav-actions #accountBtn {padding:10px 14px;font-size:12px;}
-  /* Settings owns the persistent site-wide theme picker; More contains account links. */
+  /* Settings contains account details; More contains the site-wide theme picker. */
   .va-more-menu {position:relative;flex-shrink:0;}
   .va-more-menu summary {
     list-style:none;display:flex;align-items:center;gap:7px;min-height:40px;padding:0 12px;
@@ -766,6 +766,7 @@
   .va-theme-choice[data-theme-choice="green-lime"] {--theme-swatch:var(--swatch-lime);}
   .va-theme-choice[data-theme-choice="charcoal-pink"] {--theme-swatch:var(--swatch-pink);}
   .va-theme-choice:focus-visible {outline:3px solid var(--a1);outline-offset:3px;}
+  .va-settings-description{margin:0 0 12px;color:var(--text-soft);font-size:12px;line-height:1.55}
   .va-account-link{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:13px;padding:12px 11px;border:1px solid var(--accent-border);border-radius:11px;background:var(--accent-soft);color:var(--text);font-size:12px;font-weight:850;text-decoration:none}
   .va-account-link span{font-size:18px;color:var(--accent-light)}
   .va-account-link:hover{border-color:var(--a1);filter:brightness(1.1)}
@@ -828,7 +829,15 @@
     <details class="va-more-menu">
       <summary>More <span aria-hidden="true">⌄</span></summary>
       <div class="va-more-popover">
-        <a class="va-account-link" href="/account.html">👤 Account &amp; Billing <span>→</span></a>
+        <span class="va-more-label">Appearance · Page colours</span>
+        <div class="va-theme-options" role="group" aria-label="Website colour themes">
+          <button class="va-theme-choice" type="button" data-theme-choice="default" aria-pressed="true" title="Original BOSONBAY theme"><span class="va-theme-swatch" aria-hidden="true"></span><span>BOSONBAY Original</span></button>
+          <button class="va-theme-choice" type="button" data-theme-choice="black-orange" aria-pressed="false" title="Matte black and vibrant orange"><span class="va-theme-swatch" aria-hidden="true"></span><span>Black &amp; Orange</span></button>
+          <button class="va-theme-choice" type="button" data-theme-choice="midnight-cyan" aria-pressed="false" title="Deep navy and cyan"><span class="va-theme-swatch" aria-hidden="true"></span><span>Midnight &amp; Cyan</span></button>
+          <button class="va-theme-choice" type="button" data-theme-choice="white-purple" aria-pressed="false" title="White and purple"><span class="va-theme-swatch" aria-hidden="true"></span><span>White &amp; Purple</span></button>
+          <button class="va-theme-choice" type="button" data-theme-choice="green-lime" aria-pressed="false" title="Dark forest green and lime"><span class="va-theme-swatch" aria-hidden="true"></span><span>Green &amp; Lime</span></button>
+          <button class="va-theme-choice" type="button" data-theme-choice="charcoal-pink" aria-pressed="false" title="Charcoal and hot pink"><span class="va-theme-swatch" aria-hidden="true"></span><span>Charcoal &amp; Pink</span></button>
+        </div>
       </div>
     </details>
     <a class="pricingBtn va-pricing-link" href="pricing.html">💎 Pricing</a>
@@ -836,15 +845,9 @@
   </div>
 </header>
 <div class="va-settings-panel" id="vaSettingsPanel" hidden>
-  <span class="va-more-label">Appearance · Page colours</span>
-  <div class="va-theme-options" role="group" aria-label="Website colour themes">
-    <button class="va-theme-choice" type="button" data-theme-choice="default" aria-pressed="true" title="Original BOSONBAY theme"><span class="va-theme-swatch" aria-hidden="true"></span><span>BOSONBAY Original</span></button>
-    <button class="va-theme-choice" type="button" data-theme-choice="black-orange" aria-pressed="false" title="Matte black and vibrant orange"><span class="va-theme-swatch" aria-hidden="true"></span><span>Black &amp; Orange</span></button>
-    <button class="va-theme-choice" type="button" data-theme-choice="midnight-cyan" aria-pressed="false" title="Deep navy and cyan"><span class="va-theme-swatch" aria-hidden="true"></span><span>Midnight &amp; Cyan</span></button>
-    <button class="va-theme-choice" type="button" data-theme-choice="white-purple" aria-pressed="false" title="White and purple"><span class="va-theme-swatch" aria-hidden="true"></span><span>White &amp; Purple</span></button>
-    <button class="va-theme-choice" type="button" data-theme-choice="green-lime" aria-pressed="false" title="Dark forest green and lime"><span class="va-theme-swatch" aria-hidden="true"></span><span>Green &amp; Lime</span></button>
-    <button class="va-theme-choice" type="button" data-theme-choice="charcoal-pink" aria-pressed="false" title="Charcoal and hot pink"><span class="va-theme-swatch" aria-hidden="true"></span><span>Charcoal &amp; Pink</span></button>
-  </div>
+  <span class="va-more-label">Account settings</span>
+  <p class="va-settings-description">Manage your account details, credits, subscription and billing information.</p>
+  <a class="va-account-link" href="/account.html">👤 Account details &amp; Billing <span>→</span></a>
 </div>
 <main id="main-content" tabindex="-1">
 
@@ -1502,10 +1505,6 @@
     setTheme(choice.dataset.themeChoice);
     const menu = choice.closest('.va-more-menu');
     if (menu) menu.open = false;
-    const settingsPanel = document.getElementById('vaSettingsPanel');
-    const settingsToggle = document.getElementById('vaSettingsToggle');
-    if (settingsPanel) settingsPanel.hidden = true;
-    if (settingsToggle) settingsToggle.setAttribute('aria-expanded', 'false');
   });
 
   let savedTheme = 'default';
